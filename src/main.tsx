@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PreferencesProvider } from "./hooks/PreferencesProvider";
+import { isAppScriptError } from "./lib/errorSource";
 import { notifyError } from "./lib/notyf";
 import { discardStaleOverlayHistoryEntry } from "./lib/overlayHistory";
 import { attachOverlayScrollbar } from "./lib/overlayScrollbar";
@@ -13,6 +14,10 @@ import "./styles/global.css";
 import "./styles/themes/index.css";
 
 window.addEventListener("error", (event) => {
+   if (!isAppScriptError(event.filename, window.location.origin, window.location.href)) {
+      return;
+   }
+
    notifyError(event.error ?? event.message, "Unexpected app error.");
 });
 
