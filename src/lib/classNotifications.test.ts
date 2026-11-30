@@ -160,6 +160,13 @@ void describe("class notification delivery history", () => {
       await notifyClassDiffs([forward], context);
       assert.deepEqual(messages, ["Web Development changed: A → B", "Web Development changed: B → A", "Web Development changed: A → B"]);
    });
+   void it("ignores delivery history from before the page opened", async () => {
+      const context = crypto.randomUUID();
+      await notifyClassDiffs([createDiff("changed", { room: "B" }, { room: "A" })], context);
+      now += performance.now() + 60_000;
+      await notifyClassDiffs([createDiff("changed", { room: "B" }, { room: "C" })], context);
+      assert.deepEqual(messages, ["Web Development changed: A → B", "Web Development changed: C → B"]);
+   });
    void it("suppresses a round trip before delivery and combines pending edits", async () => {
       const context = crypto.randomUUID();
       await Promise.all([

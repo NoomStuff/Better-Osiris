@@ -72,7 +72,9 @@ export async function notifyClassDiffs(diffs: SessionClassDiff[], contextId: str
                return [];
             }
             const state = notificationState(toClassSnapshot(pending.diff.schoolClass));
-            if (state === (ledger.getState(key) ?? notificationState(pending.before))) {
+            // Later changes may have passed silently since an alert sent before this page opened.
+            const openedAt = Date.now() - performance.now();
+            if (state === (ledger.getState(key, openedAt) ?? notificationState(pending.before))) {
                pendingChanges.delete(key);
                return [];
             }

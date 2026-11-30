@@ -9,7 +9,7 @@ export const NOTIFICATION_DELIVERY_LEDGER_KEY = DELIVERY_LEDGER_KEY;
 export interface NotificationDeliveryLedger {
    isDelivered(key: string): boolean;
    markDelivered(key: string, state?: string): void;
-   getState(key: string): string | undefined;
+   getState(key: string, since: number): string | undefined;
 }
 
 /**
@@ -23,7 +23,10 @@ export async function runNotificationQueue(plan: (ledger: NotificationDeliveryLe
       const entries = readDeliveryLedger();
       await plan({
          isDelivered: (key) => Boolean(entries[key]),
-         getState: (key) => entries[key]?.state,
+         getState: (key, since) => {
+            const entry = entries[key];
+            return entry && entry.at >= since ? entry.state : undefined;
+         },
          markDelivered: (key, state) => {
             Reflect.deleteProperty(entries, key);
             entries[key] = { at: Date.now(), ...(state === undefined ? {} : { state }) };

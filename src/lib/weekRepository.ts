@@ -364,6 +364,7 @@ export class WeekRepository {
       const incomingDates = new Set(incomingWeeks.map((week) => week.week.start));
       const returnedDates = new Set(payload.weeks.map((week) => week.week.start));
       const successRevision = ++this.successRevision;
+      const seenDates = new Set(this.weekSuccessRevisions.keys());
       incomingDates.forEach((date) => this.weekSuccessRevisions.set(date, successRevision));
       // Clear request placeholders even when the source has moved beyond those dates.
       const settledEntries = { ...this.snapshot.entries };
@@ -409,9 +410,13 @@ export class WeekRepository {
       );
       const home = previousHome.offset === null ? getHomeWeek(this.snapshot.entries, this.sourceShift, new Date(), this.shownWeekdays) : previousHome;
       const homeStart = home.offset === null ? null : shiftCalendarDate(this.anchor, home.offset * 7);
+      // A week's first response only sets the baseline: its differences from the cache may predate this page.
       const notifications = result.notifications.filter(
          (diff) =>
-            homeStart !== null && diff.schoolClass.start.slice(0, 10) >= homeStart && diff.schoolClass.start.slice(0, 10) <= shiftCalendarDate(homeStart, 6)
+            homeStart !== null &&
+            seenDates.has(homeStart) &&
+            diff.schoolClass.start.slice(0, 10) >= homeStart &&
+            diff.schoolClass.start.slice(0, 10) <= shiftCalendarDate(homeStart, 6)
       );
       // Cancellations wait until every in-flight batch has settled: a row that vanished in
       // one response may reappear via a concurrent one, and only the surviving diff notifies.

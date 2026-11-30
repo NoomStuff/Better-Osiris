@@ -200,36 +200,56 @@ void describe("concurrent week requests", () => {
       assert.equal(repository.getSnapshot().entries[51], undefined);
    });
 
+   /** One class per week, starting next week so none of them has ended yet. */
+   const roomBatch = (room: string) => {
+      const result = batch(0, 1);
+      for (const week of result.weeks) {
+         week.classes = [
+            {
+               id: week.week.start,
+               title: `Week ${week.week.offset}`,
+               subject: "",
+               start: `${week.week.start}T09:00:00`,
+               end: `${week.week.start}T10:00:00`,
+               teacher: "",
+               room,
+               location: "",
+               description: "",
+               status: "scheduled",
+            },
+         ];
+      }
+      return result;
+   };
+
+   void it("stays silent about changes that happened before the page opened", async () => {
+      Object.defineProperty(window, "Notification", { value: TestNotification });
+      window.localStorage.setItem("roster-class-notifications", "true");
+      configure(0);
+      respond(0, Response.json(roomBatch("A")));
+      await until(() => Boolean(repository.getSnapshot().entries[1]?.data));
+      repository.invalidate();
+      // invalidate() keeps browser storage, so this instance opens on the cached rooms like a reload.
+      repository = new WeekRepository();
+      configure(0);
+      respond(0, Response.json(roomBatch("B")));
+      await until(() => repository.getSnapshot().entries[1]?.data?.classes[0]?.status === "changed");
+      repository.refresh();
+      respond(0, Response.json(roomBatch("C")));
+      await until(() => deliveries.length > 0);
+      assert.deepEqual(deliveries, ["Week 0 changed: B → C"]);
+   });
+
    void it("scopes change alerts to the home week when the source opens on next week", async () => {
       Object.defineProperty(window, "Notification", { value: TestNotification });
       window.localStorage.setItem("roster-class-notifications", "true");
-      const makeBatch = (room: string) => {
-         const result = batch(0, 1);
-         for (const week of result.weeks) {
-            week.classes = [
-               {
-                  id: week.week.start,
-                  title: `Week ${week.week.offset}`,
-                  subject: "",
-                  start: `${week.week.start}T09:00:00`,
-                  end: `${week.week.start}T10:00:00`,
-                  teacher: "",
-                  room,
-                  location: "",
-                  description: "",
-                  status: "scheduled",
-               },
-            ];
-         }
-         return result;
-      };
       configure(0);
-      respond(0, Response.json(makeBatch("A")));
+      respond(0, Response.json(roomBatch("A")));
       respond(5, Response.json(batch(5, 1)));
       await until(() => Boolean(repository.getSnapshot().entries[1]?.data));
       configure(1);
       repository.refresh();
-      respond(0, Response.json(makeBatch("B")));
+      respond(0, Response.json(roomBatch("B")));
       await until(() => deliveries.length > 0);
       assert.deepEqual(deliveries, ["Week 0 changed: A → B"]);
    });
