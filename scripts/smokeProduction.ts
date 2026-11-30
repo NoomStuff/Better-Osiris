@@ -119,6 +119,7 @@ try {
       await context.setOffline(false);
       await page.reload();
       await page.getByRole("button", { name: "Open settings" }).click();
+      await page.getByRole("tab", { name: "Access" }).click();
       await page.getByRole("region", { name: "Roster access" }).getByRole("button", { name: "Remove" }).click();
       await page.getByRole("button", { name: "Remove token", exact: true }).click();
       await expect(page.getByText("No bearer token is set.")).toBeVisible();

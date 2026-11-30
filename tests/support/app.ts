@@ -78,6 +78,11 @@ export async function installFixedClock(page: Page) {
    }, FIXED_NOW_ISO);
 }
 
+export async function openSettings(page: Page, tab: "Timetable" | "Theme" | "Alerts" | "Access" | "Dev") {
+   await page.getByRole("button", { name: "Open settings" }).click();
+   await page.getByRole("tab", { name: tab }).click();
+}
+
 export async function installCachedLastWeek(page: Page) {
    await page.addInitScript(
       ({ cacheKey, timeZoneKey, timeZone, week }) => {

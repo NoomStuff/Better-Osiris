@@ -11,6 +11,7 @@ import { useClock } from "../hooks/useClock";
 import { ActionButtons, ActionSelector } from "./ActionGroup";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
+import { SettingsCard, SettingsItem } from "./SettingsCard";
 import { Slider } from "./Slider";
 import { ToggleSwitch } from "./ToggleSwitch";
 
@@ -82,99 +83,96 @@ export function DevToolsSettings() {
    };
 
    return (
-      <section className="settings-section" aria-labelledby="devtools-settings-title">
-         <div className="settings-section__header settings-section__header--with-control">
-            <i className="settings-section__icon fa-solid fa-flask" aria-hidden="true" />
-            <div className="settings-section__copy">
-               <h3 id="devtools-settings-title">Devtools</h3>
-               <p>Local-only test helpers. Fake the clock and class changes; these controls never ship.</p>
-            </div>
-            <ToggleSwitch checked={isEnabled} label="Enable devtools" onCheckedChange={devPreview.toggle} />
-         </div>
+      <SettingsCard>
+         <SettingsItem
+            title="Devtools"
+            detail="Local-only test helpers. Fake the clock and class changes; these controls never ship."
+            control={<ToggleSwitch checked={isEnabled} label="Enable devtools" onCheckedChange={devPreview.toggle} />}
+         >
+            {isEnabled ? (
+               <div className="devtools-panel">
+                  <div className="devtools-date">
+                     <IconButton icon="fa-solid fa-chevron-left" label="Previous day" hoverEffect="nudge-left" onClick={() => stepDay(-1)} />
+                     <input
+                        className="devtools-date__input"
+                        type="date"
+                        aria-label="Fake date"
+                        value={formatDateInputValue(perceivedNow)}
+                        onChange={(event) => changeDate(event.target.value)}
+                     />
+                     <IconButton icon="fa-solid fa-chevron-right" label="Next day" hoverEffect="nudge-right" onClick={() => stepDay(1)} />
+                  </div>
 
-         {isEnabled ? (
-            <div className="devtools-panel">
-               <div className="devtools-date">
-                  <IconButton icon="fa-solid fa-chevron-left" label="Previous day" hoverEffect="nudge-left" onClick={() => stepDay(-1)} />
-                  <input
-                     className="devtools-date__input"
-                     type="date"
-                     aria-label="Fake date"
-                     value={formatDateInputValue(perceivedNow)}
-                     onChange={(event) => changeDate(event.target.value)}
-                  />
-                  <IconButton icon="fa-solid fa-chevron-right" label="Next day" hoverEffect="nudge-right" onClick={() => stepDay(1)} />
-               </div>
+                  <div className="devtools-clock">
+                     <Slider
+                        label="Fake clock"
+                        min={0}
+                        max={DAY_MINUTES - 1}
+                        step={1}
+                        value={Math.min(perceivedMinutes, DAY_MINUTES - 1)}
+                        formatValue={formatClock}
+                        onChange={changeTime}
+                     />
+                     <div className="devtools-ticks" aria-hidden="true">
+                        <span>00:00</span>
+                        <span>06:00</span>
+                        <span>12:00</span>
+                        <span>18:00</span>
+                        <span>24:00</span>
+                     </div>
+                  </div>
 
-               <div className="devtools-clock">
-                  <Slider
-                     label="Fake clock"
-                     min={0}
-                     max={DAY_MINUTES - 1}
-                     step={1}
-                     value={Math.min(perceivedMinutes, DAY_MINUTES - 1)}
-                     formatValue={formatClock}
-                     onChange={changeTime}
-                  />
-                  <div className="devtools-ticks" aria-hidden="true">
-                     <span>00:00</span>
-                     <span>06:00</span>
-                     <span>12:00</span>
-                     <span>18:00</span>
-                     <span>24:00</span>
+                  <div className="devtools-footer">
+                     <Button size="compact" disabled={isLive} onClick={() => devPreview.changeTimeOverride(null)}>
+                        Back to now
+                     </Button>
+                  </div>
+
+                  <div className="devtools-group">
+                     <span className="devtools-group__label">Class changes</span>
+                     <ActionSelector
+                        label="Class changes"
+                        options={DEV_CLASS_STATUS_PREVIEW_MODES}
+                        value={statusPreviewMode}
+                        onChange={devPreview.setStatusPreviewMode}
+                     />
+                  </div>
+
+                  <div className="devtools-group">
+                     <span className="devtools-group__label">Notifications</span>
+                     {NOTIFICATION_TEST_GROUPS.map((group) => (
+                        <ActionButtons
+                           key={group.label}
+                           label={group.label}
+                           actions={group.types.map(([id, label, tooltip]) => ({
+                              id,
+                              label,
+                              tooltip,
+                              onPress: () => void testPushNotification(id, perceivedNow),
+                           }))}
+                        />
+                     ))}
+                  </div>
+                  <div className="devtools-group">
+                     <span className="devtools-group__label">Toasts</span>
+                     <ActionButtons
+                        label="Toast tests"
+                        actions={[
+                           { id: "success", label: "Success", tooltip: "Show a success toast", onPress: () => notifySuccess("Test success toast") },
+                           { id: "warning", label: "Warning", tooltip: "Show a warning toast", onPress: () => notifyWarning("Test warning toast") },
+                           {
+                              id: "error",
+                              label: "Error",
+                              tooltip: "Show an error toast",
+                              onPress: () => notifyError("Test error toast", "Test error toast", false),
+                           },
+                        ]}
+                     />
                   </div>
                </div>
-
-               <div className="devtools-footer">
-                  <Button size="compact" disabled={isLive} onClick={() => devPreview.changeTimeOverride(null)}>
-                     Back to now
-                  </Button>
-               </div>
-
-               <div className="devtools-group">
-                  <span className="devtools-group__label">Class changes</span>
-                  <ActionSelector
-                     label="Class changes"
-                     options={DEV_CLASS_STATUS_PREVIEW_MODES}
-                     value={statusPreviewMode}
-                     onChange={devPreview.setStatusPreviewMode}
-                  />
-               </div>
-
-               <div className="devtools-group">
-                  <span className="devtools-group__label">Notifications</span>
-                  {NOTIFICATION_TEST_GROUPS.map((group) => (
-                     <ActionButtons
-                        key={group.label}
-                        label={group.label}
-                        actions={group.types.map(([id, label, tooltip]) => ({
-                           id,
-                           label,
-                           tooltip,
-                           onPress: () => void testPushNotification(id, perceivedNow),
-                        }))}
-                     />
-                  ))}
-               </div>
-               <div className="devtools-group">
-                  <span className="devtools-group__label">Toasts</span>
-                  <ActionButtons
-                     label="Toast tests"
-                     actions={[
-                        { id: "success", label: "Success", tooltip: "Show a success toast", onPress: () => notifySuccess("Test success toast") },
-                        { id: "warning", label: "Warning", tooltip: "Show a warning toast", onPress: () => notifyWarning("Test warning toast") },
-                        {
-                           id: "error",
-                           label: "Error",
-                           tooltip: "Show an error toast",
-                           onPress: () => notifyError("Test error toast", "Test error toast", false),
-                        },
-                     ]}
-                  />
-               </div>
-            </div>
-         ) : null}
-      </section>
+            ) : null}
+         </SettingsItem>
+      </SettingsCard>
    );
 }
 

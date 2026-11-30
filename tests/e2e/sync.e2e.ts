@@ -1,4 +1,4 @@
-import { expect, test, FIXED_NOW_ISO, installFixedClock, createRosterBatch, createShiftedRosterBatch } from "../support/app";
+import { expect, test, FIXED_NOW_ISO, installFixedClock, createRosterBatch, createShiftedRosterBatch, openSettings } from "../support/app";
 
 test("background sync retries quietly until the saved roster is stale and recovers without a warning flicker", async ({ page }) => {
    let fail = false;
@@ -95,7 +95,7 @@ test("an aborted credential request cannot restore stale roster data", async ({ 
    });
 
    await page.goto("/");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Access");
    await page.getByRole("region", { name: "Roster access" }).getByRole("button", { name: "Remove" }).click();
    await page.getByRole("button", { name: "Remove token" }).click();
    await expect(page.getByText("No bearer token is set.")).toBeVisible();
@@ -150,7 +150,7 @@ test("switching credentials in another tab discards account data and diff histor
    });
    await page.goto("/");
    await expect(page.locator(".grid-class").first()).toContainText("ASOURCE");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Access");
    await page.getByRole("dialog", { name: "Preferences" }).getByLabel("Bearer token").fill("Bearer account-a");
    await page.getByRole("button", { name: "Save", exact: true }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" }).getByLabel("Bearer token")).toHaveValue("");
@@ -159,7 +159,7 @@ test("switching credentials in another tab discards account data and diff histor
    await installFixedClock(second);
    await second.goto("/");
    await expect(second.locator(".grid-class").first()).toContainText("ASOURCE");
-   await second.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(second, "Access");
    await second.getByRole("dialog", { name: "Preferences" }).getByLabel("Bearer token").fill("Bearer account-b");
    await second.getByRole("button", { name: "Save", exact: true }).click();
    await expect(page.locator(".grid-class").first()).toContainText("BSOURCE");

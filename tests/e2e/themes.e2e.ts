@@ -1,6 +1,6 @@
 import { THEMES_BY_MODE } from "../../src/styles/themes/registry";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "../support/app";
+import { expect, test, openSettings } from "../support/app";
 
 test("a fresh theme follows the system color scheme", async ({ page }) => {
    await page.emulateMedia({ colorScheme: "light" });
@@ -13,7 +13,7 @@ test("a fresh theme follows the system color scheme", async ({ page }) => {
 test("the theme picker starts on the saved theme category and remembers the last browsed tab", async ({ page }) => {
    await page.addInitScript(() => localStorage.setItem("roster-theme", "light"));
    await page.goto("/");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Theme");
    await expect(page.getByRole("radio", { name: "Light", exact: true })).toHaveAttribute("aria-checked", "true");
    await expect(page.getByRole("button", { name: "Light", exact: true })).toBeVisible();
    await page.getByRole("radio", { name: "Dark", exact: true }).click();
@@ -30,49 +30,22 @@ test("the theme picker starts on the saved theme category and remembers the last
    await expect(page.getByRole("radio", { name: "Dark", exact: true })).toHaveAttribute("aria-checked", "true");
 });
 
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-   test(`theme picker restores each tab's scroll and centers selections with motion ${reducedMotion}`, async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.emulateMedia({ reducedMotion });
-      await page.addInitScript(() => localStorage.setItem("roster-theme", "dusk"));
+for (const width of [320, 390, 430, 700, 1280]) {
+   test(`every theme is in view without sideways scrolling at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.goto("/");
-      await page.getByRole("button", { name: "Open settings" }).click();
-      const scroller = page.locator(".scrollable-row__scroller").filter({ has: page.getByRole("group", { name: "Color theme" }) });
-      const position = () => scroller.evaluate((element) => element.scrollLeft);
-      const expectedCenter = (name: string) =>
-         page.getByRole("button", { name, exact: true }).evaluate((element) => {
-            const container = element.closest(".scrollable-row__scroller");
-            if (!container) throw new Error("Theme scroller is missing");
-            const bounds = element.getBoundingClientRect();
-            const target = container.scrollLeft + bounds.left - container.getBoundingClientRect().left + bounds.width / 2 - container.clientWidth / 2;
-            return Math.max(0, Math.min(target, container.scrollWidth - container.clientWidth));
-         });
-      await expect.poll(async () => Math.abs((await position()) - (await expectedCenter("Dusk")))).toBeLessThan(2);
-      await page.getByRole("button", { name: "Ember", exact: true }).click();
-      await expect.poll(async () => Math.abs((await position()) - (await expectedCenter("Ember")))).toBeLessThan(2);
+      await openSettings(page, "Theme");
+      const content = page.locator(".settings-dialog__content");
 
-      await scroller.evaluate((element) => {
-         element.scrollLeft = 120;
-      });
-      await expect.poll(async () => Math.abs((await position()) - 120)).toBeLessThan(1);
-      await page.getByRole("radio", { name: "Light", exact: true }).click();
-      await scroller.evaluate((element) => {
-         element.scrollLeft = 240;
-      });
-      await expect.poll(async () => Math.abs((await position()) - 240)).toBeLessThan(1);
-      await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings", exact: true }).click();
-      await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
-      await page.getByRole("button", { name: "Open settings" }).click();
-      await expect(page.getByRole("radio", { name: "Light", exact: true })).toHaveAttribute("aria-checked", "true");
-      await expect.poll(async () => Math.abs((await position()) - 240)).toBeLessThan(1);
-      await page.getByRole("radio", { name: "Dark", exact: true }).click();
-      await expect.poll(async () => Math.abs((await position()) - 120)).toBeLessThan(1);
-      await expect(page.getByRole("button", { name: "Ember", exact: true })).toHaveAttribute("aria-pressed", "true");
-
-      // End tiles cannot reach the center, so use the nearest available position.
-      await page.getByRole("button", { name: "Contrast", exact: true }).click();
-      await expect.poll(async () => Math.abs((await position()) - (await expectedCenter("Contrast")))).toBeLessThan(2);
-      await page.screenshot({ path: `test-results/theme-picker-mobile-${reducedMotion}.png`, animations: "disabled" });
+      for (const [mode, themes] of [
+         ["Dark", THEMES_BY_MODE.dark],
+         ["Light", THEMES_BY_MODE.light],
+      ] as const) {
+         await page.getByRole("radio", { name: mode, exact: true }).click();
+         for (const theme of themes) await expect(page.getByRole("button", { name: theme.label, exact: true })).toBeInViewport({ ratio: 1 });
+         expect(await content.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
+      }
    });
 }
 
@@ -80,7 +53,7 @@ test("theme swatches stay independent of the active palette and expose their mot
    test.slow(browserName === "webkit", "A single click after a theme change can take 20 seconds in WebKit on Windows.");
    await page.emulateMedia({ reducedMotion: "reduce" });
    await page.goto("/");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Theme");
 
    for (const [mode, themes] of Object.entries(THEMES_BY_MODE)) {
       await page.getByRole("radio", { name: mode === "dark" ? "Dark" : "Light", exact: true }).click();
@@ -147,24 +120,29 @@ test("derived theme colors follow their source and the default palette survives 
    expect(result.restored).toEqual(result.original);
 });
 
-test("every theme keeps settings text readable", async ({ page, browserName }) => {
-   test.skip(browserName !== "chromium", "One browser is enough for deterministic computed-color checks.");
-   test.slow();
-   await page.emulateMedia({ reducedMotion: "reduce" });
+// One test per mode: every theme is checked on every settings tab, which is too much for a single time budget.
+for (const [mode, themes] of [
+   ["Dark", THEMES_BY_MODE.dark],
+   ["Light", THEMES_BY_MODE.light],
+] as const) {
+   test(`every ${mode.toLowerCase()} theme keeps settings text readable`, async ({ page, browserName }) => {
+      test.skip(browserName !== "chromium", "One browser is enough for deterministic computed-color checks.");
+      test.slow();
+      await page.emulateMedia({ reducedMotion: "reduce" });
 
-   await page.goto("/");
-   await page.getByRole("button", { name: "Open settings" }).click();
-
-   for (const [mode, themes] of [
-      ["Dark", THEMES_BY_MODE.dark],
-      ["Light", THEMES_BY_MODE.light],
-   ] as const) {
-      await page.getByRole("radio", { name: mode, exact: true }).click();
+      await page.goto("/");
+      await openSettings(page, "Theme");
 
       for (const theme of themes) {
+         await page.getByRole("tab", { name: "Theme" }).click();
+         await page.getByRole("radio", { name: mode, exact: true }).click();
          await page.getByRole("button", { name: theme.label, exact: true }).click();
-         const results = await new AxeBuilder({ page }).include(".settings-dialog").withRules(["color-contrast"]).analyze();
-         expect(results.violations, `${theme.label} should pass text contrast checks`).toEqual([]);
+
+         for (const tab of await page.getByRole("tab").all()) {
+            await tab.click();
+            const results = await new AxeBuilder({ page }).include(".settings-dialog").withRules(["color-contrast"]).analyze();
+            expect(results.violations, `${theme.label} should pass text contrast checks`).toEqual([]);
+         }
       }
-   }
-});
+   });
+}

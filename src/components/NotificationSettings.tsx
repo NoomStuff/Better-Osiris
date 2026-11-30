@@ -1,5 +1,6 @@
 import { useClassNotificationsPreference } from "../hooks/useClassNotificationsPreference";
 import { ClassReminderSettings } from "./ClassReminderSettings";
+import { SettingsCard } from "./SettingsCard";
 import { ToggleSwitch } from "./ToggleSwitch";
 
 export function NotificationSettings() {
@@ -11,15 +12,8 @@ export function NotificationSettings() {
         : "Keep the app open for class alerts. Background tabs and sleeping devices may delay or miss them.";
 
    return (
-      <section className="settings-section" aria-labelledby="notification-settings-title">
-         <div className="settings-section__header">
-            <i className="settings-section__icon fa-solid fa-bell" aria-hidden="true" />
-            <div className="settings-section__copy">
-               <h3 id="notification-settings-title">Notifications</h3>
-               <p id="notification-settings-detail">{notificationDetail}</p>
-            </div>
-         </div>
-         <div className="notification-settings__rows">
+      <>
+         <SettingsCard>
             <div className="notification-setting">
                <div className="notification-setting__copy">
                   <span className="notification-setting__label">Class changes</span>
@@ -35,7 +29,10 @@ export function NotificationSettings() {
                />
             </div>
             <ClassReminderSettings />
-         </div>
-      </section>
+         </SettingsCard>
+         <p id="notification-settings-detail" className="settings-card__footnote">
+            {notificationDetail}
+         </p>
+      </>
    );
 }

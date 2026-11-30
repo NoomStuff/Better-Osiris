@@ -1,6 +1,6 @@
 import { THEMES_BY_MODE } from "../../src/styles/themes/registry";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, createRosterBatch } from "../support/app";
+import { expect, test, createRosterBatch, openSettings } from "../support/app";
 import type { Page } from "@playwright/test";
 
 test("manual agenda folding stays absolute when the automatic day changes", async ({ page }) => {
@@ -14,7 +14,7 @@ test("manual agenda folding stays absolute when the automatic day changes", asyn
    await expect(tuesday).toHaveAttribute("aria-expanded", "true");
    await tuesday.click();
    await expect(tuesday).toHaveAttribute("aria-expanded", "false");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Dev");
    await page.getByLabel("Fake date").fill("2026-06-17");
    await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
@@ -381,8 +381,11 @@ test("core timetable and dialog surfaces pass automated accessibility checks", a
    expect(timetableResults.violations).toEqual([]);
 
    await page.getByRole("button", { name: "Open settings" }).click();
-   const dialogResults = await new AxeBuilder({ page }).include(".settings-dialog").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-   expect(dialogResults.violations).toEqual([]);
+   for (const tab of await page.getByRole("tab").all()) {
+      await tab.click();
+      const dialogResults = await new AxeBuilder({ page }).include(".settings-dialog").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(dialogResults.violations).toEqual([]);
+   }
 });
 
 test("desktop grid and mobile agenda match their visual baselines", async ({ page, browserName }) => {
@@ -607,7 +610,7 @@ test("the browser back button closes overlays and UI closes hand the history bac
    await expect(page.locator(".weekbar__label")).toHaveText("This week");
 
    // Stacked dialogs close one per back press, newest first.
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Access");
    const settings = page.getByRole("dialog", { name: "Preferences" });
    await expect(settings).toBeVisible();
    await settings.getByRole("region", { name: "Roster access" }).getByRole("button", { name: "Remove" }).click();
@@ -684,7 +687,7 @@ test("a panel's late initial focus leaves an already focused field alone", async
       const frame = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (callback) => window.setTimeout(() => frame(callback), 500);
    });
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Access");
    const input = page.getByRole("dialog", { name: "Preferences" }).getByLabel("Bearer token");
    await input.focus();
    // Outlasts the delayed frame that used to move focus to the close button.

@@ -1,16 +1,17 @@
-import { expect, test, OSIRIS_BEARER_TOKEN_HELP_URL, installCachedLastWeek, createRosterBatch, createShiftedRosterBatch } from "../support/app";
+import { expect, test, openSettings, OSIRIS_BEARER_TOKEN_HELP_URL, installCachedLastWeek, createRosterBatch, createShiftedRosterBatch } from "../support/app";
 
 test("settings dialog opens, resets token state, and closes", async ({ page }) => {
    await page.goto("/");
 
    await page.getByRole("button", { name: "Open settings" }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeVisible();
+   await page.getByRole("group", { name: "Shown weekdays" }).getByRole("button", { name: "Sun", exact: true }).click();
+   await expect(page.getByRole("group", { name: "Shown weekdays" }).getByRole("button", { name: "Sun", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+   await page.getByRole("tab", { name: "Access" }).click();
    await expect(page.getByText("Roster requests are using your saved bearer token.")).toBeVisible();
    await expect(page.getByRole("link", { name: "How to get one" })).toHaveAttribute("href", OSIRIS_BEARER_TOKEN_HELP_URL);
    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
-
-   await page.getByRole("group", { name: "Shown weekdays" }).getByRole("button", { name: "Sun", exact: true }).click();
-   await expect(page.getByRole("group", { name: "Shown weekdays" }).getByRole("button", { name: "Sun", exact: true })).toHaveAttribute("aria-pressed", "true");
 
    const rosterAccess = page.getByRole("region", { name: "Roster access" });
    await rosterAccess.getByRole("button", { name: "Remove" }).click();
@@ -73,6 +74,36 @@ test("grid hour dragging keeps the captured thumb and the minimum gap", async ({
    await expect(hours.getByRole("slider", { name: "Grid start time" })).toHaveValue("16");
 });
 
+test("settings tabs work from the keyboard, keep a token draft and are remembered", async ({ page }) => {
+   await page.goto("/");
+   await page.getByRole("button", { name: "Open settings" }).click();
+   const settings = page.getByRole("dialog", { name: "Preferences" });
+   const tab = (name: string) => settings.getByRole("tab", { name });
+   await expect(tab("Timetable")).toHaveAttribute("aria-selected", "true");
+   await expect(page.getByRole("img", { name: "Needs attention" })).toHaveCount(0);
+
+   await tab("Timetable").focus();
+   await page.keyboard.press("ArrowUp");
+   await expect(tab("Dev")).toBeFocused();
+   await page.keyboard.press("Home");
+   await page.keyboard.press("ArrowDown");
+   await expect(tab("Theme")).toBeFocused();
+   await expect(settings.getByRole("tabpanel", { name: "Theme" })).toBeVisible();
+   await expect(settings.getByRole("tabpanel")).toHaveCount(1);
+
+   await tab("Access").click();
+   await settings.getByLabel("Bearer token").fill("Bearer half-typed");
+   await tab("Alerts").click();
+   await tab("Access").click();
+   await expect(settings.getByLabel("Bearer token")).toHaveValue("Bearer half-typed");
+
+   await settings.getByRole("button", { name: "Close settings", exact: true }).click();
+   await expect(settings).toBeHidden();
+   await page.getByRole("button", { name: "Open settings" }).click();
+   await expect(tab("Access")).toHaveAttribute("aria-selected", "true");
+   await expect(settings.getByLabel("Bearer token")).toHaveValue("");
+});
+
 test("only the topmost dialog handles Escape and focus stays contained", async ({ page }) => {
    await page.goto("/");
    await page.getByRole("button", { name: "Open settings" }).click();
@@ -81,9 +112,11 @@ test("only the topmost dialog handles Escape and focus stays contained", async (
    const closeSettingsButton = settings.getByRole("button", { name: "Close settings" });
    await expect(closeSettingsButton).toBeFocused();
    await page.keyboard.press("Shift+Tab");
-   await expect(page.getByRole("switch", { name: "Enable devtools" })).toBeFocused();
+   // The last tab stop on the Timetable tab is the picked radio, not the unpicked one after it.
+   await expect(settings.getByRole("radio", { name: "Smart", exact: true })).toBeFocused();
    await page.keyboard.press("Tab");
    await expect(closeSettingsButton).toBeFocused();
+   await settings.getByRole("tab", { name: "Access" }).click();
 
    const resetTokenButton = settings.getByRole("region", { name: "Roster access" }).getByRole("button", { name: "Remove" });
    await resetTokenButton.click();
@@ -109,7 +142,7 @@ test("a confirming dialog stays topmost while its parent updates", async ({ page
    });
 
    await page.goto("/");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Access");
    const settings = page.getByRole("dialog", { name: "Preferences" });
    await settings.getByRole("region", { name: "Roster access" }).getByRole("button", { name: "Remove" }).click();
 
@@ -148,7 +181,7 @@ test("saving a replacement token refreshes roster data without reloading the pag
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
    const initialRequestCount = rosterRequestCount;
 
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Access");
    const settings = page.getByRole("dialog", { name: "Preferences" });
    const tokenInput = settings.getByLabel("Bearer token");
    const saveButton = settings.getByRole("button", { name: "Save" });
@@ -187,7 +220,7 @@ test("settings keeps a rejected token editable", async ({ page }) => {
 
    await page.goto("/");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Access");
 
    const settings = page.getByRole("dialog", { name: "Preferences" });
    const tokenInput = settings.getByLabel("Bearer token");
@@ -264,6 +297,12 @@ test("an expired saved token shows the expired-token screen until a fresh one is
    await page.evaluate(() => window.dispatchEvent(new Event("online")));
    await expect(page.getByRole("heading", { name: "Bearer token expired" })).toBeVisible();
    await expect(page.getByText("OSIRIS no longer accepts your saved token.")).toBeVisible();
+
+   await page.getByRole("button", { name: "Open settings" }).click();
+   await expect(page.getByRole("tab", { name: "Access" })).toHaveAttribute("aria-selected", "true");
+   await expect(page.getByRole("img", { name: "Needs attention" })).toBeVisible();
+   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
 
    const overlay = page.locator(".roster-overlay-state");
    await overlay.getByLabel("Bearer token").fill("Bearer fresh-token");
@@ -447,7 +486,7 @@ test("replacing a token from the cache-only previous week returns to the current
    await expect(page.locator(".grid-class").first()).toBeVisible();
    await page.getByRole("button", { name: "Previous week", exact: true }).click();
    await expect(page.locator(".weekbar__label")).toHaveText("Last week");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Access");
    const settings = page.getByRole("dialog", { name: "Preferences" });
    await settings.getByLabel("Bearer token").fill("Bearer replacement-from-last-week");
    await settings.getByRole("button", { name: "Save", exact: true }).click();

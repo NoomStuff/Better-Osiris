@@ -1,13 +1,11 @@
-/* Single row inside a ScrollableRow: tiles share the row equally on desktop so all nine
-   always fit, and hold a fixed width on touch screens where the row scrolls instead. */
 .theme-picker {
-   display: flex;
+   display: grid;
+   grid-template-columns: repeat(3, minmax(0, 1fr));
    gap: 8px;
 }
 
 .theme-picker__option {
    --theme-swatch-line: var(--line-strong);
-   flex: 1 1 0;
    min-width: 0;
    padding: 0;
    cursor: pointer;
@@ -474,10 +472,9 @@
    }
 }
 
-@media (max-width: 480px) {
-   .theme-picker__option {
-      flex: 0 0 auto;
-      width: 72px;
+@media (min-width: 641px) and (max-height: 500px) {
+   .theme-picker {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
    }
 }
 

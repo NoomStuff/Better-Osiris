@@ -1,0 +1,82 @@
+.settings-card {
+   border: 1px solid var(--line);
+   border-radius: 14px;
+   background: hsl(from var(--highlight) h s l / 0.032);
+}
+
+.settings-card > * + * {
+   border-top: 1px solid var(--line);
+}
+
+.settings-item {
+   display: grid;
+   gap: 14px;
+   padding: 14px 16px;
+}
+
+.settings-item__header {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+}
+
+.settings-item__header > .action-group {
+   min-width: 168px;
+}
+
+.settings-item__copy {
+   display: grid;
+   flex: 1 1 140px;
+   gap: 4px;
+}
+
+.settings-item__name {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+}
+
+.settings-item__name h3 {
+   margin: 0;
+   color: var(--text-strong);
+   font-size: 0.9rem;
+   line-height: 1.2;
+}
+
+.settings-item__scope {
+   padding: 2px 8px;
+   border: 1px solid var(--line);
+   border-radius: 999px;
+   color: var(--text-dim);
+   font-size: 0.66rem;
+   font-weight: 700;
+   white-space: nowrap;
+}
+
+.settings-item__copy p {
+   margin: 0;
+   color: var(--text-muted);
+   font-size: 0.78rem;
+   line-height: 1.35;
+}
+
+.settings-card__footnote {
+   margin: 0;
+   padding: 0 4px;
+   color: var(--text-muted);
+   font-size: 0.76rem;
+   line-height: 1.35;
+}
+
+@media (max-width: 480px) {
+   .settings-item {
+      padding: 14px 12px;
+   }
+
+   .settings-item__header > .action-group {
+      width: 100%;
+      min-width: 0;
+   }
+}

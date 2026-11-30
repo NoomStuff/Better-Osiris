@@ -279,8 +279,9 @@ function isSwipeIgnored(target: EventTarget, selector: string | undefined) {
 }
 
 function trapTabFocus(event: ReactKeyboardEvent<HTMLElement>, surface: HTMLElement) {
+   // Tab skips tabindex="-1" buttons, such as unpicked radios and tabs, so they cannot be the ends of the trap.
    const focusableElements = [...surface.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-      (element) => element.getClientRects().length > 0 && element.getAttribute("aria-hidden") !== "true"
+      (element) => element.tabIndex >= 0 && element.getClientRects().length > 0 && element.getAttribute("aria-hidden") !== "true"
    );
    const first = focusableElements[0];
    const last = focusableElements.at(-1);

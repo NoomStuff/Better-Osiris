@@ -1,4 +1,4 @@
-import { expect, test, installFixedClock, mockAppApis, createRosterBatch } from "../support/app";
+import { expect, test, openSettings, installFixedClock, mockAppApis, createRosterBatch } from "../support/app";
 
 test("class change notifications are an explicit saved preference", async ({ page }) => {
    await page.addInitScript(() => {
@@ -11,7 +11,7 @@ test("class change notifications are an explicit saved preference", async ({ pag
       });
    });
    await page.goto("/");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Alerts");
 
    const toggle = page.getByRole("switch", { name: "Notify me about class changes" });
    await expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -85,7 +85,7 @@ test("notification delivery uses a worker and deduplicates a change across tabs"
 
 test("reminder number field supports editing, cancellation, bounds and persistence", async ({ page }) => {
    await page.goto("/");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Alerts");
    const field = page.getByRole("group", { name: "Minutes before class", exact: true });
    await expect(field.getByRole("button", { name: "Minutes before class: 5 min", exact: true })).toBeVisible();
    await field.getByRole("button", { name: "Increase Minutes before class", exact: true }).click();
@@ -100,7 +100,7 @@ test("reminder number field supports editing, cancellation, bounds and persisten
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeVisible();
    await expect(field.getByRole("button", { name: "Minutes before class: 60 min", exact: true })).toBeFocused();
    await page.reload();
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Alerts");
    await expect(field.getByRole("button", { name: "Minutes before class: 60 min", exact: true })).toBeVisible();
    await page.screenshot({ path: "test-results/reminder-settings.png", animations: "disabled" });
    await page.setViewportSize({ width: 390, height: 844 });
@@ -145,14 +145,14 @@ test("constructor reminders deliver once independently of change alerts when wor
    const messages = () => page.evaluate(() => JSON.parse(localStorage.getItem("test-reminder-messages") ?? "[]") as string[]);
    await expect.poll(messages).toEqual(["SOURCE_TITLE_0_2 is starting in 5 minutes in room SOURCE_ROOM"]);
    await page.getByRole("button", { name: "Next week" }).click();
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Alerts");
    await expect(page.getByRole("switch", { name: "Notify me before class starts" })).toHaveAttribute("aria-checked", "true");
    await expect(page.getByRole("switch", { name: "Notify me about class changes" })).toHaveAttribute("aria-checked", "false");
    await page.reload();
    await expect(page.locator(".grid-shell")).toBeVisible();
    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
    await expect.poll(messages).toHaveLength(1);
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Dev");
    await page.getByRole("switch", { name: "Enable devtools" }).click();
    const notifications = page.getByRole("group", { name: "Notification tests", exact: true });
    for (const name of ["Added", "Changed", "Cancelled", "Starting"]) {
@@ -250,7 +250,7 @@ test("worker reminders replace earlier reminders, expire on resume and clear whe
       document.dispatchEvent(new Event("visibilitychange"));
    });
    await expect.poll(count).toBe("1");
-   await page.getByRole("button", { name: "Open settings" }).click();
+   await openSettings(page, "Alerts");
    await page.getByRole("switch", { name: "Notify me before class starts" }).click();
    await expect.poll(count).toBe("0");
 });

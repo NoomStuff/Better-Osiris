@@ -1,21 +1,17 @@
-import { NotificationSettings } from "./NotificationSettings";
-import { RosterAccessSettings } from "./RosterAccessSettings";
-import { useCallback, useRef, useState } from "react";
-import type { OsirisTokenValidationStatus } from "../lib/osirisToken";
+import { useRef, useState, useCallback } from "react";
+import { needsTokenAttention, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import type { IsoWeekday } from "../lib/date";
-import { DEFAULT_GRID_HOURS, formatGridHour, GRID_HOUR_MAX, GRID_HOUR_MIN, type GridHourRange } from "../lib/gridHours";
-import type { AgendaFoldingMode } from "../lib/agendaPolicy";
-import { usePreferences } from "../hooks/preferences";
+import type { GridHourRange } from "../lib/gridHours";
 import { useOverlayScrollbar } from "../hooks/useOverlayScrollbar";
 import { usePanelClose } from "../hooks/usePanelClose";
-import { DEFAULT_SHOWN_WEEKDAYS, ISO_WEEKDAYS } from "../lib/weekLayout";
-import { ActionButtons, ActionSelector, type ActionOption } from "./ActionGroup";
-import { Button } from "./Button";
 import { DevToolsSettings } from "./DevToolsSettings";
 import { IconButton } from "./IconButton";
+import { NotificationSettings } from "./NotificationSettings";
 import { OverlayPanel } from "./OverlayPanel";
-import { RangeSlider } from "./RangeSlider";
+import { RosterAccessSettings } from "./RosterAccessSettings";
+import { SettingsTabPanel, SettingsTabs, type SettingsTab } from "./SettingsTabs";
 import { ThemePicker } from "./ThemePicker";
+import { TimetableSettings } from "./TimetableSettings";
 import type { ThemeMode } from "../styles/themes/registry";
 import "./SettingsDialog.css";
 
@@ -34,17 +30,15 @@ interface SettingsDialogProps {
 
 const HAS_DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS;
 
-const AGENDA_FOLDING_OPTIONS: readonly ActionOption<AgendaFoldingMode>[] = [
-   { id: "single", label: "Single", tooltip: "Open only the day of your next class across all weeks" },
-   { id: "smart", label: "Smart", tooltip: "Open days with classes and today; close past days only in the home week" },
-   { id: "all", label: "All", tooltip: "Open every day automatically" },
-];
+type SettingsTabId = "timetable" | "theme" | "alerts" | "access" | "dev";
 
-// January 1st 2024 is a Monday, so ISO weekday N is that month's Nth day. The names are
-// timezone-independent and must not touch the roster zone: the dialog can mount before the
-// server has declared it.
-const WEEKDAY_LABEL_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
-const WEEKDAY_LABELS: readonly string[] = ISO_WEEKDAYS.map((weekday) => WEEKDAY_LABEL_FORMAT.format(new Date(Date.UTC(2024, 0, weekday))));
+const SETTINGS_TABS: readonly SettingsTab<SettingsTabId>[] = [
+   { id: "timetable", label: "Timetable", icon: "fa-solid fa-calendar-days" },
+   { id: "theme", label: "Theme", icon: "fa-solid fa-palette" },
+   { id: "alerts", label: "Alerts", icon: "fa-solid fa-bell" },
+   { id: "access", label: "Access", icon: "fa-solid fa-key" },
+   ...(HAS_DEV_TOOLS ? [{ id: "dev", label: "Dev", icon: "fa-solid fa-flask" } as const] : []),
+];
 
 export function SettingsDialog({
    isOpen,
@@ -57,33 +51,22 @@ export function SettingsDialog({
    successfulTokenValidationKey,
    tokenValidationStatus,
 }: SettingsDialogProps) {
-   const { agendaFoldingMode, gridHours, setAgendaFoldingMode, setGridHours, setShownWeekdays, shownWeekdays } = usePreferences();
-   const contentRef = useOverlayScrollbar();
+   const needsToken = needsTokenAttention(tokenValidationStatus);
+   const { activeTab, direction, selectTab } = useSettingsTab(isOpen, needsToken);
+   const attachScrollbar = useOverlayScrollbar();
+   const contentElement = useRef<HTMLDivElement | null>(null);
+   const contentRef = useCallback(
+      (element: HTMLDivElement | null) => {
+         contentElement.current = element;
+         attachScrollbar(element);
+      },
+      [attachScrollbar]
+   );
    const [themePickerMode, setThemePickerMode] = useState<ThemeMode | null>(null);
-   const themeScrollPositions = useRef<Partial<Record<ThemeMode, number>>>({});
    const { isClosing, close: closeSettings } = usePanelClose(isOpen, () => {
       onTokenDraftChange();
       onClose();
    });
-
-   const toggleWeekday = useCallback(
-      (weekday: IsoWeekday) => {
-         if (shownWeekdays.length === 1 && shownWeekdays.includes(weekday)) {
-            return;
-         }
-
-         const next = shownWeekdays.includes(weekday) ? shownWeekdays.filter((shown) => shown !== weekday) : [...shownWeekdays, weekday].sort((a, b) => a - b);
-
-         setShownWeekdays(next);
-      },
-      [setShownWeekdays, shownWeekdays]
-   );
-
-   const applySmartWeekdays = useCallback(
-      () => setShownWeekdays(smartWeekdays.length > 0 ? smartWeekdays : [...DEFAULT_SHOWN_WEEKDAYS]),
-      [setShownWeekdays, smartWeekdays]
-   );
-   const showMondayToFriday = useCallback(() => setShownWeekdays([...DEFAULT_SHOWN_WEEKDAYS]), [setShownWeekdays]);
 
    if (!isOpen && !isClosing) {
       return null;
@@ -110,110 +93,73 @@ export function SettingsDialog({
             <IconButton className="overlay-panel__close" icon="fa-solid fa-xmark" label="Close settings" tooltipPlacement="bottom" onClick={closeSettings} />
          </header>
 
-         <div ref={contentRef} className="settings-dialog__content">
-            <NotificationSettings />
-
-            <ThemePicker mode={themePickerMode} onModeChange={setThemePickerMode} scrollPositionsRef={themeScrollPositions} />
-
-            <section className="settings-section" aria-labelledby="days-settings-title">
-               <div className="settings-section__header settings-section__header--with-actions">
-                  <i className="settings-section__icon fa-solid fa-calendar-days" aria-hidden="true" />
-                  <div className="settings-section__copy">
-                     <h3 id="days-settings-title">Shown days</h3>
-                     <p>Which weekdays the agenda and grid display.</p>
-                  </div>
-                  <ActionButtons
-                     label="Shown days actions"
-                     actions={[
-                        {
-                           id: "smart",
-                           label: "Smart",
-                           tooltip: "Only show weekdays with classes",
-                           disabled: !isSmartDaysReady,
-                           onPress: applySmartWeekdays,
-                        },
-                        { id: "default", label: "Default", tooltip: "Show Monday through Friday", onPress: showMondayToFriday },
-                     ]}
-                  />
-               </div>
-
-               <div className="weekday-picker" role="group" aria-label="Shown weekdays">
-                  {ISO_WEEKDAYS.map((weekday) => {
-                     const isShown = shownWeekdays.includes(weekday);
-                     const isLastShownDay = isShown && shownWeekdays.length === 1;
-
-                     return (
-                        <Button
-                           key={weekday}
-                           className="weekday-picker__option"
-                           title={isLastShownDay ? "At least one day must stay shown" : undefined}
-                           aria-pressed={isShown}
-                           data-shown={isShown}
-                           disabled={isLastShownDay}
-                           onClick={() => toggleWeekday(weekday)}
-                        >
-                           {WEEKDAY_LABELS[weekday - 1]}
-                        </Button>
-                     );
-                  })}
-               </div>
-            </section>
-
-            <section className="settings-section" aria-labelledby="grid-hours-settings-title">
-               <div className="settings-section__header settings-section__header--with-actions">
-                  <i className="settings-section__icon fa-solid fa-clock" aria-hidden="true" />
-                  <div className="settings-section__copy">
-                     <h3 id="grid-hours-settings-title">Grid hours</h3>
-                     <p>The time range shown in the weekly grid.</p>
-                  </div>
-                  <ActionButtons
-                     label="Grid hours actions"
-                     actions={[
-                        {
-                           id: "smart",
-                           label: "Smart",
-                           tooltip: "Fit the hours to your loaded classes",
-                           disabled: !isSmartDaysReady,
-                           onPress: () => setGridHours(smartGridHours),
-                        },
-                        { id: "default", label: "Default", tooltip: "Show 08:00 to 18:00", onPress: () => setGridHours(DEFAULT_GRID_HOURS) },
-                     ]}
-                  />
-               </div>
-
-               <RangeSlider
-                  label="Shown hours"
-                  min={GRID_HOUR_MIN}
-                  max={GRID_HOUR_MAX}
-                  step={1}
-                  value={gridHours}
-                  startLabel="Grid start time"
-                  endLabel="Grid end time"
-                  formatValue={formatGridHour}
-                  onChange={setGridHours}
-               />
-            </section>
-
-            <section className="settings-section" aria-labelledby="agenda-folding-settings-title">
-               <div className="settings-section__header settings-section__header--with-actions">
-                  <i className="settings-section__icon fa-solid fa-layer-group" aria-hidden="true" />
-                  <div className="settings-section__copy">
-                     <h3 id="agenda-folding-settings-title">Agenda folding</h3>
-                     <p>Which days open automatically when you view a week.</p>
-                  </div>
-                  <ActionSelector label="Agenda folding" options={AGENDA_FOLDING_OPTIONS} value={agendaFoldingMode} onChange={setAgendaFoldingMode} />
-               </div>
-            </section>
-
-            <RosterAccessSettings
-               onTokenDraftChange={onTokenDraftChange}
-               onSaveToken={onSaveToken}
-               successfulTokenValidationKey={successfulTokenValidationKey}
-               tokenValidationStatus={tokenValidationStatus}
+         <div className="settings-dialog__body">
+            <SettingsTabs
+               tabs={SETTINGS_TABS}
+               value={activeTab}
+               attentionTab={needsToken ? "access" : null}
+               onChange={(tab) => {
+                  contentElement.current?.scrollTo({ top: 0 });
+                  selectTab(tab);
+               }}
             />
 
-            {HAS_DEV_TOOLS ? <DevToolsSettings /> : null}
+            <div ref={contentRef} className="settings-dialog__content" data-direction={direction}>
+               <SettingsTabPanel id="timetable" activeId={activeTab}>
+                  <TimetableSettings isSmartDaysReady={isSmartDaysReady} smartGridHours={smartGridHours} smartWeekdays={smartWeekdays} />
+               </SettingsTabPanel>
+
+               <SettingsTabPanel id="theme" activeId={activeTab}>
+                  <ThemePicker mode={themePickerMode} onModeChange={setThemePickerMode} />
+               </SettingsTabPanel>
+
+               <SettingsTabPanel id="alerts" activeId={activeTab}>
+                  <NotificationSettings />
+               </SettingsTabPanel>
+
+               <SettingsTabPanel id="access" activeId={activeTab}>
+                  <RosterAccessSettings
+                     onTokenDraftChange={onTokenDraftChange}
+                     onSaveToken={onSaveToken}
+                     successfulTokenValidationKey={successfulTokenValidationKey}
+                     tokenValidationStatus={tokenValidationStatus}
+                  />
+               </SettingsTabPanel>
+
+               {HAS_DEV_TOOLS ? (
+                  <SettingsTabPanel id="dev" activeId={activeTab}>
+                     <DevToolsSettings />
+                  </SettingsTabPanel>
+               ) : null}
+            </div>
          </div>
       </OverlayPanel>
    );
+}
+
+function useSettingsTab(isOpen: boolean, needsToken: boolean) {
+   const [pickedTab, setPickedTab] = useState<SettingsTabId>("timetable");
+   const [visitTab, setVisitTab] = useState<SettingsTabId | null>(null);
+   const [direction, setDirection] = useState<"forward" | "back">();
+   const [wasOpen, setWasOpen] = useState(false);
+   // Decided once per opening, so a token failing mid-visit does not move the user. The detour to Access
+   // does not replace their remembered tab.
+   if (wasOpen !== isOpen) {
+      setWasOpen(isOpen);
+      if (isOpen) {
+         setVisitTab(needsToken ? "access" : null);
+         setDirection(undefined);
+      }
+   }
+   const activeTab = visitTab ?? pickedTab;
+
+   const selectTab = (tab: SettingsTabId) => {
+      if (tab === activeTab) return;
+      const indexOf = (id: SettingsTabId) => SETTINGS_TABS.findIndex((candidate) => candidate.id === id);
+      setDirection(indexOf(tab) > indexOf(activeTab) ? "forward" : "back");
+      setPickedTab(tab);
+      setVisitTab(null);
+   };
+
+   return { activeTab, direction, selectTab };
 }

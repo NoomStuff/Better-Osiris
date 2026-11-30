@@ -2,6 +2,12 @@
    z-index: 60;
 }
 
+/* One fixed height for every tab, so switching never moves the sheet. */
+.settings-dialog .settings-dialog__panel {
+   height: min(78dvh, 600px);
+   max-height: none;
+}
+
 .settings-dialog__header {
    align-items: start;
 }
@@ -12,67 +18,20 @@
    line-height: 1.15;
 }
 
-.settings-dialog__content {
+.settings-dialog__body {
+   display: grid;
+   grid-template-columns: 172px minmax(0, 1fr);
+   grid-template-rows: minmax(0, 1fr);
    min-height: 0;
-   overflow: auto;
-   overscroll-behavior: contain;
-   display: grid;
-   gap: 24px;
-   padding: 18px 24px 24px;
-}
-
-.settings-section {
-   display: grid;
-   gap: 12px;
-   padding-top: 24px;
    border-top: 1px solid var(--line);
 }
 
-.settings-section__header {
-   display: grid;
-   grid-template-columns: 20px minmax(0, 1fr);
-   gap: 12px 10px;
-   align-items: start;
-}
-
-.settings-section__icon {
-   width: 20px;
-   margin-top: 2px;
-   color: var(--accent);
-   font-size: 0.85rem;
-   text-align: center;
-}
-
-.settings-section__copy {
-   display: grid;
-   gap: 4px;
-}
-
-.settings-section__header--with-actions,
-.settings-section__header--with-control {
-   grid-template-columns: 20px minmax(0, 1fr) auto;
-}
-
-.settings-section__header--with-actions {
-   align-items: start;
-}
-
-.settings-section__header--with-control {
-   align-items: center;
-}
-
-.settings-section__header h3 {
-   margin: 0;
-   color: var(--text-strong);
-   font-size: 0.95rem;
-   line-height: 1.2;
-}
-
-.settings-section__header p {
-   margin: 0;
-   color: var(--text-muted);
-   font-size: 0.8rem;
-   line-height: 1.35;
+.settings-dialog__content {
+   min-height: 0;
+   overflow-x: hidden;
+   overflow-y: auto;
+   overscroll-behavior: contain;
+   padding: 16px 18px 18px;
 }
 
 .settings-dialog__form,
@@ -85,11 +44,6 @@
    display: grid;
    grid-template-columns: repeat(7, minmax(0, 1fr));
    gap: 6px;
-}
-
-.settings-section__header--with-actions > .action-group {
-   flex: 0 0 168px;
-   min-width: 168px;
 }
 
 .weekday-picker__option {
@@ -171,13 +125,6 @@
    margin-top: 2px;
 }
 
-.devtools-panel {
-   padding: 12px;
-   border: 1px solid var(--line);
-   border-radius: 12px;
-   background: hsl(from var(--highlight) h s l / 0.026);
-}
-
 .devtools-date {
    display: flex;
    align-items: center;
@@ -243,14 +190,60 @@
    font-weight: 700;
 }
 
-@media (max-width: 480px) {
-   .settings-dialog__content {
-      gap: 20px;
-      padding: 16px 20px 20px;
+.notification-setting {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: space-between;
+   gap: 12px;
+   min-height: 44px;
+   padding: 10px 12px 10px 16px;
+}
+
+.notification-setting__label {
+   color: var(--text-strong);
+   font-size: 0.9rem;
+   font-weight: 700;
+}
+
+.notification-setting__controls {
+   display: flex;
+   align-items: center;
+   gap: 10px;
+   margin-left: auto;
+}
+
+.notification-setting__copy {
+   display: grid;
+   flex: 1 1 100px;
+   gap: 3px;
+}
+
+.notification-setting__copy p {
+   margin: 0;
+   color: var(--text-muted);
+   font-size: 0.7rem;
+   line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+   .settings-dialog .settings-dialog__panel {
+      height: min(86dvh, 720px);
    }
 
-   .settings-section {
-      padding-top: 20px;
+   .settings-dialog__body {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
+   }
+}
+
+@media (max-width: 480px) {
+   .settings-dialog__content {
+      padding: 12px 14px 16px;
+   }
+
+   .notification-setting {
+      padding: 10px 8px 10px 12px;
    }
 
    .weekday-picker {
@@ -258,48 +251,26 @@
    }
 }
 
-@media (max-width: 480px) {
-   .settings-section__header--with-actions {
-      grid-template-columns: 20px minmax(0, 1fr);
+@media (max-height: 500px) {
+   .settings-dialog .settings-dialog__panel {
+      height: calc(100dvh - 36px);
    }
 
-   .settings-section__header--with-actions > .action-group {
-      grid-column: 2;
-      justify-self: start;
-      width: 100%;
-      min-width: 0;
+   .settings-dialog__header.overlay-panel__header {
+      padding-top: 12px;
+      padding-bottom: 10px;
    }
-}
 
-.notification-setting {
-   display: flex;
-   align-items: center;
-   justify-content: space-between;
-   gap: 12px;
-   min-height: 44px;
-}
-.notification-setting__label {
-   color: var(--text-strong);
-   font-size: 0.8rem;
-   font-weight: 600;
-}
-.notification-setting__controls {
-   display: flex;
-   align-items: center;
-   gap: 10px;
-}
+   .settings-dialog__header .eyebrow {
+      display: none;
+   }
 
-.notification-settings__rows {
-   display: grid;
-   gap: 6px;
-}
-.notification-setting__copy {
-   display: grid;
-   gap: 3px;
-}
-.notification-setting__copy p {
-   margin: 0;
-   color: var(--text-muted);
-   font-size: 0.7rem;
-   line-height: 1.35;
+   .settings-dialog__header h2 {
+      margin-top: 6px;
+   }
+
+   .settings-dialog__body {
+      grid-template-columns: 150px minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+   }
 }

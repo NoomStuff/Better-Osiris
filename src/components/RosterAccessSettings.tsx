@@ -5,6 +5,7 @@ import { notifyError, notifySuccess, notifyWarning } from "../lib/notyf";
 import { OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { SettingsCard, SettingsItem } from "./SettingsCard";
 
 interface RosterAccessSettingsProps {
    onTokenDraftChange: () => void;
@@ -72,54 +73,48 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
 
    return (
       <>
-         <section className="settings-section" aria-labelledby="token-settings-title">
-            <div className="settings-section__header">
-               <i className="settings-section__icon fa-solid fa-key" aria-hidden="true" />
-               <div className="settings-section__copy">
-                  <h3 id="token-settings-title">Roster access</h3>
-                  <p>{tokenAccessDetail}</p>
-               </div>
-            </div>
+         <SettingsCard>
+            <SettingsItem title="Roster access" detail={tokenAccessDetail}>
+               <form className="settings-dialog__form" onSubmit={(event) => void handleSubmit(event)}>
+                  <label className="settings-dialog__field">
+                     <span className="settings-dialog__field-header">
+                        <span>Bearer token</span>
+                        <a href={OSIRIS_BEARER_TOKEN_HELP_URL} target="_blank" rel="noreferrer">
+                           How to get one
+                        </a>
+                     </span>
+                     <input
+                        type="password"
+                        value={token}
+                        placeholder={hasCustomToken ? "Replace custom token" : "Bearer XXXXXXXXXXXXXXXXXXXXXXXXXXX"}
+                        autoComplete="off"
+                        spellCheck={false}
+                        disabled={isCheckingToken}
+                        onChange={(event) => {
+                           setToken(event.target.value);
+                           onTokenDraftChange();
+                        }}
+                     />
+                  </label>
 
-            <form className="settings-dialog__form" onSubmit={(event) => void handleSubmit(event)}>
-               <label className="settings-dialog__field">
-                  <span className="settings-dialog__field-header">
-                     <span>Bearer token</span>
-                     <a href={OSIRIS_BEARER_TOKEN_HELP_URL} target="_blank" rel="noreferrer">
-                        How to get one
-                     </a>
-                  </span>
-                  <input
-                     type="password"
-                     value={token}
-                     placeholder={hasCustomToken ? "Replace custom token" : "Bearer XXXXXXXXXXXXXXXXXXXXXXXXXXX"}
-                     autoComplete="off"
-                     spellCheck={false}
-                     disabled={isCheckingToken}
-                     onChange={(event) => {
-                        setToken(event.target.value);
-                        onTokenDraftChange();
-                     }}
-                  />
-               </label>
-
-               <div className="settings-dialog__actions">
-                  <Button variant="primary" type="submit" disabled={!canSaveToken}>
-                     {isCheckingToken ? "Verifying..." : "Save"}
-                  </Button>
-                  <Button
-                     variant="danger"
-                     disabled={isCheckingToken || !hasCustomToken}
-                     onClick={(event) => {
-                        event.currentTarget.focus({ preventScroll: true });
-                        setIsRemoveConfirmOpen(true);
-                     }}
-                  >
-                     Remove
-                  </Button>
-               </div>
-            </form>
-         </section>
+                  <div className="settings-dialog__actions">
+                     <Button variant="primary" type="submit" disabled={!canSaveToken}>
+                        {isCheckingToken ? "Verifying..." : "Save"}
+                     </Button>
+                     <Button
+                        variant="danger"
+                        disabled={isCheckingToken || !hasCustomToken}
+                        onClick={(event) => {
+                           event.currentTarget.focus({ preventScroll: true });
+                           setIsRemoveConfirmOpen(true);
+                        }}
+                     >
+                        Remove
+                     </Button>
+                  </div>
+               </form>
+            </SettingsItem>
+         </SettingsCard>
 
          <ConfirmDialog
             isOpen={isRemoveConfirmOpen}
