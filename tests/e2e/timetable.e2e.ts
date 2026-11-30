@@ -1,6 +1,7 @@
 import { THEMES_BY_MODE } from "../../src/styles/themes/registry";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, createRosterBatch } from "../support/app";
+import type { Page } from "@playwright/test";
 
 test("manual agenda folding stays absolute when the automatic day changes", async ({ page }) => {
    await page.addInitScript(() => {
@@ -438,13 +439,14 @@ test("the mobile hour grid fits the viewport and keeps the next-up handle above 
       })
       .toBeGreaterThan(0);
 
+   // Hovering waits for the opening slide to finish, so the press lands on the card.
+   await card.hover();
    const cardBox = await card.boundingBox();
    if (!cardBox) throw new Error("Expected the open next-up card to have a bounding box.");
-   await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2);
    await page.mouse.down();
    await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + cardBox.height / 2 + 65);
    await expect(handle).toHaveCSS("opacity", "1");
-   expect(Number(await card.evaluate((element) => getComputedStyle(element).opacity))).toBeLessThan(0.75);
+   await expect.poll(async () => Number(await card.evaluate((element) => getComputedStyle(element).opacity))).toBeLessThan(0.75);
    await page.mouse.up();
 });
 
@@ -583,8 +585,14 @@ test("status rows expose readable text in both views across themes", async ({ pa
    }
 });
 
-test("the browser back button closes overlays and UI closes hand the history back", async ({ page }) => {
+/** Firefox drops the initial about:blank from history, so back needs a real page to land on. */
+async function openAfterPreviousPage(page: Page) {
+   await page.goto("/favicon.svg");
    await page.goto("/");
+}
+
+test("the browser back button closes overlays and UI closes hand the history back", async ({ page }) => {
+   await openAfterPreviousPage(page);
    await expect(page.getByRole("heading", { name: /Week 25:/ })).toBeVisible();
    const baseHistoryLength = await page.evaluate(() => history.length);
 
@@ -624,19 +632,62 @@ test("the browser back button closes overlays and UI closes hand the history bac
    // back before that traversal lands would race it, so wait until the overlay entry is gone.
    await expect.poll(() => page.evaluate(() => (history.state as Record<string, unknown> | null)?.["betterOsirisOverlay"] ?? null)).toBeNull();
    await page.goBack();
-   await expect(page).toHaveURL("about:blank");
+   await expect(page).toHaveURL("/favicon.svg");
 });
 
 test("a reload with an overlay open does not swallow the next back press", async ({ page }) => {
-   await page.goto("/");
+   await openAfterPreviousPage(page);
    await expect(page.getByRole("heading", { name: /Week 25:/ })).toBeVisible();
    await page.getByRole("button", { name: /SOURCE_TITLE_0_1/ }).click();
    await expect(page.getByRole("dialog", { name: "Class details" })).toBeVisible();
 
+   // WebKit reports a request cut off by navigation as a page error.
+   await page.waitForLoadState("networkidle");
    await page.reload();
    await expect(page.getByRole("heading", { name: /Week 25:/ })).toBeVisible();
+   await page.waitForLoadState("networkidle");
 
    // Startup handed the dead overlay entry back, so back immediately leaves the page again.
    await page.goBack();
-   await expect(page).toHaveURL("about:blank");
+   await expect(page).toHaveURL("/favicon.svg");
+});
+
+test("reopening an overlay before its history entry is handed back keeps it open", async ({ page }) => {
+   await page.addInitScript(() => {
+      const back = history.back.bind(history);
+      history.back = () => void setTimeout(back, 500);
+      // Marked well after the traversal, so a panel it closes has finished closing.
+      window.addEventListener("popstate", () => setTimeout(() => (document.documentElement.dataset["handedBack"] = "true"), 500));
+   });
+   await openAfterPreviousPage(page);
+   const lesson = page.getByRole("button", { name: /SOURCE_TITLE_0_1/ });
+   const drawer = page.getByRole("dialog", { name: "Class details" });
+
+   await lesson.click();
+   await drawer.getByRole("button", { name: "Close", exact: true }).click();
+   await expect(drawer).toBeHidden();
+   await lesson.click();
+   await expect(drawer).toBeVisible();
+   await expect(page.locator("html")).toHaveAttribute("data-handed-back", "true");
+   await expect(drawer).toBeVisible();
+
+   await page.goBack();
+   await expect(drawer).toBeHidden();
+   await page.goBack();
+   await expect(page).toHaveURL("/favicon.svg");
+});
+
+test("a panel's late initial focus leaves an already focused field alone", async ({ page }) => {
+   await page.goto("/");
+   await expect(page.getByRole("heading", { name: /Week 25:/ })).toBeVisible();
+   await page.evaluate(() => {
+      const frame = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (callback) => window.setTimeout(() => frame(callback), 500);
+   });
+   await page.getByRole("button", { name: "Open settings" }).click();
+   const input = page.getByRole("dialog", { name: "Preferences" }).getByLabel("Bearer token");
+   await input.focus();
+   // Outlasts the delayed frame that used to move focus to the close button.
+   await page.waitForTimeout(800);
+   await expect(input).toBeFocused();
 });

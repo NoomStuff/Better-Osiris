@@ -36,6 +36,9 @@ export default defineConfig({
       },
       {
          name: "webkit",
+         // WebKit on Windows takes about three times as long per click as Chromium, and parallel workers slow it further.
+         workers: 1,
+         timeout: 60_000,
          use: { ...devices["Desktop Safari"] },
       },
    ],

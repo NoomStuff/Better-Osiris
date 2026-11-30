@@ -197,6 +197,7 @@ function useOverlayLifecycle(
       syncOverlayInertness();
       const focusFrame = window.requestAnimationFrame(() => {
          const surface = surfaceRef.current;
+         if (surface?.contains(document.activeElement)) return;
          const firstFocusable =
             (initialFocusSelector ? surface?.querySelector<HTMLElement>(initialFocusSelector) : null) ??
             surface?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);

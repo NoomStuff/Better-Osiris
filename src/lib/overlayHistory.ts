@@ -8,6 +8,9 @@ const OVERLAY_HISTORY_KEY = "betterOsirisOverlay";
 const overlayStack: string[] = [];
 const overlayHistoryEntries = new Map<string, { alive: boolean }>();
 const pendingOverlayHistoryConsumes = new Map<string, number>();
+const entriesAwaitingPush = new Set<string>();
+const handBackEvents = new WeakSet<PopStateEvent>();
+let isHandingBack = false;
 
 export function pushOverlayId(id: string) {
    overlayStack.push(id);
@@ -34,6 +37,29 @@ function getTopmostAliveOverlayId() {
    return null;
 }
 
+function pushEntry(id: string) {
+   if ((history.state as Record<string, unknown> | null)?.[OVERLAY_HISTORY_KEY] !== id) {
+      history.pushState({ [OVERLAY_HISTORY_KEY]: id }, "");
+   }
+}
+
+/** history.back() lands later and would pop anything pushed in the meantime, so new entries wait for it. */
+function handBackCurrentEntry() {
+   isHandingBack = true;
+   // Capture runs this before the panels' own listeners, which must ignore this event.
+   window.addEventListener(
+      "popstate",
+      (event) => {
+         isHandingBack = false;
+         handBackEvents.add(event);
+         entriesAwaitingPush.forEach(pushEntry);
+         entriesAwaitingPush.clear();
+      },
+      { capture: true, once: true }
+   );
+   history.back();
+}
+
 /** Claims this panel's history entry, reusing the still-current one after a synchronous
     StrictMode remount instead of stacking a second entry. */
 export function beginOverlayHistoryEntry(id: string) {
@@ -43,9 +69,8 @@ export function beginOverlayHistoryEntry(id: string) {
       pendingOverlayHistoryConsumes.delete(id);
    }
 
-   if ((history.state as Record<string, unknown> | null)?.[OVERLAY_HISTORY_KEY] !== id) {
-      history.pushState({ [OVERLAY_HISTORY_KEY]: id }, "");
-   }
+   if (isHandingBack) entriesAwaitingPush.add(id);
+   else pushEntry(id);
    overlayHistoryEntries.set(id, { alive: true });
 }
 
@@ -62,6 +87,7 @@ export function abandonOverlayHistoryEntry(id: string) {
 export function endOverlayHistoryEntry(id: string) {
    const entry = overlayHistoryEntries.get(id);
    overlayHistoryEntries.delete(id);
+   entriesAwaitingPush.delete(id);
    if (!entry?.alive) {
       return;
    }
@@ -69,7 +95,7 @@ export function endOverlayHistoryEntry(id: string) {
    const timer = window.setTimeout(() => {
       pendingOverlayHistoryConsumes.delete(id);
       if ((history.state as Record<string, unknown> | null)?.[OVERLAY_HISTORY_KEY] === id) {
-         history.back();
+         handBackCurrentEntry();
       }
    }, 0);
    pendingOverlayHistoryConsumes.set(id, timer);
@@ -78,7 +104,7 @@ export function endOverlayHistoryEntry(id: string) {
 /** Whether this popstate popped the panel's own entry and it should close. */
 export function shouldOverlayCloseOnPopState(id: string, event: PopStateEvent) {
    const state = event.state as Record<string, unknown> | null;
-   if (state?.[OVERLAY_HISTORY_KEY] === id) {
+   if (handBackEvents.has(event) || state?.[OVERLAY_HISTORY_KEY] === id) {
       return false;
    }
    return getTopmostAliveOverlayId() === id;
@@ -97,6 +123,6 @@ export function discardStaleOverlayHistoryEntry() {
    }
    hasDiscardedStaleHistoryEntry = true;
    if ((history.state as Record<string, unknown> | null)?.[OVERLAY_HISTORY_KEY] !== undefined) {
-      history.back();
+      handBackCurrentEntry();
    }
 }

@@ -76,7 +76,8 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
    });
 }
 
-test("theme swatches stay independent of the active palette and expose their motions", async ({ page }) => {
+test("theme swatches stay independent of the active palette and expose their motions", async ({ page, browserName }) => {
+   test.slow(browserName === "webkit", "A single click after a theme change can take 20 seconds in WebKit on Windows.");
    await page.emulateMedia({ reducedMotion: "reduce" });
    await page.goto("/");
    await page.getByRole("button", { name: "Open settings" }).click();
