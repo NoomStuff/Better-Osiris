@@ -51,18 +51,40 @@
    filter: drop-shadow(0 1px 2px hsl(0 0% 0% / 0.4));
 }
 
-.grid-class.is-tight .class-status-marker {
-   width: 21px;
-   height: 21px;
+@container grid-card (max-height: 60px) {
+   .class-status-marker {
+      width: 20px;
+      height: 20px;
+   }
+
+   .class-status-marker > i {
+      width: 12px;
+      height: 12px;
+      font-size: 12px;
+   }
 }
 
-.grid-class.is-tiny .class-status-marker {
-   width: 20px;
-   height: 20px;
+@media (max-width: 480px) {
+   .grid-class .class-status-marker {
+      top: 0;
+      bottom: auto;
+      width: 16px;
+      height: 16px;
+      border-radius: 0 6px 0 8px;
+   }
+
+   .grid-class .class-status-marker > i {
+      width: 10px;
+      height: 10px;
+      font-size: 10px;
+   }
 }
 
-.grid-class.is-tiny .class-status-marker > i {
-   width: 12px;
-   height: 12px;
-   font-size: 12px;
+/* Too narrow for a tab beside the title. The card's border and hatching still carry the status. */
+@media (max-width: 480px) {
+   @container grid-card (max-width: 73px) {
+      .grid-class .class-status-marker {
+         display: none;
+      }
+   }
 }
