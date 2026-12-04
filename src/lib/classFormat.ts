@@ -28,11 +28,6 @@ export function getClassDetailsLabel(schoolClass: Class): string {
    return [schoolClass.teacher, getClassLocationLabel(schoolClass)].filter(Boolean).join(DETAILS_SEPARATOR);
 }
 
-/** "Time · Teacher", the first detail line of a grid item; the bare time when no teacher is set. */
-export function getClassWhenLabel(schoolClass: Class, timeRange: string): string {
-   return [timeRange, schoolClass.teacher.trim()].filter(Boolean).join(DETAILS_SEPARATOR);
-}
-
 export function normalizeClassField(value: string) {
    return value.trim().toLowerCase();
 }

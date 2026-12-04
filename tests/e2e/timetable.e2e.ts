@@ -375,6 +375,30 @@ test("grid classes expose day, time, teacher, and place in their accessible name
    ).toBeVisible();
 });
 
+test("phone grid cards keep the title largest and never slice a detail line", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));
+   await page.goto("/");
+   await expect(page.locator(".grid-class__where").first()).toBeVisible();
+
+   const problems = await page.locator(".grid-class").evaluateAll((cards) =>
+      cards.flatMap((card) => {
+         const bounds = card.getBoundingClientRect();
+         const titleSize = Number.parseFloat(getComputedStyle(card.querySelector("strong") ?? card).fontSize);
+         const lines = [...card.querySelectorAll(".grid-class__time, .grid-class__where, .grid-class__teacher, .grid-class__extra")];
+         return lines
+            .filter((line) => {
+               const box = line.getBoundingClientRect();
+               const shown = box.width > 0 && box.left < bounds.right;
+               return shown && (box.bottom > bounds.bottom || Number.parseFloat(getComputedStyle(line).fontSize) >= titleSize);
+            })
+            .map((line) => `${card.getAttribute("aria-label") ?? ""}: ${line.className}`);
+      })
+   );
+
+   expect(problems).toEqual([]);
+});
+
 test("core timetable and dialog surfaces pass automated accessibility checks", async ({ page }) => {
    await page.goto("/");
    const timetableResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

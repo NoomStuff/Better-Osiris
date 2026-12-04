@@ -2,7 +2,7 @@ import { getGridCurrentTime } from "../lib/dayTimeline";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dayShortLabel, formatClock, fullDayLabel, timeLabel, getMinutesFromMidnight } from "../lib/date";
 import { useGridHoverGuide } from "../hooks/useGridHoverGuide";
-import { getClassLabel, getClassLocationLabel, getClassWhenLabel } from "../lib/classFormat";
+import { getClassLabel, getClassLocationLabel } from "../lib/classFormat";
 import type { GridHourRange } from "../lib/gridHours";
 import type { Day, GridZoom, Class } from "../types/weeks";
 import "./GridView.css";
@@ -24,17 +24,13 @@ const zoomOptions = [
 ] as const;
 
 const BASE_INTERVAL = zoomOptions[2].interval;
-/** Below this rendered height a schoolClass switches to the compact one-line layout. */
-const COMPACT_HEIGHT_PX = 85;
-/** Below this rendered height secondary subject text is hidden. */
-const TINY_HEIGHT_PX = 64;
+/** How much of each side-by-side neighbour stays visible beside a widened class. */
+const OVERLAP_PEEK = "22px";
 type GridStyle = CSSProperties & { "--grid-day-count": number };
 
 export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
    const [animateZoom, setAnimateZoom] = useState(false);
-   const [contentHeight, setContentHeight] = useState(0);
    const previousZoomRef = useRef<GridZoom | null>(null);
-   const contentRef = useRef<HTMLDivElement | null>(null);
    const { guideElementRef, guideLabelRef, updateHoverGuide, clearHoverGuide } = useGridHoverGuide(hours);
    const zoom = zoomOptions.find((option) => option.id === zoomId) ?? zoomOptions[0];
    const startMinutes = hours[0] * 60;
@@ -54,25 +50,6 @@ export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass 
       }
       previousZoomRef.current = zoomId;
    }, [zoomId]);
-
-   useEffect(() => {
-      if (!contentRef.current) {
-         return;
-      }
-
-      const element = contentRef.current;
-      const observer = new ResizeObserver((entries) => {
-         const entry = entries[0];
-         if (entry) {
-            setContentHeight(entry.contentRect.height);
-         }
-      });
-
-      observer.observe(element);
-      setContentHeight(element.getBoundingClientRect().height);
-
-      return () => observer.disconnect();
-   }, []);
 
    return (
       <div className="grid-shell" inert={inert} role="region" aria-label="Weekly timetable grid">
@@ -101,7 +78,7 @@ export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass 
             onMouseMove={updateHoverGuide}
             onMouseLeave={clearHoverGuide}
          >
-            <div className="grid-scroll-content" ref={contentRef}>
+            <div className="grid-scroll-content">
                <div className="grid-hover-guide" ref={guideElementRef} aria-hidden="true">
                   <span ref={guideLabelRef} />
                </div>
@@ -158,14 +135,11 @@ export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass 
                            const height = (duration / shownMinutes) * 100;
                            const width = `calc(${100 / schoolClass.overlapCount}% - 5px)`;
                            const left = `calc(${(100 / schoolClass.overlapCount) * schoolClass.overlapIndex}% + 2.5px)`;
-                           const visibleHeight = (duration / shownMinutes) * contentHeight;
-                           const isCompact = visibleHeight > 0 && visibleHeight < COMPACT_HEIGHT_PX;
                            const timeRange = `${timeLabel.format(schoolClass.startDate)}-${timeLabel.format(schoolClass.endDate)}`;
                            const classLabel = getClassLabel(schoolClass);
                            const extraLabel = schoolClass.subject !== classLabel ? schoolClass.subject : "";
-                           const whenLabel = getClassWhenLabel(schoolClass, timeRange);
+                           const teacher = schoolClass.teacher.trim();
                            const whereLabel = getClassLocationLabel(schoolClass);
-                           const isTiny = visibleHeight > 0 && visibleHeight < TINY_HEIGHT_PX;
 
                            const accessibleLabel = [
                               classLabel,
@@ -181,35 +155,38 @@ export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass 
 
                            return (
                               <button
-                                 className={`grid-class ${isCompact ? "is-tight is-compact" : ""} ${isTiny ? "is-tiny" : ""} status-${schoolClass.status}`}
+                                 className={`grid-class status-${schoolClass.status}`}
                                  type="button"
                                  key={schoolClass.id}
                                  data-past={schoolClass.endDate.getTime() <= now.getTime()}
                                  onClick={() => onSelectClass(schoolClass)}
-                                 style={{
-                                    top: `calc(${top}% + 2.5px)`,
-                                    height: `calc(${height}% - 5px)`,
-                                    width,
-                                    left,
-                                 }}
+                                 data-overlap={schoolClass.overlapCount > 1}
+                                 style={
+                                    {
+                                       top: `calc(${top}% + 2.5px)`,
+                                       height: `calc(${height}% - 5px)`,
+                                       "--card-width": width,
+                                       "--card-left": left,
+                                       "--peek-start": schoolClass.overlapIndex > 0 ? OVERLAP_PEEK : "0px",
+                                       "--peek-end": schoolClass.overlapIndex < schoolClass.overlapCount - 1 ? OVERLAP_PEEK : "0px",
+                                    } as CSSProperties
+                                 }
                                  title={schoolClass.title}
                                  aria-label={accessibleLabel}
                               >
-                                 <ClassStatusMarker status={schoolClass.status} />
-                                 <strong>{classLabel}</strong>
-                                 <span className="grid-class__meta">
-                                    <span className="grid-class__meta-when" title={whenLabel}>
-                                       {whenLabel}
-                                    </span>
-                                    {whereLabel ? (
-                                       <span className="grid-class__meta-where" title={whereLabel}>
-                                          {whereLabel}
+                                 <span className="grid-class__body">
+                                    <strong>{classLabel}</strong>
+                                    <span className="grid-class__meta">
+                                       <span className="grid-class__time">
+                                          {timeLabel.format(schoolClass.startDate)}
+                                          <span className="grid-class__end">-{timeLabel.format(schoolClass.endDate)}</span>
                                        </span>
-                                    ) : null}
+                                       {whereLabel ? <span className="grid-class__where">{whereLabel}</span> : null}
+                                    </span>
+                                    {teacher ? <span className="grid-class__teacher">{teacher}</span> : null}
+                                    {extraLabel ? <small className="grid-class__extra">{extraLabel}</small> : null}
                                  </span>
-                                 <small className="grid-class__extra" title={extraLabel || undefined}>
-                                    {extraLabel}
-                                 </small>
+                                 <ClassStatusMarker status={schoolClass.status} />
                               </button>
                            );
                         })}
