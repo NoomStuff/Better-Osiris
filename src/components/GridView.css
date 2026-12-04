@@ -366,6 +366,43 @@
       font-size: 0.56rem;
    }
 
+   /* Up to three day columns share the width. More days keep that column width and scroll
+      sideways, with the hour column pinned, so titles keep room to be read. */
+   .grid-shell {
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-left: 46px;
+      scrollbar-width: none;
+   }
+
+   .grid-shell::-webkit-scrollbar {
+      display: none;
+   }
+
+   .grid-header,
+   .grid-body {
+      width: calc(46px + (100% - 46px) * var(--grid-day-count) / min(var(--grid-day-count), var(--grid-window-days)));
+   }
+
+   .grid-body {
+      overflow: clip;
+   }
+
+   .grid-header__time,
+   .grid-time-column {
+      position: sticky;
+      left: 0;
+      z-index: 14;
+      background-color: var(--surface);
+   }
+
+   .grid-header__day,
+   .grid-day-column {
+      scroll-snap-align: start;
+   }
+
    .grid-class__body {
       gap: 1px 100vw;
       padding: 1px 4px 1px 5px;
@@ -431,7 +468,7 @@
 
       .grid-class__meta .grid-class__where::before {
          content: "·";
-         margin-inline: 0.4em;
+         margin-inline: 0.28em;
       }
    }
 

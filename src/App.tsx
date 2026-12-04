@@ -327,6 +327,7 @@ export default function App() {
                      ) : (
                         <GridView
                            inert={hasOverlayUnderlay}
+                           enteredBackward={weekTransitionDirection === "previous"}
                            days={visibleDays}
                            hours={gridHours}
                            zoom={visibleGridZoom}
