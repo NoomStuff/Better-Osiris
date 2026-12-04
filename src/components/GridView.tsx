@@ -1,5 +1,5 @@
 import { getGridCurrentTime } from "../lib/dayTimeline";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { dayShortLabel, formatClock, fullDayLabel, timeLabel, getMinutesFromMidnight } from "../lib/date";
 import { useGridHoverGuide } from "../hooks/useGridHoverGuide";
 import { getClassLabel, getClassLocationLabel } from "../lib/classFormat";
@@ -10,6 +10,7 @@ import { ClassStatusMarker } from "./ClassStatusMarker";
 
 interface GridViewProps {
    inert?: boolean;
+   enteredBackward?: boolean;
    days: Day[];
    zoom: GridZoom;
    hours: GridHourRange;
@@ -26,11 +27,14 @@ const zoomOptions = [
 const BASE_INTERVAL = zoomOptions[2].interval;
 /** How much of each side-by-side neighbour stays visible beside a widened class. */
 const OVERLAP_PEEK = "22px";
-type GridStyle = CSSProperties & { "--grid-day-count": number };
+/** Day columns a phone shows at once. The extra 0.15 leaves a sliver of the next day as a hint that the grid scrolls. */
+const PHONE_WINDOW_DAYS = 3.15;
+type GridStyle = CSSProperties & { "--grid-day-count": number; "--grid-window-days"?: number };
 
-export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
+export function GridView({ inert, enteredBackward = false, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
    const [animateZoom, setAnimateZoom] = useState(false);
    const previousZoomRef = useRef<GridZoom | null>(null);
+   const shellRef = useRef<HTMLDivElement | null>(null);
    const { guideElementRef, guideLabelRef, updateHoverGuide, clearHoverGuide } = useGridHoverGuide(hours);
    const zoom = zoomOptions.find((option) => option.id === zoomId) ?? zoomOptions[0];
    const startMinutes = hours[0] * 60;
@@ -44,6 +48,19 @@ export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass 
    const getOffsetPercent = (minutes: number) => ((minutes - startMinutes) / shownMinutes) * 100;
    const { todayKey, visible: showNowLine, top: nowLineTop } = getGridCurrentTime(days, hours, now);
 
+   const todayIndex = days.findIndex((day) => day.key === todayKey);
+   const [openedAtEnd] = useState(enteredBackward);
+
+   // Opens on today. Another week opens on the side you came from.
+   useLayoutEffect(() => {
+      const shell = shellRef.current;
+      if (!shell || shell.scrollWidth <= shell.clientWidth) return;
+      const timeColumnWidth = shell.querySelector<HTMLElement>(".grid-header__time")?.offsetWidth ?? 0;
+      const dayWidth = (shell.clientWidth - timeColumnWidth) / PHONE_WINDOW_DAYS;
+      const todayOffset = Math.min(todayIndex, days.length - Math.floor(PHONE_WINDOW_DAYS)) * dayWidth;
+      shell.scrollLeft = todayIndex >= 0 ? todayOffset : openedAtEnd ? shell.scrollWidth : 0;
+   }, [days.length, openedAtEnd, todayIndex]);
+
    useEffect(() => {
       if (previousZoomRef.current && previousZoomRef.current !== zoomId) {
          setAnimateZoom(true);
@@ -52,7 +69,15 @@ export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass 
    }, [zoomId]);
 
    return (
-      <div className="grid-shell" inert={inert} role="region" aria-label="Weekly timetable grid">
+      <div
+         className="grid-shell"
+         ref={shellRef}
+         data-sideways-scroll
+         inert={inert}
+         role="region"
+         aria-label="Weekly timetable grid"
+         style={{ "--grid-day-count": days.length, "--grid-window-days": PHONE_WINDOW_DAYS } as GridStyle}
+      >
          <div className="grid-header" style={{ "--grid-day-count": days.length } as GridStyle}>
             <div className="grid-header__time" />
             {days.map((group) => (

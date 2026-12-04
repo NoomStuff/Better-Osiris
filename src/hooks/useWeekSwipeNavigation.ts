@@ -8,6 +8,8 @@ interface SwipeStart {
    identifier: number;
    x: number;
    y: number;
+   canGoPrevious: boolean;
+   canGoNext: boolean;
 }
 
 export function useWeekSwipeNavigation(regionRef: RefObject<HTMLElement | null>, enabled: boolean, goPrevious: () => boolean, goNext: () => boolean) {
@@ -20,7 +22,13 @@ export function useWeekSwipeNavigation(regionRef: RefObject<HTMLElement | null>,
          return;
       }
       const touch = event.touches.length === 1 ? event.touches[0] : undefined;
-      startRef.current = touch ? { identifier: touch.identifier, x: touch.clientX, y: touch.clientY } : null;
+      // Inside a sideways scroller a swipe scrolls it, and only changes week when it starts at that edge.
+      const scroller = target.closest("[data-sideways-scroll]");
+      const hiddenWidth = scroller ? scroller.scrollWidth - scroller.clientWidth : 0;
+      const scrolled = scroller?.scrollLeft ?? 0;
+      startRef.current = touch
+         ? { identifier: touch.identifier, x: touch.clientX, y: touch.clientY, canGoPrevious: scrolled <= 1, canGoNext: scrolled >= hiddenWidth - 1 }
+         : null;
    }, []);
 
    const handleEnd = useCallback(
@@ -35,6 +43,8 @@ export function useWeekSwipeNavigation(regionRef: RefObject<HTMLElement | null>,
          const absX = Math.abs(deltaX);
          const absY = Math.abs(deltaY);
          if (absX < MIN_DISTANCE_PX || absY > MAX_VERTICAL_DRIFT_PX || absX < absY * 1.2) return;
+
+         if (deltaX < 0 ? !start.canGoNext : !start.canGoPrevious) return;
 
          // Only a swipe that actually moves the week ticks; hitting an edge stays silent.
          if (deltaX < 0 ? goNext() : goPrevious()) haptic();
