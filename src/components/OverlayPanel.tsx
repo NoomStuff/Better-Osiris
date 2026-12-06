@@ -116,11 +116,13 @@ export function OverlayPanel({
                }}
                onKeyDown={handleSurfaceKeyDown}
             >
-               {showCloseButton ? (
-                  <IconButton className="overlay-panel__close" icon="fa-solid fa-xmark" label={closeLabel} tooltipPlacement="bottom" onClick={onClose} />
-               ) : null}
-               <div className={surfaceClassNames}>{children}</div>
-               {closeOnSwipeDown ? <div className="overlay-panel__grabber" aria-hidden="true" /> : null}
+               <div className={surfaceClassNames}>
+                  {showCloseButton ? (
+                     <IconButton className="overlay-panel__close" icon="fa-solid fa-xmark" label={closeLabel} tooltipPlacement="bottom" onClick={onClose} />
+                  ) : null}
+                  {children}
+                  {closeOnSwipeDown ? <div className="overlay-panel__grabber" aria-hidden="true" /> : null}
+               </div>
             </section>
             <div className="overlay-panel__tooltips" ref={setTooltipRoot} />
          </div>

@@ -359,7 +359,9 @@ test("schoolClass dialogs isolate the app and lock mobile page scrolling", async
    await page.waitForTimeout(100);
    expect(await page.evaluate(() => window.scrollY)).toBe(initialScrollY);
 
-   await page.getByRole("dialog").getByRole("button", { name: "Close class details" }).click();
+   // Phones have no X on sheets, so this taps the backdrop above the sheet.
+   await expect(page.getByRole("dialog").getByRole("button", { name: "Close class details" })).toHaveCount(0);
+   await page.getByRole("button", { name: "Close class details" }).click({ position: { x: 20, y: 20 } });
    await expect(page.getByRole("dialog")).toBeHidden();
    await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
    await expect(page.locator("#app")).toHaveAttribute("aria-hidden", "false");
@@ -727,8 +729,9 @@ test("a phone sheet follows a downward drag, settles back from a short one and c
    const dialog = page.getByRole("dialog", { name: "Class details" });
    await expect(dialog).toBeVisible();
 
-   const drag = (distance: number) =>
-      page.locator(".class-panel__header").evaluate((header, distance) => {
+   // Moves the finger through `path`, one point every 40 ms, and returns the sheet offset before release.
+   const drag = (path: number[]) =>
+      page.locator(".class-panel__header").evaluate(async (header, path) => {
          const sheet = header.closest<HTMLElement>(".overlay-panel__surface");
          const fire = (type: string, clientY: number) => {
             const event = new Event(type, { bubbles: true, cancelable: true });
@@ -737,18 +740,31 @@ test("a phone sheet follows a downward drag, settles back from a short one and c
             if (type === "touchend") Object.defineProperty(event, "touches", { value: [] });
             header.dispatchEvent(event);
          };
-         fire("touchstart", 400);
-         fire("touchmove", 400 + distance / 2);
-         fire("touchmove", 400 + distance);
+         fire("touchstart", 200);
+         for (const offset of path) {
+            await new Promise((resolve) => setTimeout(resolve, 40));
+            fire("touchmove", 200 + offset);
+         }
          const followed = sheet?.style.translate ?? "";
-         fire("touchend", 400 + distance);
+         fire("touchend", 200 + (path.at(-1) ?? 0));
          return followed;
-      }, distance);
+      }, path);
+   const settled = () => expect.poll(() => dialog.evaluate((element) => element.style.translate)).toBe("");
 
-   expect(await drag(20)).toBe("0px 20px");
+   expect(await drag([10, 20])).toBe("0px 20px");
    await expect(dialog).toBeVisible();
-   await expect.poll(() => dialog.evaluate((element) => element.style.translate)).toBe("");
+   await settled();
 
-   await drag(400);
+   // Far down but heading back up stays open.
+   await drag([120, 260, 340, 320, 290]);
+   await expect(dialog).toBeVisible();
+   await settled();
+
+   // Pulling up stretches a little and springs back.
+   const stretched = await drag([-40, -120, -200]);
+   expect(Number.parseFloat(stretched.split(" ")[1] ?? "0")).toBeGreaterThan(-80);
+   await settled();
+
+   await drag([100, 250, 400]);
    await expect(dialog).toHaveCount(0);
 });

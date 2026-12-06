@@ -83,6 +83,10 @@
    touch-action: pan-y;
 }
 
+.overlay-panel__sheet {
+   position: relative;
+}
+
 .overlay-panel__grabber {
    display: none;
 }
@@ -92,6 +96,26 @@
    top: 20px;
    right: 20px;
    z-index: 2;
+}
+
+@keyframes sheet-rise {
+   from {
+      transform: translateY(100%);
+   }
+
+   to {
+      transform: translateY(0);
+   }
+}
+
+@keyframes sheet-drop {
+   from {
+      transform: translateY(0);
+   }
+
+   to {
+      transform: translateY(100%);
+   }
 }
 
 @keyframes panel-rise {
@@ -158,7 +182,33 @@
 
    .overlay-panel__header {
       padding-top: 22px;
+      padding-right: var(--panel-gutter);
       padding-bottom: 17px;
+   }
+
+   /* Sheets rise from the bottom edge on a soft spring and drop straight back down. A swipe has
+      already carried the sheet away, so its close skips the drop. */
+   .overlay-panel--sheet .overlay-panel__card {
+      animation: sheet-rise 600ms var(--spring-soft) both;
+   }
+
+   .overlay-panel--sheet[data-closing="true"] .overlay-panel__card {
+      animation: sheet-drop 240ms cubic-bezier(0.3, 0, 0.6, 1) both;
+   }
+
+   .overlay-panel--sheet[data-swiped="true"] .overlay-panel__card {
+      animation: none;
+   }
+
+   /* Fills the gap under the sheet while it bounces or is stretched upward. */
+   .overlay-panel--sheet .overlay-panel__surface::after {
+      content: "";
+      position: absolute;
+      top: calc(100% - 1px);
+      right: 0;
+      left: 0;
+      height: 120px;
+      background: hsl(from var(--overlay-surface) h s l / 1);
    }
 
    .overlay-panel__grabber {
@@ -174,14 +224,15 @@
       pointer-events: none;
    }
 
+   /* Phones close a sheet by swiping it down or tapping above it. */
    .overlay-panel__close {
-      top: 14px;
-      right: 14px;
+      display: none;
    }
 }
 @media (prefers-reduced-motion: reduce) {
    .overlay-panel__shade,
-   .overlay-panel__card {
+   .overlay-panel .overlay-panel__card,
+   .overlay-panel[data-closing="true"] .overlay-panel__card {
       animation: none;
    }
 }

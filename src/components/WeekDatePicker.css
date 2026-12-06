@@ -160,11 +160,25 @@
       padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
       border-bottom: 0;
       border-radius: 20px 20px 0 0;
-      animation: panel-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation: sheet-rise 600ms var(--spring-soft) both;
    }
 
    .week-date-picker[data-closing="true"] .week-date-picker__panel {
-      animation: panel-drop 220ms ease both;
+      animation: sheet-drop 240ms cubic-bezier(0.3, 0, 0.6, 1) both;
+   }
+
+   .week-date-picker[data-swiped="true"] .week-date-picker__panel {
+      animation: none;
+   }
+
+   .week-date-picker .overlay-panel__surface::after {
+      content: "";
+      position: absolute;
+      top: calc(100% - 1px);
+      right: 0;
+      left: 0;
+      height: 120px;
+      background: hsl(from var(--overlay-surface) h s l / 1);
    }
 }
 

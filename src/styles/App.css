@@ -118,6 +118,38 @@
    animation: none;
 }
 
+.view-enter[data-week-enter="slide"][data-week-transition="next"] {
+   animation-name: view-slide-from-right;
+   animation-duration: 360ms;
+   animation-timing-function: cubic-bezier(0.2, 1.1, 0.4, 1);
+}
+
+.view-enter[data-week-enter="slide"][data-week-transition="previous"] {
+   animation-name: view-slide-from-left;
+   animation-duration: 360ms;
+   animation-timing-function: cubic-bezier(0.2, 1.1, 0.4, 1);
+}
+
+@keyframes view-slide-from-right {
+   from {
+      transform: translateX(100vw);
+   }
+
+   to {
+      transform: translateX(0);
+   }
+}
+
+@keyframes view-slide-from-left {
+   from {
+      transform: translateX(-100vw);
+   }
+
+   to {
+      transform: translateX(0);
+   }
+}
+
 @keyframes view-enter {
    from {
       opacity: 0;
