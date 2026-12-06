@@ -1,4 +1,5 @@
-import { useRef, useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
+import { useWeekSwipeNavigation, type SwipeDirection, type SwipeHandlers } from "../hooks/useWeekSwipeNavigation";
 import { getClassNotificationPermission } from "../lib/classNotifications";
 import { needsTokenAttention, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import type { IsoWeekday } from "../lib/date";
@@ -56,10 +57,17 @@ export function SettingsDialog({
    const needsToken = needsTokenAttention(tokenValidationStatus);
    const { activeTab, direction, selectTab } = useSettingsTab(isOpen, needsToken);
    const attachScrollbar = useOverlayScrollbar();
-   const contentElement = useRef<HTMLDivElement | null>(null);
+   const [contentNode, setContentNode] = useState<HTMLDivElement | null>(null);
+   const changeTab = useCallback(
+      (tab: SettingsTabId) => {
+         contentNode?.scrollTo({ top: 0 });
+         selectTab(tab);
+      },
+      [contentNode, selectTab]
+   );
    const contentRef = useCallback(
       (element: HTMLDivElement | null) => {
-         contentElement.current = element;
+         setContentNode(element);
          attachScrollbar(element);
       },
       [attachScrollbar]
@@ -69,6 +77,29 @@ export function SettingsDialog({
       onTokenDraftChange();
       onClose();
    });
+   const tabSwipe = useMemo<SwipeHandlers>(() => {
+      const index = SETTINGS_TABS.findIndex((tab) => tab.id === activeTab);
+      const neighbour = (direction: SwipeDirection) => SETTINGS_TABS[index + (direction === "next" ? 1 : -1)];
+      const follow = (content: HTMLElement, offset: number) => {
+         content.style.translate = offset ? `${offset}px 0` : "";
+      };
+      return {
+         drag: (deltaX, content) => follow(content, deltaX * (neighbour(deltaX < 0 ? "next" : "previous") ? 0.35 : 0.12)),
+         release: (direction, _velocity, content) => {
+            const from = content.style.translate;
+            follow(content, 0);
+            const tab = direction ? neighbour(direction) : undefined;
+            if (tab) {
+               changeTab(tab.id);
+               return true;
+            }
+            if (from) content.animate([{ translate: from }, { translate: "0 0" }], { duration: 300, easing: "cubic-bezier(0.3, 1.3, 0.5, 1)" });
+            return false;
+         },
+      };
+   }, [activeTab, changeTab]);
+   const swipeRegion = useMemo(() => ({ current: contentNode }), [contentNode]);
+   useWeekSwipeNavigation(swipeRegion, isOpen && !isClosing, tabSwipe);
 
    if (!isOpen && !isClosing) {
       return null;
@@ -93,15 +124,7 @@ export function SettingsDialog({
          </header>
 
          <div className="settings-dialog__body">
-            <SettingsTabs
-               tabs={SETTINGS_TABS}
-               value={activeTab}
-               attentionTab={needsToken ? "access" : null}
-               onChange={(tab) => {
-                  contentElement.current?.scrollTo({ top: 0 });
-                  selectTab(tab);
-               }}
-            />
+            <SettingsTabs tabs={SETTINGS_TABS} value={activeTab} attentionTab={needsToken ? "access" : null} onChange={changeTab} />
 
             <div ref={contentRef} className="settings-dialog__content" data-direction={direction}>
                <SettingsTabPanel id="timetable" activeId={activeTab}>

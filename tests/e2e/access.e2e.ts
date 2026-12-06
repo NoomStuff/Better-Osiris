@@ -1,4 +1,4 @@
-import { expect, test, openSettings, OSIRIS_BEARER_TOKEN_HELP_URL, installCachedLastWeek, createRosterBatch, createShiftedRosterBatch } from "../support/app";
+import { expect, test, openSettings, OSIRIS_BEARER_TOKEN_HELP_URL, installCachedLastWeek, createRosterBatch, createShiftedRosterBatch, swipeWeek } from "../support/app";
 
 test("settings dialog opens, resets token state, and closes", async ({ page }) => {
    await page.goto("/");
@@ -522,4 +522,21 @@ test("toggles and selectors follow a sideways drag", async ({ page }) => {
    await page.mouse.move(box.x + (fromLeft ? box.width - 8 : 8), box.y + box.height / 2, { steps: 4 });
    await page.mouse.up();
    await expect(toggle).toHaveAttribute("aria-checked", fromLeft ? "true" : "false");
+});
+
+test("a sideways swipe in settings moves between tabs", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.goto("/");
+   await page.getByRole("button", { name: "Open settings" }).click();
+   const tabs = page.getByRole("tab");
+   const first = tabs.first();
+   const second = tabs.nth(1);
+   await expect(first).toHaveAttribute("aria-selected", "true");
+
+   await swipeWeek(page, "previous", ".settings-dialog__content");
+   await expect(first).toHaveAttribute("aria-selected", "true");
+   await swipeWeek(page, "next", ".settings-dialog__content");
+   await expect(second).toHaveAttribute("aria-selected", "true");
+   await swipeWeek(page, "previous", ".settings-dialog__content");
+   await expect(first).toHaveAttribute("aria-selected", "true");
 });
