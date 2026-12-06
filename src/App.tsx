@@ -2,7 +2,7 @@ import { checkSessionAfterAuthError, retrySessionSettings } from "./lib/sessionS
 import { useCallback, useEffect, useMemo, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
 import { AgendaView } from "./components/AgendaView";
 import { AppToolbar } from "./components/AppToolbar";
-import { GridView } from "./components/GridView";
+import { GridView, type DayPager } from "./components/GridView";
 import { ClassDrawer } from "./components/ClassDrawer";
 import { HiddenDaysWarning, HiddenGridHoursWarning, SyncWarning } from "./components/WarningBanner";
 import { WeekContentState } from "./components/WeekContentState";
@@ -193,7 +193,10 @@ export default function App() {
    }, []);
 
    const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
-   useWeekSwipeNavigation(appContentRef, !hasOpenOverlay, goPreviousWeek, goNextWeek);
+   const gridPagerRef = useRef<DayPager | null>(null);
+   const swipePrevious = useCallback(() => (gridPagerRef.current?.previous() ?? false) || goPreviousWeek(), [goPreviousWeek]);
+   const swipeNext = useCallback(() => (gridPagerRef.current?.next() ?? false) || goNextWeek(), [goNextWeek]);
+   useWeekSwipeNavigation(appContentRef, !hasOpenOverlay, swipePrevious, swipeNext);
 
    const handleWeekTransitionEnd = useCallback(
       (event: AnimationEvent<HTMLElement>) => {
@@ -327,7 +330,8 @@ export default function App() {
                      ) : (
                         <GridView
                            inert={hasOverlayUnderlay}
-                           enteredBackward={weekTransitionDirection === "previous"}
+                           entered={weekTransitionDirection}
+                           pagerRef={gridPagerRef}
                            days={visibleDays}
                            hours={gridHours}
                            zoom={visibleGridZoom}

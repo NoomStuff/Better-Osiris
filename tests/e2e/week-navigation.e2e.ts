@@ -242,28 +242,32 @@ test("week swipes stay inside the timetable and leave next-up gestures alone", a
    await expect(page.locator(".weekbar__label")).toHaveText("Next week");
 });
 
-test("a sideways grid swipes through its days before it changes week", async ({ page }) => {
+test("a paged phone grid swipes through its days before it changes week", async ({ page }) => {
    await page.setViewportSize({ width: 390, height: 844 });
    await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));
    await page.goto("/");
    const shell = page.locator(".grid-shell");
-   const hiddenWidth = () => shell.evaluate((element) => element.scrollWidth - element.clientWidth);
-   const scrolled = () => shell.evaluate((element) => element.scrollLeft);
-   await expect.poll(hiddenWidth).toBeGreaterThan(0);
+   const label = page.locator(".weekbar__label");
+   const scrolled = () => shell.evaluate((element) => Math.round(element.scrollLeft));
+   const atEnd = () => shell.evaluate((element) => element.scrollLeft >= element.scrollWidth - element.clientWidth - 1);
+   await expect(page.locator(".grid-class").first()).toBeVisible();
 
-   // Today is the second day, so the grid opens with days hidden on both sides.
-   await expect.poll(scrolled).toBeGreaterThan(0);
+   // Today is the second day, so the grid opens on the first page.
+   expect(await scrolled()).toBe(0);
    await swipeWeek(page, "next", ".grid-shell");
-   await swipeWeek(page, "previous", ".grid-shell");
-   await expect(page.locator(".weekbar__label")).toHaveText("This week");
+   await expect.poll(atEnd).toBe(true);
+   await expect(label).toHaveText("This week");
 
-   await shell.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
    await swipeWeek(page, "next", ".grid-shell");
-   await expect(page.locator(".weekbar__label")).toHaveText("Next week");
+   await expect(label).toHaveText("Next week");
    await expect.poll(scrolled).toBe(0);
 
    await swipeWeek(page, "previous", ".grid-shell");
-   await expect(page.locator(".weekbar__label")).toHaveText("This week");
+   await expect(label).toHaveText("This week");
+   await expect.poll(atEnd).toBe(true);
+   await swipeWeek(page, "previous", ".grid-shell");
+   await expect.poll(scrolled).toBe(0);
+   await expect(label).toHaveText("This week");
 });
 
 test("shift and an arrow moves by one roster batch", async ({ page }) => {

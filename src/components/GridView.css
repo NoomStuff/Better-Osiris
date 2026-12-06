@@ -366,19 +366,11 @@
       font-size: 0.56rem;
    }
 
-   /* Up to three day columns share the width. More days keep that column width and scroll
-      sideways, with the hour column pinned, so titles keep room to be read. */
+   /* Up to three day columns share the width. More days keep that column width and a swipe pages
+      through them, with the hour column pinned, so titles keep room to be read. Only the pager
+      scrolls the shell, so a swipe never pans it by hand. */
    .grid-shell {
-      overflow-x: auto;
-      overflow-y: hidden;
-      overscroll-behavior-x: contain;
-      scroll-snap-type: x mandatory;
-      scroll-padding-left: 46px;
-      scrollbar-width: none;
-   }
-
-   .grid-shell::-webkit-scrollbar {
-      display: none;
+      overflow: hidden;
    }
 
    .grid-header,
@@ -396,11 +388,6 @@
       left: 0;
       z-index: 14;
       background-color: var(--surface);
-   }
-
-   .grid-header__day,
-   .grid-day-column {
-      scroll-snap-align: start;
    }
 
    .grid-class__body {
