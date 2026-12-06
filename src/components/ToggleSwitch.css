@@ -1,5 +1,6 @@
 .toggle-switch {
    display: inline-grid;
+   touch-action: pan-y;
    flex: 0 0 auto;
    place-items: center;
    width: 58px;

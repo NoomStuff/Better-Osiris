@@ -495,3 +495,31 @@ test("replacing a token from the cache-only previous week returns to the current
    await expect(page.locator(".weekbar__label")).toHaveText("This week");
    await expect(page.locator(".grid-class").first()).toContainText("SOURCE_TITLE_0_1");
 });
+
+test("toggles and selectors follow a sideways drag", async ({ page }) => {
+   await page.goto("/");
+   await openSettings(page, "Timetable");
+   const folding = page.getByRole("radiogroup", { name: "Agenda folding" });
+   await expect(folding.getByRole("radio", { name: "Smart" })).toBeChecked();
+   const single = await folding.getByRole("radio", { name: "Single" }).boundingBox();
+   const all = await folding.getByRole("radio", { name: "All" }).boundingBox();
+   if (!single || !all) throw new Error("Missing selector options");
+   await page.mouse.move(single.x + single.width / 2, single.y + single.height / 2);
+   await page.mouse.down();
+   await page.mouse.move(all.x + all.width / 2, all.y + all.height / 2, { steps: 6 });
+   await expect(folding.getByRole("radio", { name: "All" })).toBeChecked();
+   await page.mouse.up();
+   await expect(folding.getByRole("radio", { name: "All" })).toBeChecked();
+
+   await page.getByRole("tab", { name: "Dev" }).click();
+   const toggle = page.getByRole("switch", { name: "Enable devtools" });
+   const before = await toggle.getAttribute("aria-checked");
+   const box = await toggle.boundingBox();
+   if (!box) throw new Error("Missing switch");
+   const fromLeft = before === "false";
+   await page.mouse.move(box.x + (fromLeft ? 8 : box.width - 8), box.y + box.height / 2);
+   await page.mouse.down();
+   await page.mouse.move(box.x + (fromLeft ? box.width - 8 : 8), box.y + box.height / 2, { steps: 4 });
+   await page.mouse.up();
+   await expect(toggle).toHaveAttribute("aria-checked", fromLeft ? "true" : "false");
+});

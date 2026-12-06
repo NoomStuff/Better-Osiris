@@ -96,3 +96,7 @@
       transform: translateX(0) scale(1);
    }
 }
+
+.action-group--selector {
+   touch-action: pan-y;
+}
