@@ -6,11 +6,16 @@ import type { GridHourRange } from "../lib/gridHours";
 import type { ThemeId } from "../styles/themes/registry";
 import type { ViewMode } from "../types/weeks";
 
+/** How a phone grid shows more than three days: squished onto the screen, or three at a time with swipes in between. */
+export type PhoneGridDays = "squish" | "slide";
+
 export interface Preferences {
    agendaFoldingMode: AgendaFoldingMode;
+   phoneGridDays: PhoneGridDays;
    devPreview: ReturnType<typeof useDevPreview>;
    gridHours: GridHourRange;
    setAgendaFoldingMode: Dispatch<SetStateAction<AgendaFoldingMode>>;
+   setPhoneGridDays: Dispatch<SetStateAction<PhoneGridDays>>;
    setGridHours: Dispatch<SetStateAction<GridHourRange>>;
    setShownWeekdays: Dispatch<SetStateAction<IsoWeekday[]>>;
    setTheme: Dispatch<SetStateAction<ThemeId>>;

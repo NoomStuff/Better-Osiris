@@ -56,6 +56,9 @@
 }
 
 .settings-tabs__tab i {
+   width: 1.25em;
+   font-size: 1.1rem;
+   text-align: center;
    transition: transform 260ms var(--bounce-overshoot);
 }
 
@@ -131,6 +134,10 @@
       gap: 4px;
       padding: 0 2px;
       font-size: 0.68rem;
+   }
+
+   .settings-tabs__tab i {
+      font-size: 1.25rem;
    }
 
    .settings-tabs__alert {

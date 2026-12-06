@@ -4,7 +4,6 @@ import { CLASS_STATUS_ICONS, normalizeClassField } from "../lib/classFormat";
 import { useOverlayScrollbar } from "../hooks/useOverlayScrollbar";
 import { usePanelClose } from "../hooks/usePanelClose";
 import type { Class } from "../types/weeks";
-import { IconButton } from "./IconButton";
 import { OverlayPanel } from "./OverlayPanel";
 import "./ClassDrawer.css";
 
@@ -63,6 +62,7 @@ export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
          surfaceClassName="class-panel__card overlay-panel__card"
          backdropClassName="overlay-panel__shade"
          closeLabel="Close class details"
+         showCloseButton
          label="Class details"
          placement="bottom"
          isClosing={isClosing}
@@ -80,7 +80,6 @@ export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
                {previous && previous.title !== activeClass.title ? <PreviousIdentity label="Previous title" value={previous.title} /> : null}
                {previous && previous.subject !== activeClass.subject ? <PreviousIdentity label="Previous subject" value={previous.subject} /> : null}
             </div>
-            <IconButton className="overlay-panel__close" icon="fa-solid fa-xmark" label="Close" tooltipPlacement="bottom" onClick={closePanel} />
          </header>
 
          <div ref={detailsRef} className="class-panel__content">

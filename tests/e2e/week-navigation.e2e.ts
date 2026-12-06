@@ -1,4 +1,4 @@
-import { expect, test, installCachedLastWeek, swipeWeek, createRosterBatch, createShiftedRosterBatch } from "../support/app";
+import { expect, test, installCachedLastWeek, openSettings, swipeWeek, createRosterBatch, createShiftedRosterBatch } from "../support/app";
 
 test("week navigation and reset show the matching roster data", async ({ page }) => {
    await installCachedLastWeek(page);
@@ -117,7 +117,8 @@ test("the week chooser selects whole weeks, jumps months and restores keyboard f
          const settled = await chooser.boundingBox();
          return settled ? settled.y + settled.height : Infinity;
       })
-      .toBeLessThanOrEqual(348);
+      // A phone sheet runs past the bottom edge so its bounce never shows a gap.
+      .toBeGreaterThanOrEqual(360);
    await page.keyboard.press("Escape");
    await expect(chooser).toHaveCount(0);
 });
@@ -240,6 +241,126 @@ test("week swipes stay inside the timetable and leave next-up gestures alone", a
    await expect(page.locator(".weekbar__label")).toHaveText("This week");
    await swipeWeek(page, "next");
    await expect(page.locator(".weekbar__label")).toHaveText("Next week");
+});
+
+test("a paged phone grid slides through its days before it changes week and keeps them across weeks", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));
+   await page.goto("/");
+   const shell = page.locator(".grid-shell");
+   const label = page.locator(".weekbar__label");
+   const slid = () => shell.evaluate((element) => Math.round(-Number.parseFloat((element as HTMLElement).style.translate || "0")) || 0);
+   const dayWidth = () => page.locator(".grid-header__day").first().evaluate((element) => Math.round(element.getBoundingClientRect().width));
+   const atEnd = () =>
+      shell.evaluate((element) => {
+         const frame = element.parentElement;
+         const offset = -Number.parseFloat((element as HTMLElement).style.translate || "0");
+         return frame !== null && Math.abs(offset - (element.offsetWidth - frame.offsetWidth)) < 1;
+      });
+   await expect(page.locator(".grid-class").first()).toBeVisible();
+   await expect(shell).toHaveAttribute("data-paged", "true");
+
+   // Today is the second day, so the grid opens with it at the left edge.
+   await expect.poll(slid).toBe(await dayWidth());
+
+   // A short drag follows the finger, then settles back on the same day.
+   const before = await slid();
+   await shell.evaluate((element) => {
+      const touch = (clientX: number) => ({ identifier: 1, target: element, clientX, clientY: 300 });
+      const fire = (type: string, key: "touches" | "changedTouches", clientX: number) => {
+         const event = new Event(type, { bubbles: true, cancelable: true });
+         Object.defineProperty(event, key, { value: [touch(clientX)] });
+         element.dispatchEvent(event);
+      };
+      fire("touchstart", "touches", 300);
+      fire("touchmove", "touches", 287);
+      if (!(element as HTMLElement).style.translate) throw new Error("The grid did not follow the drag");
+      fire("touchend", "changedTouches", 287);
+   });
+   await expect.poll(slid).toBe(before);
+   await expect(label).toHaveText("This week");
+
+   await swipeWeek(page, "next", ".grid-shell");
+   await expect.poll(atEnd).toBe(true);
+   await expect(label).toHaveText("This week");
+
+   // The next week opens on the same days.
+   await swipeWeek(page, "next", ".grid-shell");
+   await expect(label).toHaveText("Next week");
+   await expect.poll(atEnd).toBe(true);
+
+   await swipeWeek(page, "previous", ".grid-shell");
+   await expect.poll(slid).toBe(0);
+   await expect(label).toHaveText("Next week");
+   await swipeWeek(page, "previous", ".grid-shell");
+   await expect(label).toHaveText("This week");
+   await expect.poll(slid).toBe(0);
+});
+
+test("an empty week on a phone shows every day and swipes straight to the next week", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));
+   await page.route("**/api/roster/weeks?*", (route) => {
+      const url = new URL(route.request().url());
+      const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
+      batch.weeks.forEach((week) => {
+         if (week.week.offset === 1) week.classes = [];
+      });
+      return route.fulfill({ json: batch });
+   });
+   await page.goto("/");
+   await expect(page.locator(".grid-class").first()).toBeVisible();
+   await page.getByRole("button", { name: "Next week" }).click();
+   const label = page.locator(".weekbar__label");
+   await expect(label).toHaveText("Next week");
+   await expect(page.locator(".grid-class")).toHaveCount(0);
+   await expect(page.locator(".grid-shell")).not.toHaveAttribute("data-paged");
+
+   await swipeWeek(page, "next", ".grid-shell");
+   await expect(label).toHaveText("In 2 weeks");
+});
+
+test("the grid keeps its scroll position when the week changes", async ({ page }) => {
+   await page.setViewportSize({ width: 1000, height: 400 });
+   await page.goto("/");
+   await expect(page.locator(".grid-class").first()).toBeVisible();
+   const scrolledTo = await page.evaluate(() => {
+      window.scrollTo(0, 200);
+      return window.scrollY;
+   });
+   expect(scrolledTo).toBeGreaterThan(0);
+
+   // A real click would first scroll the toolbar button into view.
+   await page.getByRole("button", { name: "Next week" }).dispatchEvent("click");
+   await expect(page.locator(".weekbar__label")).toHaveText("Next week");
+   await expect(page.locator(".grid-class").first()).toBeVisible();
+   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolledTo);
+});
+
+test("a phone grid can squish every day on screen instead of sliding through them", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));
+   await page.goto("/");
+   const shell = page.locator(".grid-shell");
+   await expect(shell).toHaveAttribute("data-paged", "true");
+
+   await openSettings(page, "Timetable");
+   const days = page.getByRole("radiogroup", { name: "Days on a phone" });
+   await expect(days.getByRole("radio", { name: "Slide" })).toBeChecked();
+   await days.getByRole("radio", { name: "Squish" }).click();
+   await page.keyboard.press("Escape");
+   await expect(page.getByRole("dialog")).toHaveCount(0);
+
+   await expect(shell).not.toHaveAttribute("data-paged");
+   expect(await shell.evaluate((element) => element.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
+   await swipeWeek(page, "next", ".grid-shell");
+   await expect(page.locator(".weekbar__label")).toHaveText("Next week");
+});
+
+test("the phone days choice is not offered on wider screens", async ({ page }) => {
+   await page.goto("/");
+   await openSettings(page, "Timetable");
+   await expect(page.getByRole("radiogroup", { name: "Days on a phone" })).toHaveCount(0);
 });
 
 test("shift and an arrow moves by one roster batch", async ({ page }) => {
@@ -594,7 +715,8 @@ test("returning to a week restores its reading position", async ({ page }) => {
    });
    expect(scrolledTo).toBeGreaterThan(0);
 
-   await page.getByRole("button", { name: "Next week" }).click();
+   // A real click would first scroll the toolbar button into view.
+   await page.getByRole("button", { name: "Next week" }).dispatchEvent("click");
    await expect(page.getByRole("heading", { name: /Week 26:/ })).toBeVisible();
    await page.getByRole("button", { name: "Previous week" }).click();
    await expect(page.getByRole("heading", { name: /Week 25:/ })).toBeVisible();

@@ -1,4 +1,5 @@
 .overlay-panel {
+   --sheet-overhang: 120px;
    position: fixed;
    inset: 0;
    overflow: hidden;
@@ -79,13 +80,43 @@
    display: flex;
    align-items: flex-start;
    gap: 16px;
-   padding: 24px var(--panel-gutter) 20px;
+   padding: 24px calc(var(--panel-gutter) + 44px) 20px var(--panel-gutter);
    touch-action: pan-y;
 }
 
+.overlay-panel__sheet {
+   position: relative;
+}
+
+.overlay-panel__grabber {
+   display: none;
+}
+
 .overlay-panel__close {
-   flex: 0 0 auto;
-   margin-left: auto;
+   position: absolute;
+   top: 20px;
+   right: 20px;
+   z-index: 2;
+}
+
+@keyframes sheet-rise {
+   from {
+      transform: translateY(100%);
+   }
+
+   to {
+      transform: translateY(0);
+   }
+}
+
+@keyframes sheet-drop {
+   from {
+      transform: translateY(0);
+   }
+
+   to {
+      transform: translateY(100%);
+   }
 }
 
 @keyframes panel-rise {
@@ -134,24 +165,67 @@
 
 @media (max-width: 480px) {
    .overlay-panel--sheet {
-      padding: 10px;
+      padding: 12px 0 0;
+   }
+
+   /* The sheet runs an overhang past the bottom edge, so a bounce or an upward stretch shows more
+      of the same card instead of a gap. */
+   .overlay-panel--sheet .overlay-panel__surface {
+      width: 100%;
+      margin-bottom: calc(-1 * var(--sheet-overhang));
    }
 
    .overlay-panel__card {
       --panel-gutter: 20px;
       width: 100%;
-      max-height: min(82vh, 620px);
-      border-radius: 20px 20px 14px 14px;
+      max-height: calc(min(86dvh, 680px) + var(--sheet-overhang));
+      padding-bottom: calc(var(--sheet-overhang) + env(safe-area-inset-bottom));
+      border-bottom: 0;
+      border-radius: 20px 20px 0 0;
    }
 
    .overlay-panel__header {
-      padding-top: 20px;
+      padding-top: 22px;
+      padding-right: var(--panel-gutter);
       padding-bottom: 17px;
+   }
+
+   /* Sheets rise from the bottom edge on a soft spring and drop straight back down. A swipe has
+      already carried the sheet away, so its close skips the drop. */
+   .overlay-panel--sheet .overlay-panel__card {
+      animation: sheet-rise 600ms var(--spring-soft) both;
+   }
+
+   .overlay-panel--sheet[data-closing="true"] .overlay-panel__card {
+      animation: sheet-drop 240ms cubic-bezier(0.3, 0, 0.6, 1) both;
+   }
+
+   .overlay-panel--sheet[data-swiped="true"] .overlay-panel__card {
+      animation: none;
+   }
+
+   .overlay-panel__grabber {
+      position: absolute;
+      top: 7px;
+      left: calc(50% - 18px);
+      z-index: 2;
+      display: block;
+      width: 36px;
+      height: 5px;
+      border-radius: 3px;
+      background: var(--line-strong);
+      pointer-events: none;
+   }
+
+   /* Phones close a sheet by swiping it down or tapping above it. */
+   .overlay-panel__close {
+      display: none;
    }
 }
 @media (prefers-reduced-motion: reduce) {
    .overlay-panel__shade,
-   .overlay-panel__card {
+   .overlay-panel .overlay-panel__card,
+   .overlay-panel[data-closing="true"] .overlay-panel__card {
       animation: none;
    }
 }

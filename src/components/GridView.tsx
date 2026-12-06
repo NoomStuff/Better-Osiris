@@ -1,5 +1,5 @@
 import { getGridCurrentTime } from "../lib/dayTimeline";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { dayShortLabel, formatClock, fullDayLabel, timeLabel, getMinutesFromMidnight } from "../lib/date";
 import { useGridHoverGuide } from "../hooks/useGridHoverGuide";
 import { getClassLabel, getClassLocationLabel } from "../lib/classFormat";
@@ -7,9 +7,18 @@ import type { GridHourRange } from "../lib/gridHours";
 import type { Day, GridZoom, Class } from "../types/weeks";
 import "./GridView.css";
 import { ClassStatusMarker } from "./ClassStatusMarker";
+import type { WeekTransitionDirection } from "../hooks/useWeekNavigation";
+import { useDayPager, type DayPager } from "../hooks/useDayPager";
 
 interface GridViewProps {
    inert?: boolean;
+   /** The direction the week was entered from, so a swipe continues from the matching edge. */
+   entered?: WeekTransitionDirection;
+   pagerRef?: RefObject<DayPager | null>;
+   /** Fits every day on a phone instead of paging through them. */
+   squishDays?: boolean;
+   /** The day a paged phone grid rests on, kept across weeks. */
+   dayRef?: RefObject<number | null>;
    days: Day[];
    zoom: GridZoom;
    hours: GridHourRange;
@@ -26,11 +35,15 @@ const zoomOptions = [
 const BASE_INTERVAL = zoomOptions[2].interval;
 /** How much of each side-by-side neighbour stays visible beside a widened class. */
 const OVERLAP_PEEK = "22px";
-type GridStyle = CSSProperties & { "--grid-day-count": number };
+/** Day columns a phone shows at once. The extra 0.15 leaves a sliver of a neighbouring day as a hint that there is more. */
+const PHONE_WINDOW_DAYS = 3.15;
 
-export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
+type GridStyle = CSSProperties & { "--grid-day-count": number; "--grid-window-days"?: number };
+
+export function GridView({ inert, entered = "default", pagerRef, squishDays = false, dayRef, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
    const [animateZoom, setAnimateZoom] = useState(false);
    const previousZoomRef = useRef<GridZoom | null>(null);
+   const shellRef = useRef<HTMLDivElement | null>(null);
    const { guideElementRef, guideLabelRef, updateHoverGuide, clearHoverGuide } = useGridHoverGuide(hours);
    const zoom = zoomOptions.find((option) => option.id === zoomId) ?? zoomOptions[0];
    const startMinutes = hours[0] * 60;
@@ -44,6 +57,21 @@ export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass 
    const getOffsetPercent = (minutes: number) => ((minutes - startMinutes) / shownMinutes) * 100;
    const { todayKey, visible: showNowLine, top: nowLineTop } = getGridCurrentTime(days, hours, now);
 
+   // An empty week fits every day on screen, so a swipe goes straight to the next week.
+   const fitsAllDays = squishDays || days.every((day) => day.classes.length === 0);
+   const isPaged = !fitsAllDays && days.length > PHONE_WINDOW_DAYS;
+   const windowDays = fitsAllDays ? days.length : PHONE_WINDOW_DAYS;
+   // Another week opens on the same days as the one before it. Opening the app or going home shows today.
+   const [initialDay] = useState(() => {
+      if (entered !== "default" && dayRef?.current != null) return dayRef.current;
+      return Math.max(
+         0,
+         days.findIndex((day) => day.key === todayKey)
+      );
+   });
+   const fallbackDayRef = useRef<number | null>(null);
+   useDayPager(shellRef, days.length, isPaged, dayRef ?? fallbackDayRef, initialDay, pagerRef);
+
    useEffect(() => {
       if (previousZoomRef.current && previousZoomRef.current !== zoomId) {
          setAnimateZoom(true);
@@ -52,7 +80,15 @@ export function GridView({ inert, days, zoom: zoomId, hours, now, onSelectClass 
    }, [zoomId]);
 
    return (
-      <div className="grid-shell" inert={inert} role="region" aria-label="Weekly timetable grid">
+      <div
+         className="grid-shell"
+         ref={shellRef}
+         data-paged={isPaged || undefined}
+         inert={inert}
+         role="region"
+         aria-label="Weekly timetable grid"
+         style={{ "--grid-day-count": days.length, "--grid-window-days": windowDays } as GridStyle}
+      >
          <div className="grid-header" style={{ "--grid-day-count": days.length } as GridStyle}>
             <div className="grid-header__time" />
             {days.map((group) => (

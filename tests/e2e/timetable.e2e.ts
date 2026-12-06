@@ -359,7 +359,9 @@ test("schoolClass dialogs isolate the app and lock mobile page scrolling", async
    await page.waitForTimeout(100);
    expect(await page.evaluate(() => window.scrollY)).toBe(initialScrollY);
 
-   await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+   // Phones have no X on sheets, so this taps the backdrop above the sheet.
+   await expect(page.getByRole("dialog").getByRole("button", { name: "Close class details" })).toHaveCount(0);
+   await page.getByRole("button", { name: "Close class details" }).click({ position: { x: 20, y: 20 } });
    await expect(page.getByRole("dialog")).toBeHidden();
    await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
    await expect(page.locator("#app")).toHaveAttribute("aria-hidden", "false");
@@ -653,7 +655,7 @@ test("the browser back button closes overlays and UI closes hand the history bac
    // Closing through the UI must give its entry back too, so the next back leaves the page.
    await page.getByRole("button", { name: /SOURCE_TITLE_0_1/ }).click();
    await expect(drawer).toBeVisible();
-   await drawer.getByRole("button", { name: "Close", exact: true }).click();
+   await drawer.getByRole("button", { name: "Close class details" }).click();
    await expect(drawer).toBeHidden();
    // The panel hands its entry back with an asynchronous history.back() after unmounting. Pressing
    // back before that traversal lands would race it, so wait until the overlay entry is gone.
@@ -691,7 +693,7 @@ test("reopening an overlay before its history entry is handed back keeps it open
    const drawer = page.getByRole("dialog", { name: "Class details" });
 
    await lesson.click();
-   await drawer.getByRole("button", { name: "Close", exact: true }).click();
+   await drawer.getByRole("button", { name: "Close class details" }).click();
    await expect(drawer).toBeHidden();
    await lesson.click();
    await expect(drawer).toBeVisible();
@@ -717,4 +719,52 @@ test("a panel's late initial focus leaves an already focused field alone", async
    // Outlasts the delayed frame that used to move focus to the close button.
    await page.waitForTimeout(800);
    await expect(input).toBeFocused();
+});
+
+test("a phone sheet follows a downward drag, settles back from a short one and closes from a long one", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));
+   await page.goto("/");
+   await page.locator(".grid-class").first().click();
+   const dialog = page.getByRole("dialog", { name: "Class details" });
+   await expect(dialog).toBeVisible();
+
+   // Moves the finger through `path`, one point every 40 ms, and returns the sheet offset before release.
+   const drag = (path: number[]) =>
+      page.locator(".class-panel__header").evaluate(async (header, path) => {
+         const sheet = header.closest<HTMLElement>(".overlay-panel__surface");
+         const fire = (type: string, clientY: number) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            const touch = { identifier: 1, target: header, clientX: 200, clientY };
+            Object.defineProperty(event, type === "touchend" ? "changedTouches" : "touches", { value: [touch] });
+            if (type === "touchend") Object.defineProperty(event, "touches", { value: [] });
+            header.dispatchEvent(event);
+         };
+         fire("touchstart", 200);
+         for (const offset of path) {
+            await new Promise((resolve) => setTimeout(resolve, 40));
+            fire("touchmove", 200 + offset);
+         }
+         const followed = sheet?.style.translate ?? "";
+         fire("touchend", 200 + (path.at(-1) ?? 0));
+         return followed;
+      }, path);
+   const settled = () => expect.poll(() => dialog.evaluate((element) => element.style.translate)).toBe("");
+
+   expect(await drag([10, 20])).toBe("0px 20px");
+   await expect(dialog).toBeVisible();
+   await settled();
+
+   // Far down but heading back up stays open.
+   await drag([120, 260, 340, 320, 290]);
+   await expect(dialog).toBeVisible();
+   await settled();
+
+   // Pulling up stretches a little and springs back.
+   const stretched = await drag([-40, -120, -200]);
+   expect(Number.parseFloat(stretched.split(" ")[1] ?? "0")).toBeGreaterThan(-80);
+   await settled();
+
+   await drag([100, 250, 400]);
+   await expect(dialog).toHaveCount(0);
 });

@@ -1,14 +1,4 @@
-import {
-   useEffect,
-   useId,
-   useRef,
-   useState,
-   type HTMLAttributes,
-   type KeyboardEvent as ReactKeyboardEvent,
-   type ReactNode,
-   type RefObject,
-   type TouchEvent,
-} from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { lockPageScroll } from "../lib/pageScrollLock";
 import {
    abandonOverlayHistoryEntry,
@@ -20,6 +10,8 @@ import {
    shouldOverlayCloseOnPopState,
 } from "../lib/overlayHistory";
 import { createPortal } from "react-dom";
+import { useSheetSwipe } from "../hooks/useSheetSwipe";
+import { IconButton } from "./IconButton";
 import { TooltipPortalProvider } from "./Tooltip";
 import "./OverlayPanel.css";
 
@@ -39,6 +31,8 @@ interface OverlayPanelBaseProps {
    surfaceClassName?: string;
    backdropClassName?: string;
    closeLabel: string;
+   /** Adds an X in the card's top-right corner, first in tab order. */
+   showCloseButton?: boolean;
    placement?: "center" | "bottom";
    isClosing?: boolean;
    closeOnEscape?: boolean;
@@ -59,6 +53,7 @@ export function OverlayPanel({
    surfaceClassName,
    backdropClassName,
    closeLabel,
+   showCloseButton = false,
    labelledBy,
    label,
    placement = "center",
@@ -77,54 +72,14 @@ export function OverlayPanel({
    const rootRef = useRef<HTMLDivElement | null>(null);
    const [tooltipRoot, setTooltipRoot] = useState<HTMLDivElement | null>(null);
    const returnFocusRef = useRef<HTMLElement | null>(document.activeElement instanceof HTMLElement ? document.activeElement : null);
-   const touchStartYRef = useRef<number | null>(null);
+   useSheetSwipe(rootRef, surfaceRef, closeOnSwipeDown, swipeIgnoreSelector, onClose);
    useOverlayLifecycle(overlayId, rootRef, surfaceRef, returnFocusRef, closeOnEscape, onClose, initialFocusSelector);
    useOverlayHistoryEntry(overlayId, onClose);
    useEffect(lockPageScroll, []);
 
    const rootClassName = ["overlay-panel", `overlay-panel--${placement}`, className, rootProps?.className].filter(Boolean).join(" ");
    const backdropClassNames = ["overlay-panel__backdrop", backdropClassName].filter(Boolean).join(" ");
-   const surfaceClassNames = ["overlay-panel__surface", surfaceClassName, surfaceProps?.className].filter(Boolean).join(" ");
-
-   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
-      rootProps?.onTouchStart?.(event);
-
-      if (!closeOnSwipeDown) {
-         return;
-      }
-
-      if (isSwipeIgnored(event.target, swipeIgnoreSelector)) {
-         touchStartYRef.current = null;
-         return;
-      }
-
-      touchStartYRef.current = event.touches[0]?.clientY ?? null;
-   };
-
-   const handleTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
-      rootProps?.onTouchEnd?.(event);
-
-      if (!closeOnSwipeDown) {
-         return;
-      }
-
-      if (isSwipeIgnored(event.target, swipeIgnoreSelector)) {
-         touchStartYRef.current = null;
-         return;
-      }
-
-      const startY = touchStartYRef.current;
-      touchStartYRef.current = null;
-
-      if (startY === null) {
-         return;
-      }
-
-      const endY = event.changedTouches[0]?.clientY ?? startY;
-      if (endY - startY > 48) {
-         onClose();
-      }
-   };
+   const surfaceClassNames = ["overlay-panel__sheet", surfaceClassName, surfaceProps?.className].filter(Boolean).join(" ");
 
    const handleSurfaceKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
       surfaceProps?.onKeyDown?.(event);
@@ -144,13 +99,11 @@ export function OverlayPanel({
             ref={rootRef}
             role="presentation"
             data-closing={isClosing ? "true" : undefined}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
          >
             <button className={backdropClassNames} type="button" aria-label={closeLabel} onClick={onClose} />
             <section
                {...surfaceProps}
-               className={surfaceClassNames}
+               className="overlay-panel__surface"
                role={dialogRole}
                aria-modal="true"
                aria-labelledby={labelledBy}
@@ -163,7 +116,13 @@ export function OverlayPanel({
                }}
                onKeyDown={handleSurfaceKeyDown}
             >
-               {children}
+               <div className={surfaceClassNames}>
+                  {showCloseButton ? (
+                     <IconButton className="overlay-panel__close" icon="fa-solid fa-xmark" label={closeLabel} tooltipPlacement="bottom" onClick={onClose} />
+                  ) : null}
+                  {children}
+                  {closeOnSwipeDown ? <div className="overlay-panel__grabber" aria-hidden="true" /> : null}
+               </div>
             </section>
             <div className="overlay-panel__tooltips" ref={setTooltipRoot} />
          </div>
@@ -272,10 +231,6 @@ function syncOverlayInertness() {
       root.inert = isBackgroundOverlay;
       root.setAttribute("aria-hidden", isBackgroundOverlay ? "true" : "false");
    });
-}
-
-function isSwipeIgnored(target: EventTarget, selector: string | undefined) {
-   return Boolean(selector && target instanceof Element && target.closest(selector));
 }
 
 function trapTabFocus(event: ReactKeyboardEvent<HTMLElement>, surface: HTMLElement) {

@@ -102,6 +102,8 @@ export function WeekDatePicker({ anchor, selectedOffset, isWeekNavigable, onSele
          backdropClassName="week-date-picker__backdrop"
          closeLabel="Close week chooser"
          label="Choose week"
+         closeOnSwipeDown
+         swipeIgnoreSelector=".week-date-picker__scroll"
          onClose={close}
          isClosing={isClosing}
          initialFocusSelector='.week-date-picker__week[aria-pressed="true"]:not(:disabled)'

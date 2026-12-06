@@ -1,4 +1,5 @@
-import { useId, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react";
+import { useId, useRef, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { haptic } from "../lib/haptics";
 import { useDelayedTooltip } from "../hooks/useDelayedTooltip";
 import { useShortcutActivation } from "../hooks/useShortcutActivation";
 import { TooltipContent, type TooltipPlacement } from "./Tooltip";
@@ -68,6 +69,8 @@ export function ActionSelector<T extends string>({ label, options, value, onChan
       "--action-index": selectedIndex,
    };
 
+   const selectorDrag = useSelectorDrag(options, value, onChange);
+
    const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
          return;
@@ -95,7 +98,7 @@ export function ActionSelector<T extends string>({ label, options, value, onChan
    };
 
    return (
-      <div className="action-group action-group--selector" role="radiogroup" aria-label={label} style={style} onKeyDown={handleKeyDown}>
+      <div className="action-group action-group--selector" role="radiogroup" aria-label={label} style={style} onKeyDown={handleKeyDown} {...selectorDrag}>
          {options.map((option) => (
             <ActionItem
                key={option.id}
@@ -197,4 +200,52 @@ function getNextSelectorIndex(key: string, currentIndex: number, optionCount: nu
    if (key === "End") return optionCount - 1;
    const direction = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
    return (currentIndex + direction + optionCount) % optionCount;
+}
+
+const DRAG_SLOP_PX = 6;
+
+/** Lets a finger or mouse slide the selection across the options, like an iOS segmented control. */
+function useSelectorDrag<T extends string>(options: readonly ActionOption<T>[], value: T, onChange: (value: T) => void) {
+   const dragRef = useRef<{ pointerId: number; x: number; dragged: boolean } | null>(null);
+   const suppressClickRef = useRef(false);
+
+   return {
+      onPointerDown: (event: PointerEvent<HTMLDivElement>) => {
+         if (event.pointerType === "mouse" && event.button !== 0) return;
+         dragRef.current = { pointerId: event.pointerId, x: event.clientX, dragged: false };
+      },
+      onPointerMove: (event: PointerEvent<HTMLDivElement>) => {
+         const drag = dragRef.current;
+         if (drag?.pointerId !== event.pointerId) return;
+         if (!drag.dragged) {
+            if (Math.abs(event.clientX - drag.x) < DRAG_SLOP_PX) return;
+            drag.dragged = true;
+            event.currentTarget.setPointerCapture(event.pointerId);
+         }
+         const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("[data-option-id]")];
+         const under = buttons.reduce<{ button: HTMLButtonElement; distance: number } | null>((closest, button) => {
+            const rect = button.getBoundingClientRect();
+            const distance = Math.abs(event.clientX - (rect.left + rect.width / 2));
+            return !closest || distance < closest.distance ? { button, distance } : closest;
+         }, null)?.button;
+         const option = options.find((candidate) => candidate.id === under?.dataset["optionId"]);
+         if (option && !option.disabled && option.id !== value) {
+            haptic();
+            onChange(option.id);
+         }
+      },
+      onPointerUp: () => {
+         suppressClickRef.current = dragRef.current?.dragged ?? false;
+         dragRef.current = null;
+      },
+      onPointerCancel: () => {
+         dragRef.current = null;
+      },
+      onClickCapture: (event: MouseEvent<HTMLDivElement>) => {
+         if (!suppressClickRef.current) return;
+         suppressClickRef.current = false;
+         event.stopPropagation();
+         event.preventDefault();
+      },
+   };
 }

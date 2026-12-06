@@ -1,4 +1,4 @@
-import { expect, test, openSettings, OSIRIS_BEARER_TOKEN_HELP_URL, installCachedLastWeek, createRosterBatch, createShiftedRosterBatch } from "../support/app";
+import { expect, test, openSettings, OSIRIS_BEARER_TOKEN_HELP_URL, installCachedLastWeek, createRosterBatch, createShiftedRosterBatch, swipeWeek } from "../support/app";
 
 test("settings dialog opens, resets token state, and closes", async ({ page }) => {
    await page.goto("/");
@@ -21,7 +21,7 @@ test("settings dialog opens, resets token state, and closes", async ({ page }) =
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeVisible();
    await expect(page.getByText("No bearer token is set.")).toBeVisible();
 
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
 });
 
@@ -49,7 +49,7 @@ test("grid hours and agenda folding preferences control the timetable", async ({
    const folding = page.getByRole("region", { name: "Agenda folding" });
    await folding.getByRole("radio", { name: "All", exact: true }).click();
    await expect.poll(() => page.evaluate(() => window.localStorage.getItem("roster-agenda-folding"))).toBe("all");
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await page.getByRole("button", { name: "Agenda view" }).click();
    await expect(page.locator('.day-group__body[aria-hidden="false"]')).toHaveCount(5);
 });
@@ -301,7 +301,7 @@ test("an expired saved token shows the expired-token screen until a fresh one is
    await page.getByRole("button", { name: "Open settings" }).click();
    await expect(page.getByRole("tab", { name: "Access" })).toHaveAttribute("aria-selected", "true");
    await expect(page.getByRole("img", { name: "Needs attention" })).toBeVisible();
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
 
    const overlay = page.locator(".roster-overlay-state");
@@ -442,7 +442,7 @@ test("tooltips work inside preferences and do not reopen after focus restoration
    await expect(preferencesTooltip).toContainText("Show Monday through Friday");
    await expect(preferencesTooltip).toBeVisible();
 
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
    await page.waitForTimeout(600);
    await expect(page.locator('.control-tooltip[data-open="true"]')).toHaveCount(0);
@@ -494,4 +494,49 @@ test("replacing a token from the cache-only previous week returns to the current
    await settings.getByRole("button", { name: "Close settings", exact: true }).click();
    await expect(page.locator(".weekbar__label")).toHaveText("This week");
    await expect(page.locator(".grid-class").first()).toContainText("SOURCE_TITLE_0_1");
+});
+
+test("toggles and selectors follow a sideways drag", async ({ page }) => {
+   await page.goto("/");
+   await openSettings(page, "Timetable");
+   const folding = page.getByRole("radiogroup", { name: "Agenda folding" });
+   await expect(folding.getByRole("radio", { name: "Smart" })).toBeChecked();
+   const single = await folding.getByRole("radio", { name: "Single" }).boundingBox();
+   const all = await folding.getByRole("radio", { name: "All" }).boundingBox();
+   if (!single || !all) throw new Error("Missing selector options");
+   await page.mouse.move(single.x + single.width / 2, single.y + single.height / 2);
+   await page.mouse.down();
+   await page.mouse.move(all.x + all.width / 2, all.y + all.height / 2, { steps: 6 });
+   await expect(folding.getByRole("radio", { name: "All" })).toBeChecked();
+   await page.mouse.up();
+   await expect(folding.getByRole("radio", { name: "All" })).toBeChecked();
+
+   await page.getByRole("tab", { name: "Dev" }).click();
+   const toggle = page.getByRole("switch", { name: "Enable devtools" });
+   const before = await toggle.getAttribute("aria-checked");
+   const box = await toggle.boundingBox();
+   if (!box) throw new Error("Missing switch");
+   const fromLeft = before === "false";
+   await page.mouse.move(box.x + (fromLeft ? 8 : box.width - 8), box.y + box.height / 2);
+   await page.mouse.down();
+   await page.mouse.move(box.x + (fromLeft ? box.width - 8 : 8), box.y + box.height / 2, { steps: 4 });
+   await page.mouse.up();
+   await expect(toggle).toHaveAttribute("aria-checked", fromLeft ? "true" : "false");
+});
+
+test("a sideways swipe in settings moves between tabs", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.goto("/");
+   await page.getByRole("button", { name: "Open settings" }).click();
+   const tabs = page.getByRole("tab");
+   const first = tabs.first();
+   const second = tabs.nth(1);
+   await expect(first).toHaveAttribute("aria-selected", "true");
+
+   await swipeWeek(page, "previous", ".settings-dialog__content");
+   await expect(first).toHaveAttribute("aria-selected", "true");
+   await swipeWeek(page, "next", ".settings-dialog__content");
+   await expect(second).toHaveAttribute("aria-selected", "true");
+   await swipeWeek(page, "previous", ".settings-dialog__content");
+   await expect(first).toHaveAttribute("aria-selected", "true");
 });

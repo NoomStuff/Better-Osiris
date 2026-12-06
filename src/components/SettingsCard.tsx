@@ -7,23 +7,19 @@ export function SettingsCard({ children }: { children: ReactNode }) {
 
 interface SettingsItemProps {
    title: string;
-   scope?: "Both views" | "Grid" | "Agenda";
    detail?: string;
    control?: ReactNode;
    children?: ReactNode;
 }
 
-export function SettingsItem({ title, scope, detail, control, children }: SettingsItemProps) {
+export function SettingsItem({ title, detail, control, children }: SettingsItemProps) {
    const titleId = useId();
 
    return (
       <section className="settings-item" aria-labelledby={titleId}>
          <div className="settings-item__header">
             <div className="settings-item__copy">
-               <div className="settings-item__name">
-                  <h3 id={titleId}>{title}</h3>
-                  {scope ? <span className="settings-item__scope">{scope}</span> : null}
-               </div>
+               <h3 id={titleId}>{title}</h3>
                {detail ? <p>{detail}</p> : null}
             </div>
             {control}

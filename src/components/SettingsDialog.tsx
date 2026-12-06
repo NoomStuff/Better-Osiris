@@ -1,11 +1,12 @@
-import { useRef, useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
+import { useWeekSwipeNavigation, type SwipeDirection, type SwipeHandlers } from "../hooks/useWeekSwipeNavigation";
+import { getClassNotificationPermission } from "../lib/classNotifications";
 import { needsTokenAttention, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import type { IsoWeekday } from "../lib/date";
 import type { GridHourRange } from "../lib/gridHours";
 import { useOverlayScrollbar } from "../hooks/useOverlayScrollbar";
 import { usePanelClose } from "../hooks/usePanelClose";
 import { DevToolsSettings } from "./DevToolsSettings";
-import { IconButton } from "./IconButton";
 import { NotificationSettings } from "./NotificationSettings";
 import { OverlayPanel } from "./OverlayPanel";
 import { RosterAccessSettings } from "./RosterAccessSettings";
@@ -32,10 +33,12 @@ const HAS_DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS;
 
 type SettingsTabId = "timetable" | "theme" | "alerts" | "access" | "dev";
 
+const HAS_ALERTS = getClassNotificationPermission() !== "unsupported";
+
 const SETTINGS_TABS: readonly SettingsTab<SettingsTabId>[] = [
    { id: "timetable", label: "Timetable", icon: "fa-solid fa-calendar-days" },
    { id: "theme", label: "Theme", icon: "fa-solid fa-palette" },
-   { id: "alerts", label: "Alerts", icon: "fa-solid fa-bell" },
+   ...(HAS_ALERTS ? [{ id: "alerts", label: "Alerts", icon: "fa-solid fa-bell" } as const] : []),
    { id: "access", label: "Access", icon: "fa-solid fa-key" },
    ...(HAS_DEV_TOOLS ? [{ id: "dev", label: "Dev", icon: "fa-solid fa-flask" } as const] : []),
 ];
@@ -54,10 +57,17 @@ export function SettingsDialog({
    const needsToken = needsTokenAttention(tokenValidationStatus);
    const { activeTab, direction, selectTab } = useSettingsTab(isOpen, needsToken);
    const attachScrollbar = useOverlayScrollbar();
-   const contentElement = useRef<HTMLDivElement | null>(null);
+   const [contentNode, setContentNode] = useState<HTMLDivElement | null>(null);
+   const changeTab = useCallback(
+      (tab: SettingsTabId) => {
+         contentNode?.scrollTo({ top: 0 });
+         selectTab(tab);
+      },
+      [contentNode, selectTab]
+   );
    const contentRef = useCallback(
       (element: HTMLDivElement | null) => {
-         contentElement.current = element;
+         setContentNode(element);
          attachScrollbar(element);
       },
       [attachScrollbar]
@@ -67,6 +77,29 @@ export function SettingsDialog({
       onTokenDraftChange();
       onClose();
    });
+   const tabSwipe = useMemo<SwipeHandlers>(() => {
+      const index = SETTINGS_TABS.findIndex((tab) => tab.id === activeTab);
+      const neighbour = (direction: SwipeDirection) => SETTINGS_TABS[index + (direction === "next" ? 1 : -1)];
+      const follow = (content: HTMLElement, offset: number) => {
+         content.style.translate = offset ? `${offset}px 0` : "";
+      };
+      return {
+         drag: (deltaX, content) => follow(content, deltaX * (neighbour(deltaX < 0 ? "next" : "previous") ? 0.35 : 0.12)),
+         release: (direction, _velocity, content) => {
+            const from = content.style.translate;
+            follow(content, 0);
+            const tab = direction ? neighbour(direction) : undefined;
+            if (tab) {
+               changeTab(tab.id);
+               return true;
+            }
+            if (from) content.animate([{ translate: from }, { translate: "0 0" }], { duration: 300, easing: "cubic-bezier(0.3, 1.3, 0.5, 1)" });
+            return false;
+         },
+      };
+   }, [activeTab, changeTab]);
+   const swipeRegion = useMemo(() => ({ current: contentNode }), [contentNode]);
+   useWeekSwipeNavigation(swipeRegion, isOpen && !isClosing, tabSwipe);
 
    if (!isOpen && !isClosing) {
       return null;
@@ -78,6 +111,7 @@ export function SettingsDialog({
          backdropClassName="overlay-panel__shade"
          surfaceClassName="settings-dialog__panel overlay-panel__card"
          closeLabel="Close settings"
+         showCloseButton
          labelledBy="settings-title"
          placement="bottom"
          isClosing={isClosing}
@@ -86,23 +120,11 @@ export function SettingsDialog({
          onClose={closeSettings}
       >
          <header className="settings-dialog__header overlay-panel__header">
-            <div>
-               <p className="eyebrow">Settings</p>
-               <h2 id="settings-title">Preferences</h2>
-            </div>
-            <IconButton className="overlay-panel__close" icon="fa-solid fa-xmark" label="Close settings" tooltipPlacement="bottom" onClick={closeSettings} />
+            <h2 id="settings-title">Preferences</h2>
          </header>
 
          <div className="settings-dialog__body">
-            <SettingsTabs
-               tabs={SETTINGS_TABS}
-               value={activeTab}
-               attentionTab={needsToken ? "access" : null}
-               onChange={(tab) => {
-                  contentElement.current?.scrollTo({ top: 0 });
-                  selectTab(tab);
-               }}
-            />
+            <SettingsTabs tabs={SETTINGS_TABS} value={activeTab} attentionTab={needsToken ? "access" : null} onChange={changeTab} />
 
             <div ref={contentRef} className="settings-dialog__content" data-direction={direction}>
                <SettingsTabPanel id="timetable" activeId={activeTab}>
@@ -113,9 +135,11 @@ export function SettingsDialog({
                   <ThemePicker mode={themePickerMode} onModeChange={setThemePickerMode} />
                </SettingsTabPanel>
 
-               <SettingsTabPanel id="alerts" activeId={activeTab}>
-                  <NotificationSettings />
-               </SettingsTabPanel>
+               {HAS_ALERTS ? (
+                  <SettingsTabPanel id="alerts" activeId={activeTab}>
+                     <NotificationSettings />
+                  </SettingsTabPanel>
+               ) : null}
 
                <SettingsTabPanel id="access" activeId={activeTab}>
                   <RosterAccessSettings

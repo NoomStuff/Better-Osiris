@@ -366,6 +366,51 @@
       font-size: 0.56rem;
    }
 
+   /* Up to three day columns share the width. More days keep that column width: the grid becomes
+      the card itself, wider than the screen, and a swipe slides the whole card. The frame steps
+      back to a transparent box of the same size, and the hour column stays pinned to the screen
+      edge once the card's left edge has slid past it. */
+   .app-content-frame--grid:has(> .grid-shell[data-paged]) {
+      overflow: visible;
+      border-color: transparent;
+      background: none;
+      box-shadow: none;
+   }
+
+   .grid-shell[data-paged] {
+      width: calc(4px + 46px + (100% - 46px) * var(--grid-day-count) / var(--grid-window-days));
+      height: calc(100% + 4px);
+      margin: -2px;
+      overflow: hidden;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      background:
+         linear-gradient(180deg, hsl(from var(--highlight) h s l / 0.02), hsl(from var(--highlight) h s l / 0.012)),
+         hsl(from var(--surface) h s l / var(--frame-veil));
+      box-shadow:
+         0 1px 0 hsl(from var(--highlight) h s l / 0.04) inset,
+         0 30px 60px -30px hsl(0 0% 0% / 0.5);
+   }
+
+   .grid-shell[data-paged] .grid-body {
+      overflow: clip;
+   }
+
+   .grid-shell[data-paged] .grid-time-column {
+      z-index: 14;
+      translate: var(--pager-shift, 0px) 0;
+      background-color: var(--surface);
+   }
+
+   .grid-shell[data-paged] .grid-time-column::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      right: 100%;
+      width: 48px;
+      background-color: var(--surface);
+   }
+
    .grid-class__body {
       gap: 1px 100vw;
       padding: 1px 4px 1px 5px;
@@ -431,7 +476,7 @@
 
       .grid-class__meta .grid-class__where::before {
          content: "·";
-         margin-inline: 0.4em;
+         margin-inline: 0.28em;
       }
    }
 

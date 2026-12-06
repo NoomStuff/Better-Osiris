@@ -171,7 +171,7 @@
 
 @media (max-width: 480px) {
    :root {
-      --mobile-toolbar-clearance: calc(130px + env(safe-area-inset-bottom));
+      --mobile-toolbar-clearance: calc(120px + env(safe-area-inset-bottom));
    }
 
    #app {
@@ -179,29 +179,26 @@
       padding-bottom: var(--mobile-toolbar-clearance);
    }
 
+   /* Spans the screen and runs into the bottom edge, with the home indicator area inside it. */
    .mobile-bottom-bar {
       position: fixed;
-      right: max(10px, env(safe-area-inset-right));
-      bottom: max(10px, env(safe-area-inset-bottom));
-      left: max(10px, env(safe-area-inset-left));
+      right: 0;
+      bottom: 0;
+      left: 0;
       z-index: 20;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      padding: 10px;
+      padding: 10px max(10px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
       border: 2px solid var(--chrome-line);
-      border-radius: 18px;
+      border-bottom: 0;
+      border-radius: 18px 18px 0 0;
       background: var(--chrome-surface);
       box-shadow: var(--shadow);
       backdrop-filter: blur(18px);
-      /* Undocked the bar floats a little narrower over the content; docked it spans the page.
-         The width snaps with the app's overshoot bounce; the coat fades smoothly. */
-      margin-inline: 10px;
       transition:
          background-color 260ms ease-out,
-         border-color 260ms ease-out,
-         margin-left 420ms var(--bounce-overshoot),
-         margin-right 420ms var(--bounce-overshoot);
+         border-color 260ms ease-out;
    }
 
    /* Docked: the content has scrolled clear of the bar, so the bar sits on the bare page
@@ -218,7 +215,6 @@
       --chrome-line-strong: var(--line-strong);
       border-color: var(--line);
       background: hsl(from var(--surface) h s l / 0.92);
-      margin-inline: 0;
    }
 
    .app-content-frame {

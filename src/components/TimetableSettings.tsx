@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { usePreferences } from "../hooks/preferences";
+import { usePreferences, type PhoneGridDays } from "../hooks/preferences";
 import type { AgendaFoldingMode } from "../lib/agendaPolicy";
 import type { IsoWeekday } from "../lib/date";
 import { DEFAULT_GRID_HOURS, formatGridHour, GRID_HOUR_MAX, GRID_HOUR_MIN, type GridHourRange } from "../lib/gridHours";
@@ -21,14 +21,23 @@ const AGENDA_FOLDING_OPTIONS: readonly ActionOption<AgendaFoldingMode>[] = [
    { id: "all", label: "All", tooltip: "Open every day automatically" },
 ];
 
+const PHONE_GRID_DAYS_OPTIONS: readonly ActionOption<PhoneGridDays>[] = [
+   { id: "squish", label: "Squish", tooltip: "Fit every shown day on screen" },
+   { id: "slide", label: "Slide", tooltip: "Show three days and swipe through the rest" },
+];
+
 // January 1st 2024 is a Monday, so ISO weekday N is that month's Nth day. The names are
 // timezone-independent and must not touch the roster zone: the dialog can mount before the
 // server has declared it.
 const WEEKDAY_LABEL_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 const WEEKDAY_LABELS: readonly string[] = ISO_WEEKDAYS.map((weekday) => WEEKDAY_LABEL_FORMAT.format(new Date(Date.UTC(2024, 0, weekday))));
 
+/** The grid only pages its days at phone width, so the choice only appears there. */
+const isPhone = () => window.matchMedia("(max-width: 480px)").matches;
+
 export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekdays }: TimetableSettingsProps) {
-   const { agendaFoldingMode, gridHours, setAgendaFoldingMode, setGridHours, setShownWeekdays, shownWeekdays } = usePreferences();
+   const { agendaFoldingMode, gridHours, phoneGridDays, setAgendaFoldingMode, setGridHours, setPhoneGridDays, setShownWeekdays, shownWeekdays } =
+      usePreferences();
 
    const toggleWeekday = useCallback(
       (weekday: IsoWeekday) => {
@@ -53,7 +62,6 @@ export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekd
       <SettingsCard>
          <SettingsItem
             title="Shown days"
-            scope="Both views"
             control={
                <ActionButtons
                   label="Shown days actions"
@@ -88,7 +96,6 @@ export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekd
 
          <SettingsItem
             title="Grid hours"
-            scope="Grid"
             control={
                <ActionButtons
                   label="Grid hours actions"
@@ -120,10 +127,17 @@ export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekd
 
          <SettingsItem
             title="Agenda folding"
-            scope="Agenda"
             detail="Which days start open."
             control={<ActionSelector label="Agenda folding" options={AGENDA_FOLDING_OPTIONS} value={agendaFoldingMode} onChange={setAgendaFoldingMode} />}
          />
+
+         {isPhone() && shownWeekdays.length > 3 ? (
+            <SettingsItem
+               title="Days on a phone"
+               detail="Fit every day, or slide through three at a time."
+               control={<ActionSelector label="Days on a phone" options={PHONE_GRID_DAYS_OPTIONS} value={phoneGridDays} onChange={setPhoneGridDays} />}
+            />
+         ) : null}
       </SettingsCard>
    );
 }

@@ -9,11 +9,11 @@
 }
 
 .settings-dialog__header {
-   align-items: start;
+   align-items: center;
 }
 
 .settings-dialog__header h2 {
-   margin: 8px 0 0;
+   margin: 0;
    font-size: 1.45rem;
    line-height: 1.15;
 }
@@ -238,6 +238,10 @@
 }
 
 @media (max-width: 480px) {
+   .settings-dialog .settings-dialog__panel {
+      height: calc(min(86dvh, 720px) + var(--sheet-overhang));
+   }
+
    .settings-dialog__content {
       padding: 12px 14px 16px;
    }
@@ -259,14 +263,6 @@
    .settings-dialog__header.overlay-panel__header {
       padding-top: 12px;
       padding-bottom: 10px;
-   }
-
-   .settings-dialog__header .eyebrow {
-      display: none;
-   }
-
-   .settings-dialog__header h2 {
-      margin-top: 6px;
    }
 
    .settings-dialog__body {
