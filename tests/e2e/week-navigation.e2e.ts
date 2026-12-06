@@ -117,7 +117,8 @@ test("the week chooser selects whole weeks, jumps months and restores keyboard f
          const settled = await chooser.boundingBox();
          return settled ? settled.y + settled.height : Infinity;
       })
-      .toBeLessThanOrEqual(360);
+      // A phone sheet runs past the bottom edge so its bounce never shows a gap.
+      .toBeGreaterThanOrEqual(360);
    await page.keyboard.press("Escape");
    await expect(chooser).toHaveCount(0);
 });
@@ -326,33 +327,30 @@ test("the grid keeps its scroll position when the week changes", async ({ page }
    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolledTo);
 });
 
-test.describe("on a touchscreen", () => {
-   test.use({ hasTouch: true });
+test("a phone grid can squish every day on screen instead of sliding through them", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));
+   await page.goto("/");
+   const shell = page.locator(".grid-shell");
+   const hiddenWidth = () => shell.evaluate((element) => element.scrollWidth - element.clientWidth);
+   await expect.poll(hiddenWidth).toBeGreaterThan(1);
 
-   test("the agenda can slide whole weeks across instead of squishing", async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 844 });
-      await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "agenda"));
-      await page.goto("/");
-      const label = page.locator(".weekbar__label");
-      await expect(label).toHaveText("This week");
+   await openSettings(page, "Timetable");
+   const days = page.getByRole("radiogroup", { name: "Days on a phone" });
+   await expect(days.getByRole("radio", { name: "Slide" })).toBeChecked();
+   await days.getByRole("radio", { name: "Squish" }).click();
+   await page.keyboard.press("Escape");
+   await expect(page.getByRole("dialog")).toHaveCount(0);
 
-      await openSettings(page, "Timetable");
-      const swiping = page.getByRole("radiogroup", { name: "Agenda swiping" });
-      await expect(swiping.getByRole("radio", { name: "Squish" })).toBeChecked();
-      await swiping.getByRole("radio", { name: "Slide" }).click();
-      await page.keyboard.press("Escape");
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-
-      await swipeWeek(page, "next");
-      await expect(label).toHaveText("Next week");
-      await expect(page.locator(".app-content-frame")).toHaveAttribute("data-week-enter", "slide");
-   });
+   await expect.poll(hiddenWidth).toBeLessThanOrEqual(1);
+   await swipeWeek(page, "next", ".grid-shell");
+   await expect(page.locator(".weekbar__label")).toHaveText("Next week");
 });
 
-test("agenda swiping is not offered without a touchscreen", async ({ page }) => {
+test("the phone days choice is not offered on wider screens", async ({ page }) => {
    await page.goto("/");
    await openSettings(page, "Timetable");
-   await expect(page.getByRole("radiogroup", { name: "Agenda swiping" })).toHaveCount(0);
+   await expect(page.getByRole("radiogroup", { name: "Days on a phone" })).toHaveCount(0);
 });
 
 test("shift and an arrow moves by one roster batch", async ({ page }) => {

@@ -15,6 +15,8 @@ interface GridViewProps {
    /** The direction the week was entered from, so a swipe continues from the matching edge. */
    entered?: WeekTransitionDirection;
    pagerRef?: RefObject<DayPager | null>;
+   /** Fits every day on a phone instead of paging through them. */
+   squishDays?: boolean;
    days: Day[];
    zoom: GridZoom;
    hours: GridHourRange;
@@ -37,7 +39,7 @@ const PHONE_PAGE_DAYS = 3;
 
 type GridStyle = CSSProperties & { "--grid-day-count": number; "--grid-window-days"?: number };
 
-export function GridView({ inert, entered = "default", pagerRef, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
+export function GridView({ inert, entered = "default", pagerRef, squishDays = false, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
    const [animateZoom, setAnimateZoom] = useState(false);
    const previousZoomRef = useRef<GridZoom | null>(null);
    const shellRef = useRef<HTMLDivElement | null>(null);
@@ -55,9 +57,9 @@ export function GridView({ inert, entered = "default", pagerRef, days, zoom: zoo
    const { todayKey, visible: showNowLine, top: nowLineTop } = getGridCurrentTime(days, hours, now);
 
    // An empty week fits every day on screen, so a swipe goes straight to the next week.
-   const isEmptyWeek = days.every((day) => day.classes.length === 0);
-   const windowDays = isEmptyWeek ? days.length : PHONE_WINDOW_DAYS;
-   const pageStarts = useMemo(() => (isEmptyWeek ? [0] : getDayPageStarts(days.length, PHONE_PAGE_DAYS)), [days.length, isEmptyWeek]);
+   const fitsAllDays = squishDays || days.every((day) => day.classes.length === 0);
+   const windowDays = fitsAllDays ? days.length : PHONE_WINDOW_DAYS;
+   const pageStarts = useMemo(() => (fitsAllDays ? [0] : getDayPageStarts(days.length, PHONE_PAGE_DAYS)), [days.length, fitsAllDays]);
    const [initialPage] = useState(() => {
       if (entered === "previous") return pageStarts.length - 1;
       if (entered === "next") return 0;

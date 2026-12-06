@@ -21,8 +21,7 @@ import { booleanCodec, usePersistentState } from "./hooks/usePersistentState";
 import { useWeekDays } from "./hooks/useWeekDays";
 import { useViewportMetrics } from "./hooks/useViewportMetrics";
 import { useWeekScrollRestoration } from "./hooks/useWeekScrollRestoration";
-import { useWeekSwipeNavigation, type SwipeDirection, type SwipeHandlers } from "./hooks/useWeekSwipeNavigation";
-import type { AgendaSwipeStyle } from "./hooks/preferences";
+import { useWeekSwipeNavigation, type SwipeHandlers } from "./hooks/useWeekSwipeNavigation";
 import type { DayPager } from "./hooks/useDayPager";
 import { applyDevClassStatusPreview } from "./lib/devStatusPreview";
 import { useGridZoom } from "./hooks/useGridZoom";
@@ -43,8 +42,7 @@ type AppOverlay = { kind: "class"; id: string } | { kind: "settings" } | { kind:
 const FRAME_DRAG_RESISTANCE = 0.45;
 
 export default function App() {
-   const { agendaFoldingMode, agendaSwipeStyle, devPreview, gridHours, setGridHours, setShownWeekdays, setViewMode, shownWeekdays, viewMode } =
-      usePreferences();
+   const { agendaFoldingMode, phoneGridDays, devPreview, gridHours, setGridHours, setShownWeekdays, setViewMode, shownWeekdays, viewMode } = usePreferences();
    const appContentRef = useRef<HTMLElement>(null);
    const isBarDocked = useDockedMobileBar(appContentRef);
    const { gridZoom, animateGridHeight, changeGridZoom, handleGridHeightTransitionEnd } = useGridZoom(viewMode);
@@ -201,66 +199,32 @@ export default function App() {
 
    const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
    const gridPagerRef = useRef<DayPager | null>(null);
-   const [weekEnterStyle, setWeekEnterStyle] = useState<AgendaSwipeStyle>("squish");
-   const isSlidingOutRef = useRef(false);
-   const slidesWeeks = viewMode === "agenda" && agendaSwipeStyle === "slide";
    const swipeHandlers = useMemo<SwipeHandlers>(() => {
-      const getFrame = () => appContentRef.current?.querySelector<HTMLElement>(".app-content-frame") ?? null;
       const moveFrame = (offset: number, animate: boolean) => {
-         const frame = getFrame();
+         const frame = appContentRef.current?.querySelector<HTMLElement>(".app-content-frame");
          if (!frame) return;
          const from = frame.style.translate;
          frame.style.translate = offset ? `${offset}px 0` : "";
          if (animate && from) frame.animate([{ translate: from }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.3, 1.3, 0.5, 1)" });
       };
-      const canGo = (direction: SwipeDirection) => (direction === "next" ? canGoNext : canGoPrevious);
-      const goWeek = (direction: SwipeDirection) => (direction === "next" ? goNextWeek() : goPreviousWeek());
       return {
-         drag: (deltaX) => {
-            if (isSlidingOutRef.current) return;
-            const rest = gridPagerRef.current?.drag(deltaX) ?? deltaX;
-            const isOpenEdge = canGo(rest < 0 ? "next" : "previous");
-            moveFrame(rest * (slidesWeeks && isOpenEdge ? 1 : FRAME_DRAG_RESISTANCE), false);
-         },
+         drag: (deltaX) => moveFrame((gridPagerRef.current?.drag(deltaX) ?? deltaX) * FRAME_DRAG_RESISTANCE, false),
          release: (direction) => {
-            if (isSlidingOutRef.current) return false;
             if (gridPagerRef.current?.release(direction)) {
                moveFrame(0, true);
                return true;
             }
-            if (!direction || !canGo(direction)) {
-               moveFrame(0, true);
-               return false;
-            }
-            const frame = getFrame();
-            if (!slidesWeeks || !frame || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-               setWeekEnterStyle("squish");
-               return goWeek(direction);
-            }
-            // Slide mode carries the old week off screen before the new one slides in from the other side.
-            const from = frame.style.translate || "0 0";
-            const to = `${direction === "next" ? "-" : ""}${window.innerWidth}px 0`;
-            frame.style.translate = to;
-            isSlidingOutRef.current = true;
-            const slideOut = frame.animate([{ translate: from }, { translate: to }], { duration: 180, easing: "cubic-bezier(0.3, 0.4, 0.6, 1)" });
-            void slideOut.finished
-               .catch(() => undefined)
-               .then(() => {
-                  isSlidingOutRef.current = false;
-                  setWeekEnterStyle("slide");
-                  if (!goWeek(direction)) frame.style.translate = "";
-               });
-            return true;
+            const moved = direction === "next" ? goNextWeek() : direction === "previous" ? goPreviousWeek() : false;
+            if (!moved) moveFrame(0, true);
+            return moved;
          },
       };
-   }, [canGoNext, canGoPrevious, goNextWeek, goPreviousWeek, slidesWeeks]);
+   }, [goNextWeek, goPreviousWeek]);
    useWeekSwipeNavigation(appContentRef, !hasOpenOverlay, swipeHandlers);
 
    const handleWeekTransitionEnd = useCallback(
       (event: AnimationEvent<HTMLElement>) => {
-         if (event.currentTarget !== event.target) return;
-         setWeekTransitionDirection("settled");
-         setWeekEnterStyle("squish");
+         if (event.currentTarget === event.target) setWeekTransitionDirection("settled");
       },
       [setWeekTransitionDirection]
    );
@@ -368,7 +332,6 @@ export default function App() {
                data-blank-week-underlay={hasBlankWeekUnderlay}
                data-roster-underlay={hasOverlayUnderlay ? "overlay" : "live"}
                data-week-transition={weekTransitionDirection}
-               data-week-enter={weekEnterStyle}
                data-zoom-animate={animateGridHeight}
                onAnimationEnd={handleWeekTransitionEnd}
                onTransitionEnd={handleGridHeightTransitionEnd}
@@ -393,6 +356,7 @@ export default function App() {
                            inert={hasOverlayUnderlay}
                            entered={weekTransitionDirection}
                            pagerRef={gridPagerRef}
+                           squishDays={phoneGridDays === "squish"}
                            days={visibleDays}
                            hours={gridHours}
                            zoom={visibleGridZoom}
