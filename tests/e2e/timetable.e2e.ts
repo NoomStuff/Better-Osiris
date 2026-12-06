@@ -435,7 +435,9 @@ test("desktop grid and mobile agenda match their visual baselines", async ({ pag
    await expect(page).toHaveScreenshot("mobile-agenda.png", { animations: "disabled" });
    await page.locator("[data-week-chooser-entry]").evaluate((element) => element.removeAttribute("hidden"));
    await page.getByRole("button", { name: "Choose week", exact: true }).click();
-   await expect(page.getByRole("dialog", { name: "Choose week" })).toHaveScreenshot("mobile-week-picker.png", { animations: "disabled" });
+   await expect(page.getByRole("dialog", { name: "Choose week" })).toBeVisible();
+   // The phone sheet runs past the screen edge, so only a viewport shot shows it as rendered.
+   await expect(page).toHaveScreenshot("mobile-week-picker.png", { animations: "disabled" });
 });
 
 test("the mobile hour grid fits the viewport and keeps the next-up handle above its card", async ({ page }) => {
