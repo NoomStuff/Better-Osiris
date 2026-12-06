@@ -119,6 +119,11 @@ export async function swipeWeek(page: Page, direction: "previous" | "next", sele
          Object.defineProperty(startEvent, "touches", { value: [start] });
          Object.defineProperty(endEvent, "changedTouches", { value: [end] });
          target.dispatchEvent(startEvent);
+         for (const progress of [0.25, 0.5, 0.75, 1]) {
+            const moveEvent = new Event("touchmove", { bubbles: true, cancelable: true });
+            Object.defineProperty(moveEvent, "touches", { value: [{ ...start, clientX: startX + (endX - startX) * progress }] });
+            target.dispatchEvent(moveEvent);
+         }
          target.dispatchEvent(endEvent);
       },
       { swipeDirection: direction, selector }

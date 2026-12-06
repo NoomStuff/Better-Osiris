@@ -254,6 +254,22 @@ test("a paged phone grid swipes through its days before it changes week", async 
 
    // Today is the second day, so the grid opens on the first page.
    expect(await scrolled()).toBe(0);
+
+   // A short drag follows the finger, then settles back on the same page.
+   await shell.evaluate((element) => {
+      const touch = (clientX: number) => ({ identifier: 1, target: element, clientX, clientY: 300 });
+      const fire = (type: string, key: "touches" | "changedTouches", clientX: number) => {
+         const event = new Event(type, { bubbles: true, cancelable: true });
+         Object.defineProperty(event, key, { value: [touch(clientX)] });
+         element.dispatchEvent(event);
+      };
+      fire("touchstart", "touches", 300);
+      fire("touchmove", "touches", 282);
+      if (element.scrollLeft < 12) throw new Error("The grid did not follow the drag");
+      fire("touchend", "changedTouches", 282);
+   });
+   await expect.poll(scrolled).toBe(0);
+   await expect(label).toHaveText("This week");
    await swipeWeek(page, "next", ".grid-shell");
    await expect.poll(atEnd).toBe(true);
    await expect(label).toHaveText("This week");

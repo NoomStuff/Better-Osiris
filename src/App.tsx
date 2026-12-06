@@ -2,7 +2,7 @@ import { checkSessionAfterAuthError, retrySessionSettings } from "./lib/sessionS
 import { useCallback, useEffect, useMemo, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
 import { AgendaView } from "./components/AgendaView";
 import { AppToolbar } from "./components/AppToolbar";
-import { GridView, type DayPager } from "./components/GridView";
+import { GridView } from "./components/GridView";
 import { ClassDrawer } from "./components/ClassDrawer";
 import { HiddenDaysWarning, HiddenGridHoursWarning, SyncWarning } from "./components/WarningBanner";
 import { WeekContentState } from "./components/WeekContentState";
@@ -21,7 +21,8 @@ import { booleanCodec, usePersistentState } from "./hooks/usePersistentState";
 import { useWeekDays } from "./hooks/useWeekDays";
 import { useViewportMetrics } from "./hooks/useViewportMetrics";
 import { useWeekScrollRestoration } from "./hooks/useWeekScrollRestoration";
-import { useWeekSwipeNavigation } from "./hooks/useWeekSwipeNavigation";
+import { useWeekSwipeNavigation, type SwipeHandlers } from "./hooks/useWeekSwipeNavigation";
+import type { DayPager } from "./hooks/useDayPager";
 import { applyDevClassStatusPreview } from "./lib/devStatusPreview";
 import { useGridZoom } from "./hooks/useGridZoom";
 import { useWeekNavigation } from "./hooks/useWeekNavigation";
@@ -36,6 +37,9 @@ import type { Class, ViewMode } from "./types/weeks";
 import "./styles/App.css";
 
 type AppOverlay = { kind: "class"; id: string } | { kind: "settings" } | { kind: "week" } | null;
+
+/** How far the view follows a swipe that will change week, relative to the finger. */
+const FRAME_DRAG_RESISTANCE = 0.45;
 
 export default function App() {
    const { agendaFoldingMode, devPreview, gridHours, setGridHours, setShownWeekdays, setViewMode, shownWeekdays, viewMode } = usePreferences();
@@ -194,9 +198,28 @@ export default function App() {
 
    const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
    const gridPagerRef = useRef<DayPager | null>(null);
-   const swipePrevious = useCallback(() => (gridPagerRef.current?.previous() ?? false) || goPreviousWeek(), [goPreviousWeek]);
-   const swipeNext = useCallback(() => (gridPagerRef.current?.next() ?? false) || goNextWeek(), [goNextWeek]);
-   useWeekSwipeNavigation(appContentRef, !hasOpenOverlay, swipePrevious, swipeNext);
+   const swipeHandlers = useMemo<SwipeHandlers>(() => {
+      const moveFrame = (offset: number, animate: boolean) => {
+         const frame = appContentRef.current?.querySelector<HTMLElement>(".app-content-frame");
+         if (!frame) return;
+         const from = frame.style.translate;
+         frame.style.translate = offset ? `${offset}px 0` : "";
+         if (animate && from) frame.animate([{ translate: from }, { translate: "0 0" }], { duration: 240, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+      };
+      return {
+         drag: (deltaX) => moveFrame((gridPagerRef.current?.drag(deltaX) ?? deltaX) * FRAME_DRAG_RESISTANCE, false),
+         release: (direction) => {
+            if (gridPagerRef.current?.release(direction)) {
+               moveFrame(0, true);
+               return true;
+            }
+            const moved = direction === "next" ? goNextWeek() : direction === "previous" ? goPreviousWeek() : false;
+            if (!moved) moveFrame(0, true);
+            return moved;
+         },
+      };
+   }, [goNextWeek, goPreviousWeek]);
+   useWeekSwipeNavigation(appContentRef, !hasOpenOverlay, swipeHandlers);
 
    const handleWeekTransitionEnd = useCallback(
       (event: AnimationEvent<HTMLElement>) => {

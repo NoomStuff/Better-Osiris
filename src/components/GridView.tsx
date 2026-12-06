@@ -1,5 +1,5 @@
 import { getGridCurrentTime } from "../lib/dayTimeline";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { dayShortLabel, formatClock, fullDayLabel, timeLabel, getMinutesFromMidnight } from "../lib/date";
 import { useGridHoverGuide } from "../hooks/useGridHoverGuide";
 import { getClassLabel, getClassLocationLabel } from "../lib/classFormat";
@@ -8,6 +8,7 @@ import type { Day, GridZoom, Class } from "../types/weeks";
 import "./GridView.css";
 import { ClassStatusMarker } from "./ClassStatusMarker";
 import type { WeekTransitionDirection } from "../hooks/useWeekNavigation";
+import { getDayPageStarts, useDayPager, type DayPager } from "../hooks/useDayPager";
 
 interface GridViewProps {
    inert?: boolean;
@@ -34,19 +35,6 @@ const OVERLAP_PEEK = "22px";
 const PHONE_WINDOW_DAYS = 3.15;
 const PHONE_PAGE_DAYS = 3;
 
-/** Steps a phone grid through its days. Each call returns false when there is no page left that way. */
-export interface DayPager {
-   previous: () => boolean;
-   next: () => boolean;
-}
-
-/** Full pages of `perPage` days. The last page ends on the last day, so it can share days with the one before. */
-function getDayPageStarts(count: number, perPage: number) {
-   const starts: number[] = [];
-   for (let start = 0; start < count - perPage; start += perPage) starts.push(start);
-   starts.push(Math.max(0, count - perPage));
-   return starts;
-}
 type GridStyle = CSSProperties & { "--grid-day-count": number; "--grid-window-days"?: number };
 
 export function GridView({ inert, entered = "default", pagerRef, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
@@ -67,46 +55,13 @@ export function GridView({ inert, entered = "default", pagerRef, days, zoom: zoo
    const { todayKey, visible: showNowLine, top: nowLineTop } = getGridCurrentTime(days, hours, now);
 
    const pageStarts = useMemo(() => getDayPageStarts(days.length, PHONE_PAGE_DAYS), [days.length]);
-   const [pageIndex, setPageIndex] = useState(() => {
+   const [initialPage] = useState(() => {
       if (entered === "previous") return pageStarts.length - 1;
       if (entered === "next") return 0;
       const todayIndex = days.findIndex((day) => day.key === todayKey);
       return pageStarts.findLastIndex((start) => start <= Math.max(0, todayIndex));
    });
-   const page = Math.min(pageIndex, pageStarts.length - 1);
-   const pageStart = pageStarts[page] ?? 0;
-   const hasPaged = useRef(false);
-
-   useLayoutEffect(() => {
-      const shell = shellRef.current;
-      if (!shell) return;
-      const smooth = hasPaged.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const align = (behavior: ScrollBehavior) => {
-         const timeColumnWidth = shell.querySelector<HTMLElement>(".grid-header__time")?.offsetWidth ?? 0;
-         const dayWidth = (shell.clientWidth - timeColumnWidth) / PHONE_WINDOW_DAYS;
-         shell.scrollTo({ left: pageStart * dayWidth, behavior });
-      };
-      align(smooth ? "smooth" : "instant");
-      const realign = () => align("instant");
-      window.addEventListener("resize", realign);
-      return () => window.removeEventListener("resize", realign);
-   }, [pageStart]);
-
-   useEffect(() => {
-      if (!pagerRef) return;
-      const turn = (step: -1 | 1) => {
-         const shell = shellRef.current;
-         const target = page + step;
-         if (!shell || shell.scrollWidth <= shell.clientWidth + 1 || target < 0 || target >= pageStarts.length) return false;
-         hasPaged.current = true;
-         setPageIndex(target);
-         return true;
-      };
-      pagerRef.current = { previous: () => turn(-1), next: () => turn(1) };
-      return () => {
-         pagerRef.current = null;
-      };
-   }, [page, pageStarts.length, pagerRef]);
+   useDayPager(shellRef, pageStarts, initialPage, pagerRef);
 
    useEffect(() => {
       if (previousZoomRef.current && previousZoomRef.current !== zoomId) {
