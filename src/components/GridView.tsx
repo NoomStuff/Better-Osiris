@@ -8,7 +8,7 @@ import type { Day, GridZoom, Class } from "../types/weeks";
 import "./GridView.css";
 import { ClassStatusMarker } from "./ClassStatusMarker";
 import type { WeekTransitionDirection } from "../hooks/useWeekNavigation";
-import { getDayPageStarts, useDayPager, type DayPager } from "../hooks/useDayPager";
+import { useDayPager, type DayPager } from "../hooks/useDayPager";
 
 interface GridViewProps {
    inert?: boolean;
@@ -17,6 +17,8 @@ interface GridViewProps {
    pagerRef?: RefObject<DayPager | null>;
    /** Fits every day on a phone instead of paging through them. */
    squishDays?: boolean;
+   /** The day a paged phone grid rests on, kept across weeks. */
+   dayRef?: RefObject<number | null>;
    days: Day[];
    zoom: GridZoom;
    hours: GridHourRange;
@@ -35,11 +37,10 @@ const BASE_INTERVAL = zoomOptions[2].interval;
 const OVERLAP_PEEK = "22px";
 /** Day columns a phone shows at once. The extra 0.15 leaves a sliver of a neighbouring day as a hint that there is more. */
 const PHONE_WINDOW_DAYS = 3.15;
-const PHONE_PAGE_DAYS = 3;
 
 type GridStyle = CSSProperties & { "--grid-day-count": number; "--grid-window-days"?: number };
 
-export function GridView({ inert, entered = "default", pagerRef, squishDays = false, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
+export function GridView({ inert, entered = "default", pagerRef, squishDays = false, dayRef, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
    const [animateZoom, setAnimateZoom] = useState(false);
    const previousZoomRef = useRef<GridZoom | null>(null);
    const shellRef = useRef<HTMLDivElement | null>(null);
@@ -58,15 +59,18 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
 
    // An empty week fits every day on screen, so a swipe goes straight to the next week.
    const fitsAllDays = squishDays || days.every((day) => day.classes.length === 0);
+   const isPaged = !fitsAllDays && days.length > PHONE_WINDOW_DAYS;
    const windowDays = fitsAllDays ? days.length : PHONE_WINDOW_DAYS;
-   const pageStarts = useMemo(() => (fitsAllDays ? [0] : getDayPageStarts(days.length, PHONE_PAGE_DAYS)), [days.length, fitsAllDays]);
-   const [initialPage] = useState(() => {
-      if (entered === "previous") return pageStarts.length - 1;
-      if (entered === "next") return 0;
-      const todayIndex = days.findIndex((day) => day.key === todayKey);
-      return pageStarts.findLastIndex((start) => start <= Math.max(0, todayIndex));
+   // Another week opens on the same days as the one before it. Opening the app or going home shows today.
+   const [initialDay] = useState(() => {
+      if (entered !== "default" && dayRef?.current != null) return dayRef.current;
+      return Math.max(
+         0,
+         days.findIndex((day) => day.key === todayKey)
+      );
    });
-   useDayPager(shellRef, pageStarts, initialPage, pagerRef);
+   const fallbackDayRef = useRef<number | null>(null);
+   useDayPager(shellRef, days.length, isPaged, dayRef ?? fallbackDayRef, initialDay, pagerRef);
 
    useEffect(() => {
       if (previousZoomRef.current && previousZoomRef.current !== zoomId) {
@@ -79,6 +83,7 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
       <div
          className="grid-shell"
          ref={shellRef}
+         data-paged={isPaged || undefined}
          inert={inert}
          role="region"
          aria-label="Weekly timetable grid"

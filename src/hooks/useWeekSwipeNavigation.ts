@@ -11,9 +11,9 @@ export type SwipeDirection = "previous" | "next";
 
 export interface SwipeHandlers {
    /** Follows the finger once the gesture is clearly horizontal. */
-   drag: (deltaX: number) => void;
+   drag: (deltaX: number, region: HTMLElement) => void;
    /** Ends the gesture. A null direction means it should settle back. Returns true when something moved. */
-   release: (direction: SwipeDirection | null) => boolean;
+   release: (direction: SwipeDirection | null, velocity: number, region: HTMLElement) => boolean;
 }
 
 interface SwipeStart {
@@ -33,13 +33,20 @@ export function useWeekSwipeNavigation(regionRef: RefObject<HTMLElement | null>,
       handlersRef.current = handlers;
    }, [handlers]);
 
-   const settle = useCallback((direction: SwipeDirection | null) => {
-      if (handlersRef.current.release(direction) && direction) haptic();
-   }, []);
+   const settle = useCallback(
+      (direction: SwipeDirection | null, velocity = 0) => {
+         const region = regionRef.current;
+         if (region && handlersRef.current.release(direction, velocity, region) && direction) haptic();
+      },
+      [regionRef]
+   );
 
    const handleStart = useCallback((event: TouchEvent) => {
       const target = event.target;
-      if (!(target instanceof Element) || target.closest('input, textarea, select, [contenteditable="true"], [role="slider"], .next-up')) {
+      if (
+         !(target instanceof Element) ||
+         target.closest('input, textarea, select, [contenteditable="true"], [role="slider"], [role="switch"], [role="radiogroup"], .next-up')
+      ) {
          startRef.current = null;
          return;
       }
@@ -77,9 +84,10 @@ export function useWeekSwipeNavigation(regionRef: RefObject<HTMLElement | null>,
          if (elapsed > 0) start.velocity = (touch.clientX - start.lastX) / elapsed;
          start.lastX = touch.clientX;
          start.lastTime = event.timeStamp;
-         handlersRef.current.drag(deltaX);
+         const region = regionRef.current;
+         if (region) handlersRef.current.drag(deltaX, region);
       },
-      [settle]
+      [regionRef, settle]
    );
 
    const handleEnd = useCallback(
@@ -93,11 +101,13 @@ export function useWeekSwipeNavigation(regionRef: RefObject<HTMLElement | null>,
          const absX = Math.abs(deltaX);
          const absY = Math.abs(touch.clientY - start.y);
          const direction: SwipeDirection = deltaX < 0 ? "next" : "previous";
+         // A finger that stopped before lifting has no speed left.
+         if (event.timeStamp - start.lastTime > 60) start.velocity = 0;
          // Once the view follows the finger, a diagonal finish still counts.
          const isHorizontal = start.locked || (absY <= MAX_VERTICAL_DRIFT_PX && absX >= absY * 1.2);
          const isFlick = absX >= FLICK_DISTANCE_PX && Math.abs(start.velocity) >= FLICK_SPEED_PX_PER_MS && Math.sign(start.velocity) === Math.sign(deltaX);
          const commits = isHorizontal && (absX >= MIN_DISTANCE_PX || isFlick);
-         if (commits || start.locked) settle(commits ? direction : null);
+         if (commits || start.locked) settle(commits ? direction : null, start.locked ? start.velocity : 0);
       },
       [settle]
    );

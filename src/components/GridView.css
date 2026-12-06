@@ -366,27 +366,40 @@
       font-size: 0.56rem;
    }
 
-   /* Up to three day columns share the width. More days keep that column width and a swipe pages
-      through them, with the hour column pinned, so titles keep room to be read. Only the pager
-      scrolls the shell, so a swipe never pans it by hand. */
-   .grid-shell {
+   /* Up to three day columns share the width. More days keep that column width: the grid becomes
+      the card itself, wider than the screen, and a swipe slides the whole card. The frame steps
+      back to a transparent box of the same size, and the hour column stays pinned to the screen
+      edge once the card's left edge has slid past it. */
+   .app-content-frame--grid:has(> .grid-shell[data-paged]) {
+      overflow: visible;
+      border-color: transparent;
+      background: none;
+      box-shadow: none;
+   }
+
+   .grid-shell[data-paged] {
+      width: calc(4px + 46px + (100% - 46px) * var(--grid-day-count) / var(--grid-window-days));
+      height: calc(100% + 4px);
+      margin: -2px;
       overflow: hidden;
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      background:
+         linear-gradient(180deg, hsl(from var(--highlight) h s l / 0.02), hsl(from var(--highlight) h s l / 0.012)),
+         hsl(from var(--surface) h s l / var(--frame-veil));
+      box-shadow:
+         0 1px 0 hsl(from var(--highlight) h s l / 0.04) inset,
+         0 30px 60px -30px hsl(0 0% 0% / 0.5);
    }
 
-   .grid-header,
-   .grid-body {
-      width: calc(46px + (100% - 46px) * var(--grid-day-count) / min(var(--grid-day-count), var(--grid-window-days)));
-   }
-
-   .grid-body {
+   .grid-shell[data-paged] .grid-body {
       overflow: clip;
    }
 
-   .grid-header__time,
-   .grid-time-column {
-      position: sticky;
-      left: 0;
+   .grid-shell[data-paged] :is(.grid-header__time, .grid-time-column) {
+      position: relative;
       z-index: 14;
+      translate: var(--pager-shift, 0px) 0;
       background-color: var(--surface);
    }
 

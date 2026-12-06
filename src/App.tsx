@@ -199,6 +199,7 @@ export default function App() {
 
    const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
    const gridPagerRef = useRef<DayPager | null>(null);
+   const gridDayRef = useRef<number | null>(null);
    const swipeHandlers = useMemo<SwipeHandlers>(() => {
       const moveFrame = (offset: number, animate: boolean) => {
          const frame = appContentRef.current?.querySelector<HTMLElement>(".app-content-frame");
@@ -209,8 +210,8 @@ export default function App() {
       };
       return {
          drag: (deltaX) => moveFrame((gridPagerRef.current?.drag(deltaX) ?? deltaX) * FRAME_DRAG_RESISTANCE, false),
-         release: (direction) => {
-            if (gridPagerRef.current?.release(direction)) {
+         release: (direction, velocity) => {
+            if (gridPagerRef.current?.release(direction, velocity)) {
                moveFrame(0, true);
                return true;
             }
@@ -357,6 +358,7 @@ export default function App() {
                            entered={weekTransitionDirection}
                            pagerRef={gridPagerRef}
                            squishDays={phoneGridDays === "squish"}
+                           dayRef={gridDayRef}
                            days={visibleDays}
                            hours={gridHours}
                            zoom={visibleGridZoom}

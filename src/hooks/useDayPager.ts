@@ -1,43 +1,75 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import type { SwipeDirection } from "./useWeekSwipeNavigation";
 
-const SETTLE_MS = 280;
+/** How far ahead a release is projected, so a hard swipe travels further than a gentle one. */
+const PROJECTION_MS = 240;
+/** The hour column stays on screen once the card's left edge has slid past the screen edge. */
+const SCREEN_EDGE_OFFSET_PX = 12;
 
-/** Lets a swipe move a sideways-clipped grid through its pages before it changes week. */
+/** Lets a swipe slide a grid card wider than the screen through its days before it changes week. */
 export interface DayPager {
-   /** Follows the finger. Returns the part of `deltaX` the pager could not take because it reached an edge. */
+   /** Follows the finger. Returns the part of `deltaX` the card could not take because it reached an edge. */
    drag: (deltaX: number) => number;
-   /** Settles on a page. Returns true when it turned to another page. */
-   release: (direction: SwipeDirection | null) => boolean;
+   /** Settles on a day. Returns true when it moved to another day, false when it was already at that edge. */
+   release: (direction: SwipeDirection | null, velocity: number) => boolean;
 }
 
-/** Full pages of `perPage` days. The last page ends on the last day, so it can share days with the one before. */
-export function getDayPageStarts(count: number, perPage: number) {
-   const starts: number[] = [];
-   for (let start = 0; start < count - perPage; start += perPage) starts.push(start);
-   starts.push(Math.max(0, count - perPage));
-   return starts;
+interface Layout {
+   max: number;
+   stops: number[];
 }
 
-const getMaxScroll = (shell: HTMLElement) => shell.scrollWidth - shell.clientWidth;
-
-function getPageLeft(shell: HTMLElement, start: number) {
+/** One stop per day, clamped to the last position the card can reach. */
+function measure(shell: HTMLElement, dayCount: number): Layout {
+   const frame = shell.parentElement;
+   const max = frame ? Math.max(0, shell.offsetWidth - frame.offsetWidth) : 0;
    const dayWidth = shell.querySelector(".grid-header__day")?.getBoundingClientRect().width ?? 0;
-   return Math.min(start * dayWidth, getMaxScroll(shell));
+   const stops: number[] = [];
+   for (let day = 0; day < dayCount; day += 1) {
+      const stop = Math.min(day * dayWidth, max);
+      if (stops.length === 0 || stop - (stops.at(-1) ?? 0) > 1) stops.push(stop);
+   }
+   return { max, stops };
 }
 
-export function useDayPager(shellRef: RefObject<HTMLElement | null>, pageStarts: number[], initialPage: number, pagerRef?: RefObject<DayPager | null>) {
-   const pageRef = useRef(initialPage);
+const nearestStop = (stops: number[], position: number) =>
+   stops.reduce((best, stop, index) => (Math.abs(stop - position) < Math.abs((stops[best] ?? 0) - position) ? index : best), 0);
+
+/**
+ * Slides the grid card sideways by translating it, pinning the hour column to the screen edge.
+ * `dayRef` holds the day the card rests on, so the next week can open on the same days.
+ */
+export function useDayPager(
+   shellRef: RefObject<HTMLElement | null>,
+   dayCount: number,
+   enabled: boolean,
+   dayRef: RefObject<number | null>,
+   initialDay: number,
+   pagerRef?: RefObject<DayPager | null>
+) {
+   const positionRef = useRef(0);
+   const stopRef = useRef(initialDay);
    const dragBaseRef = useRef<number | null>(null);
    const frameRef = useRef(0);
 
    useLayoutEffect(() => {
       const shell = shellRef.current;
       if (!shell) return;
-      pageRef.current = Math.min(pageRef.current, pageStarts.length - 1);
+      const apply = (position: number) => {
+         positionRef.current = position;
+         shell.style.translate = position ? `${-position}px 0` : "";
+         shell.style.setProperty("--pager-shift", `${Math.max(0, position - SCREEN_EDGE_OFFSET_PX)}px`);
+      };
       const align = () => {
          cancelAnimationFrame(frameRef.current);
-         shell.scrollLeft = getPageLeft(shell, pageStarts[pageRef.current] ?? 0);
+         if (!enabled) {
+            apply(0);
+            return;
+         }
+         const { stops } = measure(shell, dayCount);
+         stopRef.current = Math.min(stopRef.current, stops.length - 1);
+         dayRef.current = stopRef.current;
+         apply(stops[stopRef.current] ?? 0);
       };
       align();
       window.addEventListener("resize", align);
@@ -45,53 +77,77 @@ export function useDayPager(shellRef: RefObject<HTMLElement | null>, pageStarts:
          window.removeEventListener("resize", align);
          cancelAnimationFrame(frameRef.current);
       };
-   }, [pageStarts, shellRef]);
+   }, [dayCount, dayRef, enabled, shellRef]);
 
    useEffect(() => {
       if (!pagerRef) return;
-      const getPagedShell = () => {
+      const getShell = () => {
          const shell = shellRef.current;
-         return shell && getMaxScroll(shell) > 1 ? shell : null;
+         return enabled && shell && measure(shell, dayCount).max > 1 ? shell : null;
       };
-      const settleTo = (shell: HTMLElement, left: number) => {
+      const apply = (shell: HTMLElement, position: number) => {
+         positionRef.current = position;
+         shell.style.translate = position ? `${-position}px 0` : "";
+         shell.style.setProperty("--pager-shift", `${Math.max(0, position - SCREEN_EDGE_OFFSET_PX)}px`);
+      };
+      // A lightly damped spring that starts at the finger's speed, so a release never stalls or jumps.
+      const settleTo = (shell: HTMLElement, target: number, velocity: number) => {
          cancelAnimationFrame(frameRef.current);
-         const from = shell.scrollLeft;
-         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || Math.abs(left - from) < 1) {
-            shell.scrollLeft = left;
+         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            apply(shell, target);
             return;
          }
-         const startTime = performance.now();
+         let offset = positionRef.current - target;
+         let speed = velocity * 1000;
+         let last = performance.now();
+         const frequency = 15;
+         const damping = 0.86;
          const step = (time: number) => {
-            const progress = Math.min(1, (time - startTime) / SETTLE_MS);
-            shell.scrollLeft = from + (left - from) * (1 - (1 - progress) ** 3);
-            if (progress < 1) frameRef.current = requestAnimationFrame(step);
+            const elapsed = Math.min(0.032, (time - last) / 1000);
+            last = time;
+            for (let substep = 0; substep < 4; substep += 1) {
+               const dt = elapsed / 4;
+               speed += (-frequency * frequency * offset - 2 * damping * frequency * speed) * dt;
+               offset += speed * dt;
+            }
+            const done = Math.abs(offset) < 0.4 && Math.abs(speed) < 20;
+            apply(shell, done ? target : target + offset);
+            if (!done) frameRef.current = requestAnimationFrame(step);
          };
          frameRef.current = requestAnimationFrame(step);
       };
 
       pagerRef.current = {
          drag(deltaX) {
-            const shell = getPagedShell();
+            const shell = getShell();
             if (!shell) return deltaX;
             cancelAnimationFrame(frameRef.current);
-            dragBaseRef.current ??= shell.scrollLeft;
-            const left = Math.min(Math.max(dragBaseRef.current - deltaX, 0), getMaxScroll(shell));
-            shell.scrollLeft = left;
-            return deltaX - (dragBaseRef.current - left);
+            dragBaseRef.current ??= positionRef.current;
+            const { max } = measure(shell, dayCount);
+            const position = Math.min(Math.max(dragBaseRef.current - deltaX, 0), max);
+            apply(shell, position);
+            return deltaX - (dragBaseRef.current - position);
          },
-         release(direction) {
+         release(direction, velocity) {
+            const base = dragBaseRef.current ?? positionRef.current;
             dragBaseRef.current = null;
-            const shell = getPagedShell();
+            const shell = getShell();
             if (!shell) return false;
-            const target = pageRef.current + (direction === "next" ? 1 : direction === "previous" ? -1 : 0);
-            const turned = target !== pageRef.current && target >= 0 && target < pageStarts.length;
-            if (turned) pageRef.current = target;
-            settleTo(shell, getPageLeft(shell, pageStarts[pageRef.current] ?? 0));
-            return turned;
+            const { stops } = measure(shell, dayCount);
+            const from = nearestStop(stops, base);
+            let target = from;
+            if (direction === "next") target = Math.max(nearestStop(stops, positionRef.current - velocity * PROJECTION_MS), from + 1);
+            if (direction === "previous") target = Math.min(nearestStop(stops, positionRef.current - velocity * PROJECTION_MS), from - 1);
+            const moved = target >= 0 && target < stops.length && target !== from;
+            if (!moved) target = from;
+            stopRef.current = target;
+            dayRef.current = target;
+            settleTo(shell, stops[target] ?? 0, -velocity);
+            return moved;
          },
       };
       return () => {
          pagerRef.current = null;
       };
-   }, [pageStarts, pagerRef, shellRef]);
+   }, [dayCount, dayRef, enabled, pagerRef, shellRef]);
 }
