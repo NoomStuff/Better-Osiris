@@ -1,4 +1,5 @@
 import { useRef, useState, useCallback } from "react";
+import { getClassNotificationPermission } from "../lib/classNotifications";
 import { needsTokenAttention, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import type { IsoWeekday } from "../lib/date";
 import type { GridHourRange } from "../lib/gridHours";
@@ -32,10 +33,12 @@ const HAS_DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS;
 
 type SettingsTabId = "timetable" | "theme" | "alerts" | "access" | "dev";
 
+const HAS_ALERTS = getClassNotificationPermission() !== "unsupported";
+
 const SETTINGS_TABS: readonly SettingsTab<SettingsTabId>[] = [
    { id: "timetable", label: "Timetable", icon: "fa-solid fa-calendar-days" },
    { id: "theme", label: "Theme", icon: "fa-solid fa-palette" },
-   { id: "alerts", label: "Alerts", icon: "fa-solid fa-bell" },
+   ...(HAS_ALERTS ? [{ id: "alerts", label: "Alerts", icon: "fa-solid fa-bell" } as const] : []),
    { id: "access", label: "Access", icon: "fa-solid fa-key" },
    ...(HAS_DEV_TOOLS ? [{ id: "dev", label: "Dev", icon: "fa-solid fa-flask" } as const] : []),
 ];
@@ -86,10 +89,7 @@ export function SettingsDialog({
          onClose={closeSettings}
       >
          <header className="settings-dialog__header overlay-panel__header">
-            <div>
-               <p className="eyebrow">Settings</p>
-               <h2 id="settings-title">Preferences</h2>
-            </div>
+            <h2 id="settings-title">Preferences</h2>
             <IconButton className="overlay-panel__close" icon="fa-solid fa-xmark" label="Close settings" tooltipPlacement="bottom" onClick={closeSettings} />
          </header>
 
@@ -113,9 +113,11 @@ export function SettingsDialog({
                   <ThemePicker mode={themePickerMode} onModeChange={setThemePickerMode} />
                </SettingsTabPanel>
 
-               <SettingsTabPanel id="alerts" activeId={activeTab}>
-                  <NotificationSettings />
-               </SettingsTabPanel>
+               {HAS_ALERTS ? (
+                  <SettingsTabPanel id="alerts" activeId={activeTab}>
+                     <NotificationSettings />
+                  </SettingsTabPanel>
+               ) : null}
 
                <SettingsTabPanel id="access" activeId={activeTab}>
                   <RosterAccessSettings

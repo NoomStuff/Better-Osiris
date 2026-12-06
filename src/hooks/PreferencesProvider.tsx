@@ -12,6 +12,7 @@ import type { ViewMode } from "../types/weeks";
 
 const viewModeCodec = enumCodec<ViewMode>(["agenda", "grid"], () => (window.matchMedia("(max-width: 480px)").matches ? "agenda" : "grid"));
 const agendaFoldingCodec = enumCodec<AgendaFoldingMode>(["single", "smart", "all"], "smart");
+const defaultOnCodec: StorageCodec<boolean> = { read: (stored) => stored !== "false", write: String };
 const themeCodec: StorageCodec<ThemeId> = { read: (stored) => (isThemeId(stored) ? stored : getDeviceThemeMode()), write: (theme) => theme };
 
 const shownWeekdaysCodec: StorageCodec<IsoWeekday[]> = {
@@ -39,14 +40,17 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
    const [shownWeekdays, setShownWeekdays] = usePersistentState("roster-shown-weekdays", shownWeekdaysCodec);
    const [gridHours, setGridHours] = usePersistentState("roster-grid-hours", gridHoursCodec);
    const [agendaFoldingMode, setAgendaFoldingMode] = usePersistentState("roster-agenda-folding", agendaFoldingCodec);
+   const [agendaSwipe, setAgendaSwipe] = usePersistentState("roster-agenda-swipe", defaultOnCodec);
    const devPreview = useDevPreview();
    useEffect(() => applyTheme(theme, { animate: true }), [theme]);
    const value = useMemo<Preferences>(
       () => ({
          agendaFoldingMode,
+         agendaSwipe,
          devPreview,
          gridHours,
          setAgendaFoldingMode,
+         setAgendaSwipe,
          setGridHours,
          setShownWeekdays,
          setTheme,
@@ -55,7 +59,21 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
          theme,
          viewMode,
       }),
-      [agendaFoldingMode, devPreview, gridHours, setAgendaFoldingMode, setGridHours, setShownWeekdays, setTheme, setViewMode, shownWeekdays, theme, viewMode]
+      [
+         agendaFoldingMode,
+         agendaSwipe,
+         devPreview,
+         gridHours,
+         setAgendaFoldingMode,
+         setAgendaSwipe,
+         setGridHours,
+         setShownWeekdays,
+         setTheme,
+         setViewMode,
+         shownWeekdays,
+         theme,
+         viewMode,
+      ]
    );
    return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }

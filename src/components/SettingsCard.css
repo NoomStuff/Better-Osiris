@@ -32,27 +32,11 @@
    gap: 4px;
 }
 
-.settings-item__name {
-   display: flex;
-   align-items: center;
-   gap: 8px;
-}
-
-.settings-item__name h3 {
+.settings-item__copy h3 {
    margin: 0;
    color: var(--text-strong);
    font-size: 0.9rem;
    line-height: 1.2;
-}
-
-.settings-item__scope {
-   padding: 2px 8px;
-   border: 1px solid var(--line);
-   border-radius: 999px;
-   color: var(--text-dim);
-   font-size: 0.66rem;
-   font-weight: 700;
-   white-space: nowrap;
 }
 
 .settings-item__copy p {
@@ -75,8 +59,7 @@
       padding: 14px 12px;
    }
 
-   .settings-item__header > .action-group {
-      width: 100%;
-      min-width: 0;
+   .settings-item__copy {
+      flex-basis: 96px;
    }
 }

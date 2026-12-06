@@ -8,9 +8,11 @@ import type { ViewMode } from "../types/weeks";
 
 export interface Preferences {
    agendaFoldingMode: AgendaFoldingMode;
+   agendaSwipe: boolean;
    devPreview: ReturnType<typeof useDevPreview>;
    gridHours: GridHourRange;
    setAgendaFoldingMode: Dispatch<SetStateAction<AgendaFoldingMode>>;
+   setAgendaSwipe: Dispatch<SetStateAction<boolean>>;
    setGridHours: Dispatch<SetStateAction<GridHourRange>>;
    setShownWeekdays: Dispatch<SetStateAction<IsoWeekday[]>>;
    setTheme: Dispatch<SetStateAction<ThemeId>>;

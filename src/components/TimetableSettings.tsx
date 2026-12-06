@@ -8,6 +8,7 @@ import { ActionButtons, ActionSelector, type ActionOption } from "./ActionGroup"
 import { Button } from "./Button";
 import { RangeSlider } from "./RangeSlider";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
+import { ToggleSwitch } from "./ToggleSwitch";
 
 interface TimetableSettingsProps {
    isSmartDaysReady: boolean;
@@ -27,8 +28,11 @@ const AGENDA_FOLDING_OPTIONS: readonly ActionOption<AgendaFoldingMode>[] = [
 const WEEKDAY_LABEL_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 const WEEKDAY_LABELS: readonly string[] = ISO_WEEKDAYS.map((weekday) => WEEKDAY_LABEL_FORMAT.format(new Date(Date.UTC(2024, 0, weekday))));
 
+/** Week swipes listen to touch events, so the setting only matters on a touchscreen. */
+const HAS_TOUCH = window.matchMedia("(any-pointer: coarse)").matches;
+
 export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekdays }: TimetableSettingsProps) {
-   const { agendaFoldingMode, gridHours, setAgendaFoldingMode, setGridHours, setShownWeekdays, shownWeekdays } = usePreferences();
+   const { agendaFoldingMode, agendaSwipe, gridHours, setAgendaFoldingMode, setAgendaSwipe, setGridHours, setShownWeekdays, shownWeekdays } = usePreferences();
 
    const toggleWeekday = useCallback(
       (weekday: IsoWeekday) => {
@@ -53,7 +57,6 @@ export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekd
       <SettingsCard>
          <SettingsItem
             title="Shown days"
-            scope="Both views"
             control={
                <ActionButtons
                   label="Shown days actions"
@@ -88,7 +91,6 @@ export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekd
 
          <SettingsItem
             title="Grid hours"
-            scope="Grid"
             control={
                <ActionButtons
                   label="Grid hours actions"
@@ -120,10 +122,17 @@ export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekd
 
          <SettingsItem
             title="Agenda folding"
-            scope="Agenda"
             detail="Which days start open."
             control={<ActionSelector label="Agenda folding" options={AGENDA_FOLDING_OPTIONS} value={agendaFoldingMode} onChange={setAgendaFoldingMode} />}
          />
+
+         {HAS_TOUCH ? (
+            <SettingsItem
+               title="Agenda swiping"
+               detail="Drag the agenda sideways to change week."
+               control={<ToggleSwitch checked={agendaSwipe} label="Swipe the agenda to change week" onCheckedChange={setAgendaSwipe} />}
+            />
+         ) : null}
       </SettingsCard>
    );
 }

@@ -254,3 +254,13 @@ test("worker reminders replace earlier reminders, expire on resume and clear whe
    await page.getByRole("switch", { name: "Notify me before class starts" }).click();
    await expect.poll(count).toBe("0");
 });
+
+test("the alerts tab is hidden where notifications are unavailable", async ({ page }) => {
+   await page.addInitScript(() => {
+      delete (window as { Notification?: unknown }).Notification;
+   });
+   await page.goto("/");
+   await page.getByRole("button", { name: "Open settings" }).click();
+   await expect(page.getByRole("tab", { name: "Timetable" })).toBeVisible();
+   await expect(page.getByRole("tab", { name: "Alerts" })).toHaveCount(0);
+});
