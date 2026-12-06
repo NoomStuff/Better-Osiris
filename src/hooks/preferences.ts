@@ -6,13 +6,16 @@ import type { GridHourRange } from "../lib/gridHours";
 import type { ThemeId } from "../styles/themes/registry";
 import type { ViewMode } from "../types/weeks";
 
+/** Squish nudges the agenda and pops the new week in. Slide carries the agenda off with the finger and slides the new week in. */
+export type AgendaSwipeStyle = "squish" | "slide";
+
 export interface Preferences {
    agendaFoldingMode: AgendaFoldingMode;
-   agendaSwipe: boolean;
+   agendaSwipeStyle: AgendaSwipeStyle;
    devPreview: ReturnType<typeof useDevPreview>;
    gridHours: GridHourRange;
    setAgendaFoldingMode: Dispatch<SetStateAction<AgendaFoldingMode>>;
-   setAgendaSwipe: Dispatch<SetStateAction<boolean>>;
+   setAgendaSwipeStyle: Dispatch<SetStateAction<AgendaSwipeStyle>>;
    setGridHours: Dispatch<SetStateAction<GridHourRange>>;
    setShownWeekdays: Dispatch<SetStateAction<IsoWeekday[]>>;
    setTheme: Dispatch<SetStateAction<ThemeId>>;

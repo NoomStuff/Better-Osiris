@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { usePreferences } from "../hooks/preferences";
+import { usePreferences, type AgendaSwipeStyle } from "../hooks/preferences";
 import type { AgendaFoldingMode } from "../lib/agendaPolicy";
 import type { IsoWeekday } from "../lib/date";
 import { DEFAULT_GRID_HOURS, formatGridHour, GRID_HOUR_MAX, GRID_HOUR_MIN, type GridHourRange } from "../lib/gridHours";
@@ -8,7 +8,6 @@ import { ActionButtons, ActionSelector, type ActionOption } from "./ActionGroup"
 import { Button } from "./Button";
 import { RangeSlider } from "./RangeSlider";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
-import { ToggleSwitch } from "./ToggleSwitch";
 
 interface TimetableSettingsProps {
    isSmartDaysReady: boolean;
@@ -22,6 +21,11 @@ const AGENDA_FOLDING_OPTIONS: readonly ActionOption<AgendaFoldingMode>[] = [
    { id: "all", label: "All", tooltip: "Open every day automatically" },
 ];
 
+const AGENDA_SWIPE_OPTIONS: readonly ActionOption<AgendaSwipeStyle>[] = [
+   { id: "squish", label: "Squish", tooltip: "The agenda gives a little, then the new week pops in" },
+   { id: "slide", label: "Slide", tooltip: "The agenda follows your finger off screen and the new week slides in" },
+];
+
 // January 1st 2024 is a Monday, so ISO weekday N is that month's Nth day. The names are
 // timezone-independent and must not touch the roster zone: the dialog can mount before the
 // server has declared it.
@@ -32,7 +36,8 @@ const WEEKDAY_LABELS: readonly string[] = ISO_WEEKDAYS.map((weekday) => WEEKDAY_
 const HAS_TOUCH = window.matchMedia("(any-pointer: coarse)").matches;
 
 export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekdays }: TimetableSettingsProps) {
-   const { agendaFoldingMode, agendaSwipe, gridHours, setAgendaFoldingMode, setAgendaSwipe, setGridHours, setShownWeekdays, shownWeekdays } = usePreferences();
+   const { agendaFoldingMode, agendaSwipeStyle, gridHours, setAgendaFoldingMode, setAgendaSwipeStyle, setGridHours, setShownWeekdays, shownWeekdays } =
+      usePreferences();
 
    const toggleWeekday = useCallback(
       (weekday: IsoWeekday) => {
@@ -129,8 +134,8 @@ export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekd
          {HAS_TOUCH ? (
             <SettingsItem
                title="Agenda swiping"
-               detail="Drag the agenda sideways to change week."
-               control={<ToggleSwitch checked={agendaSwipe} label="Swipe the agenda to change week" onCheckedChange={setAgendaSwipe} />}
+               detail="How the agenda moves when you swipe to another week."
+               control={<ActionSelector label="Agenda swiping" options={AGENDA_SWIPE_OPTIONS} value={agendaSwipeStyle} onChange={setAgendaSwipeStyle} />}
             />
          ) : null}
       </SettingsCard>

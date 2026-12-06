@@ -329,7 +329,7 @@ test("the grid keeps its scroll position when the week changes", async ({ page }
 test.describe("on a touchscreen", () => {
    test.use({ hasTouch: true });
 
-   test("agenda swiping can be turned off without stopping grid swipes", async ({ page }) => {
+   test("the agenda can slide whole weeks across instead of squishing", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });
       await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "agenda"));
       await page.goto("/");
@@ -337,27 +337,22 @@ test.describe("on a touchscreen", () => {
       await expect(label).toHaveText("This week");
 
       await openSettings(page, "Timetable");
-      const toggle = page.getByRole("switch", { name: "Swipe the agenda to change week" });
-      await expect(toggle).toBeChecked();
-      await toggle.click();
+      const swiping = page.getByRole("radiogroup", { name: "Agenda swiping" });
+      await expect(swiping.getByRole("radio", { name: "Squish" })).toBeChecked();
+      await swiping.getByRole("radio", { name: "Slide" }).click();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
       await swipeWeek(page, "next");
-      await expect(label).toHaveText("This week");
-
-      await page.getByRole("button", { name: "Grid view" }).click();
-      await expect(page.locator(".grid-class").first()).toBeVisible();
-      await swipeWeek(page, "next", ".grid-shell");
-      await swipeWeek(page, "next", ".grid-shell");
       await expect(label).toHaveText("Next week");
+      await expect(page.locator(".app-content-frame")).toHaveAttribute("data-week-enter", "slide");
    });
 });
 
 test("agenda swiping is not offered without a touchscreen", async ({ page }) => {
    await page.goto("/");
    await openSettings(page, "Timetable");
-   await expect(page.getByRole("switch", { name: "Swipe the agenda to change week" })).toHaveCount(0);
+   await expect(page.getByRole("radiogroup", { name: "Agenda swiping" })).toHaveCount(0);
 });
 
 test("shift and an arrow moves by one roster batch", async ({ page }) => {
