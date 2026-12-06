@@ -12,6 +12,7 @@
    border-radius: 18px;
    background: var(--overlay-surface);
    box-shadow: var(--shadow);
+   backdrop-filter: blur(24px);
    animation: week-picker-enter 180ms var(--ease-out) both;
 }
 .week-date-picker[data-closing="true"] .week-date-picker__panel {
