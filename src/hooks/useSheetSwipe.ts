@@ -67,7 +67,9 @@ export function useSheetSwipe(
       if (!enabled || !root || !sheet) return;
       const backdrop = root.querySelector<HTMLElement>(":scope > .overlay-panel__backdrop");
       const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const backdropOpacity = (offset: number) => 1 - Math.min(1, Math.max(0, offset) / sheet.offsetHeight) * 0.8;
+      // The part below the screen edge (a negative bottom margin) never counts toward the sheet's height.
+      const visibleHeight = () => sheet.offsetHeight + Math.min(0, Number.parseFloat(getComputedStyle(sheet).marginBottom) || 0);
+      const backdropOpacity = (offset: number) => 1 - Math.min(1, Math.max(0, offset) / visibleHeight()) * 0.8;
       let gesture: SheetGesture | null = null;
 
       const setOffset = (offset: number) => {
@@ -145,8 +147,7 @@ export function useSheetSwipe(
       };
 
       const dismiss = (from: number, velocity: number) => {
-         const height = sheet.offsetHeight;
-         const to = height + 40;
+         const to = visibleHeight() + 40;
          root.setAttribute("data-swiped", "true");
          sheet.style.translate = `0 ${to}px`;
          if (!reducedMotion()) {
@@ -168,7 +169,7 @@ export function useSheetSwipe(
             allowDismiss &&
             offset > 0 &&
             velocity > KEEP_SPEED_PX_PER_MS &&
-            (velocity > DISMISS_SPEED_PX_PER_MS || projected > sheet.offsetHeight * DISMISS_FRACTION);
+            (velocity > DISMISS_SPEED_PX_PER_MS || projected > visibleHeight() * DISMISS_FRACTION);
          if (shouldDismiss) dismiss(offset, velocity);
          else settle(offset, velocity);
       };

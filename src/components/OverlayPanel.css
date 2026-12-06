@@ -1,4 +1,5 @@
 .overlay-panel {
+   --sheet-overhang: 120px;
    position: fixed;
    inset: 0;
    overflow: hidden;
@@ -167,15 +168,18 @@
       padding: 12px 0 0;
    }
 
+   /* The sheet runs an overhang past the bottom edge, so a bounce or an upward stretch shows more
+      of the same card instead of a gap. */
    .overlay-panel--sheet .overlay-panel__surface {
       width: 100%;
+      margin-bottom: calc(-1 * var(--sheet-overhang));
    }
 
    .overlay-panel__card {
       --panel-gutter: 20px;
       width: 100%;
-      max-height: min(86dvh, 680px);
-      padding-bottom: env(safe-area-inset-bottom);
+      max-height: calc(min(86dvh, 680px) + var(--sheet-overhang));
+      padding-bottom: calc(var(--sheet-overhang) + env(safe-area-inset-bottom));
       border-bottom: 0;
       border-radius: 20px 20px 0 0;
    }
@@ -198,17 +202,6 @@
 
    .overlay-panel--sheet[data-swiped="true"] .overlay-panel__card {
       animation: none;
-   }
-
-   /* Fills the gap under the sheet while it bounces or is stretched upward. */
-   .overlay-panel--sheet .overlay-panel__surface::after {
-      content: "";
-      position: absolute;
-      top: calc(100% - 1px);
-      right: 0;
-      left: 0;
-      height: 120px;
-      background: hsl(from var(--overlay-surface) h s l / 1);
    }
 
    .overlay-panel__grabber {

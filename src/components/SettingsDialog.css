@@ -238,6 +238,10 @@
 }
 
 @media (max-width: 480px) {
+   .settings-dialog .settings-dialog__panel {
+      height: calc(min(86dvh, 720px) + var(--sheet-overhang));
+   }
+
    .settings-dialog__content {
       padding: 12px 14px 16px;
    }

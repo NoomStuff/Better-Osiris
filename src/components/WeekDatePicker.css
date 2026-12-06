@@ -157,7 +157,7 @@
 
    .week-date-picker__panel {
       width: 100%;
-      padding: 24px 18px calc(18px + env(safe-area-inset-bottom));
+      padding: 24px 18px calc(18px + var(--sheet-overhang) + env(safe-area-inset-bottom));
       border-bottom: 0;
       border-radius: 20px 20px 0 0;
       animation: sheet-rise 600ms var(--spring-soft) both;
@@ -171,14 +171,8 @@
       animation: none;
    }
 
-   .week-date-picker .overlay-panel__surface::after {
-      content: "";
-      position: absolute;
-      top: calc(100% - 1px);
-      right: 0;
-      left: 0;
-      height: 120px;
-      background: hsl(from var(--overlay-surface) h s l / 1);
+   .week-date-picker .overlay-panel__surface {
+      margin-bottom: calc(-1 * var(--sheet-overhang));
    }
 }
 
