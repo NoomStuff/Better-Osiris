@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
 import { haptic } from "../lib/haptics";
 
-const MIN_DISTANCE_PX = 56;
-const FLICK_DISTANCE_PX = 24;
-const FLICK_SPEED_PX_PER_MS = 0.45;
+const MIN_DISTANCE_PX = 40;
+const FLICK_DISTANCE_PX = 16;
+const FLICK_SPEED_PX_PER_MS = 0.3;
 const MAX_VERTICAL_DRIFT_PX = 72;
 const LOCK_DISTANCE_PX = 10;
 
@@ -93,7 +93,8 @@ export function useWeekSwipeNavigation(regionRef: RefObject<HTMLElement | null>,
          const absX = Math.abs(deltaX);
          const absY = Math.abs(touch.clientY - start.y);
          const direction: SwipeDirection = deltaX < 0 ? "next" : "previous";
-         const isHorizontal = absY <= MAX_VERTICAL_DRIFT_PX && absX >= absY * 1.2;
+         // Once the view follows the finger, a diagonal finish still counts.
+         const isHorizontal = start.locked || (absY <= MAX_VERTICAL_DRIFT_PX && absX >= absY * 1.2);
          const isFlick = absX >= FLICK_DISTANCE_PX && Math.abs(start.velocity) >= FLICK_SPEED_PX_PER_MS && Math.sign(start.velocity) === Math.sign(deltaX);
          const commits = isHorizontal && (absX >= MIN_DISTANCE_PX || isFlick);
          if (commits || start.locked) settle(commits ? direction : null);

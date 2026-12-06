@@ -54,7 +54,10 @@ export function GridView({ inert, entered = "default", pagerRef, days, zoom: zoo
    const getOffsetPercent = (minutes: number) => ((minutes - startMinutes) / shownMinutes) * 100;
    const { todayKey, visible: showNowLine, top: nowLineTop } = getGridCurrentTime(days, hours, now);
 
-   const pageStarts = useMemo(() => getDayPageStarts(days.length, PHONE_PAGE_DAYS), [days.length]);
+   // An empty week fits every day on screen, so a swipe goes straight to the next week.
+   const isEmptyWeek = days.every((day) => day.classes.length === 0);
+   const windowDays = isEmptyWeek ? days.length : PHONE_WINDOW_DAYS;
+   const pageStarts = useMemo(() => (isEmptyWeek ? [0] : getDayPageStarts(days.length, PHONE_PAGE_DAYS)), [days.length, isEmptyWeek]);
    const [initialPage] = useState(() => {
       if (entered === "previous") return pageStarts.length - 1;
       if (entered === "next") return 0;
@@ -77,7 +80,7 @@ export function GridView({ inert, entered = "default", pagerRef, days, zoom: zoo
          inert={inert}
          role="region"
          aria-label="Weekly timetable grid"
-         style={{ "--grid-day-count": days.length, "--grid-window-days": PHONE_WINDOW_DAYS } as GridStyle}
+         style={{ "--grid-day-count": days.length, "--grid-window-days": windowDays } as GridStyle}
       >
          <div className="grid-header" style={{ "--grid-day-count": days.length } as GridStyle}>
             <div className="grid-header__time" />

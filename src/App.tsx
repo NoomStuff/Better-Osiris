@@ -42,7 +42,7 @@ type AppOverlay = { kind: "class"; id: string } | { kind: "settings" } | { kind:
 const FRAME_DRAG_RESISTANCE = 0.45;
 
 export default function App() {
-   const { agendaFoldingMode, devPreview, gridHours, setGridHours, setShownWeekdays, setViewMode, shownWeekdays, viewMode } = usePreferences();
+   const { agendaFoldingMode, agendaSwipe, devPreview, gridHours, setGridHours, setShownWeekdays, setViewMode, shownWeekdays, viewMode } = usePreferences();
    const appContentRef = useRef<HTMLElement>(null);
    const isBarDocked = useDockedMobileBar(appContentRef);
    const { gridZoom, animateGridHeight, changeGridZoom, handleGridHeightTransitionEnd } = useGridZoom(viewMode);
@@ -114,7 +114,8 @@ export default function App() {
    const perceivedDayKey = rosterTimeZone.isKnown ? toDayKey(perceivedNow) : null;
    const perceivedDay = useMemo(() => (perceivedDayKey ? parseIsoDateToLocal(perceivedDayKey) : null), [perceivedDayKey]);
    const displayedData = useMemo(() => applyDevClassStatusPreview(data, statusPreviewMode), [data, statusPreviewMode]);
-   useWeekScrollRestoration(`${viewMode}-${weekOffset}`, displayedData !== null);
+   // Grid rows are the same hours every week, so the grid keeps its scroll position across weeks.
+   useWeekScrollRestoration(viewMode === "grid" ? "grid" : `agenda-${weekOffset}`, displayedData !== null);
    const nextUpWeeks = useMemo(
       () => (statusPreviewMode === "none" ? knownWeeks : knownWeeks.flatMap((week) => applyDevClassStatusPreview(week, statusPreviewMode) ?? [])),
       [knownWeeks, statusPreviewMode]
@@ -219,7 +220,7 @@ export default function App() {
          },
       };
    }, [goNextWeek, goPreviousWeek]);
-   useWeekSwipeNavigation(appContentRef, !hasOpenOverlay, swipeHandlers);
+   useWeekSwipeNavigation(appContentRef, !hasOpenOverlay && (viewMode === "grid" || agendaSwipe), swipeHandlers);
 
    const handleWeekTransitionEnd = useCallback(
       (event: AnimationEvent<HTMLElement>) => {
