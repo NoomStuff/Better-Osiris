@@ -21,7 +21,7 @@ test("settings dialog opens, resets token state, and closes", async ({ page }) =
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeVisible();
    await expect(page.getByText("No bearer token is set.")).toBeVisible();
 
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
 });
 
@@ -49,7 +49,7 @@ test("grid hours and agenda folding preferences control the timetable", async ({
    const folding = page.getByRole("region", { name: "Agenda folding" });
    await folding.getByRole("radio", { name: "All", exact: true }).click();
    await expect.poll(() => page.evaluate(() => window.localStorage.getItem("roster-agenda-folding"))).toBe("all");
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await page.getByRole("button", { name: "Agenda view" }).click();
    await expect(page.locator('.day-group__body[aria-hidden="false"]')).toHaveCount(5);
 });
@@ -301,7 +301,7 @@ test("an expired saved token shows the expired-token screen until a fresh one is
    await page.getByRole("button", { name: "Open settings" }).click();
    await expect(page.getByRole("tab", { name: "Access" })).toHaveAttribute("aria-selected", "true");
    await expect(page.getByRole("img", { name: "Needs attention" })).toBeVisible();
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
 
    const overlay = page.locator(".roster-overlay-state");
@@ -442,7 +442,7 @@ test("tooltips work inside preferences and do not reopen after focus restoration
    await expect(preferencesTooltip).toContainText("Show Monday through Friday");
    await expect(preferencesTooltip).toBeVisible();
 
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
    await page.waitForTimeout(600);
    await expect(page.locator('.control-tooltip[data-open="true"]')).toHaveCount(0);

@@ -6,7 +6,6 @@ import type { GridHourRange } from "../lib/gridHours";
 import { useOverlayScrollbar } from "../hooks/useOverlayScrollbar";
 import { usePanelClose } from "../hooks/usePanelClose";
 import { DevToolsSettings } from "./DevToolsSettings";
-import { IconButton } from "./IconButton";
 import { NotificationSettings } from "./NotificationSettings";
 import { OverlayPanel } from "./OverlayPanel";
 import { RosterAccessSettings } from "./RosterAccessSettings";
@@ -81,6 +80,7 @@ export function SettingsDialog({
          backdropClassName="overlay-panel__shade"
          surfaceClassName="settings-dialog__panel overlay-panel__card"
          closeLabel="Close settings"
+         showCloseButton
          labelledBy="settings-title"
          placement="bottom"
          isClosing={isClosing}
@@ -90,7 +90,6 @@ export function SettingsDialog({
       >
          <header className="settings-dialog__header overlay-panel__header">
             <h2 id="settings-title">Preferences</h2>
-            <IconButton className="overlay-panel__close" icon="fa-solid fa-xmark" label="Close settings" tooltipPlacement="bottom" onClick={closeSettings} />
          </header>
 
          <div className="settings-dialog__body">

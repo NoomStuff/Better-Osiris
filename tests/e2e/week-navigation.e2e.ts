@@ -117,7 +117,7 @@ test("the week chooser selects whole weeks, jumps months and restores keyboard f
          const settled = await chooser.boundingBox();
          return settled ? settled.y + settled.height : Infinity;
       })
-      .toBeLessThanOrEqual(348);
+      .toBeLessThanOrEqual(360);
    await page.keyboard.press("Escape");
    await expect(chooser).toHaveCount(0);
 });

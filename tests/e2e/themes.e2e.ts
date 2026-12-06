@@ -18,12 +18,12 @@ test("the theme picker starts on the saved theme category and remembers the last
    await expect(page.getByRole("button", { name: "Light", exact: true })).toBeVisible();
    await page.getByRole("radio", { name: "Dark", exact: true }).click();
 
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await page.getByRole("button", { name: "Open settings" }).click();
 
    await expect(page.getByRole("radio", { name: "Dark", exact: true })).toHaveAttribute("aria-checked", "true");
    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-   await page.locator(".settings-dialog__header").getByRole("button", { name: "Close settings" }).click();
+   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
    await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
    await page.emulateMedia({ colorScheme: "light" });
    await page.getByRole("button", { name: "Open settings" }).click();
