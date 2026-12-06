@@ -396,10 +396,18 @@
       overflow: clip;
    }
 
-   .grid-shell[data-paged] :is(.grid-header__time, .grid-time-column) {
-      position: relative;
+   .grid-shell[data-paged] .grid-time-column {
       z-index: 14;
       translate: var(--pager-shift, 0px) 0;
+      background-color: var(--surface);
+   }
+
+   .grid-shell[data-paged] .grid-time-column::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      right: 100%;
+      width: 48px;
       background-color: var(--surface);
    }
 
