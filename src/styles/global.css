@@ -244,18 +244,6 @@ button {
    #app {
       min-height: 0;
    }
-
-   html[data-page-scrollable="false"],
-   html[data-page-scrollable="false"] body {
-      overflow-y: hidden;
-      overscroll-behavior-y: none;
-   }
-
-   html[data-page-scrollable="true"],
-   html[data-page-scrollable="true"] body {
-      overflow-y: auto;
-      overscroll-behavior-y: auto;
-   }
 }
 
 .fatal-error-boundary {

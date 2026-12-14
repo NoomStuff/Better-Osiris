@@ -10,6 +10,7 @@ import { SettingsDialog } from "./components/SettingsDialog";
 import { WeekNavigator } from "./components/WeekNavigator";
 import { WeekDatePicker } from "./components/WeekDatePicker";
 import { NextUpCard } from "./components/NextUpCard";
+import { PullToRefresh } from "./components/PullToRefresh";
 import { useAppKeyboardShortcuts } from "./hooks/useAppKeyboardShortcuts";
 import { getNextClassDay } from "./lib/agendaPolicy";
 import { useAgendaState } from "./hooks/useAgendaState";
@@ -264,6 +265,7 @@ export default function App() {
    });
 
    const hasDisplayedData = Boolean(displayedData);
+   const isRefreshing = refreshing || retrying || (isTokenSettingsLoading && hasDisplayedData && !tokenSettingsLoadError);
    const hasTokenAccessError = Boolean(error?.isAuthRelated && !data);
    const shouldShowTokenEntry = !isTokenSettingsLoading && (!hasBearerToken || isTokenValidationPending || hasTokenAccessError);
    const hasBlockingTokenState = isTokenSettingsLoading ? !hasDisplayedData : shouldShowTokenEntry;
@@ -281,7 +283,7 @@ export default function App() {
             <AppToolbar
                viewMode={viewMode}
                gridZoom={gridZoom}
-               isRefreshing={refreshing || retrying || (isTokenSettingsLoading && hasDisplayedData && !tokenSettingsLoadError)}
+               isRefreshing={isRefreshing}
                onChangeView={changeViewMode}
                onChangeGridZoom={changeGridZoom}
                onExpandAllAgenda={expandAllDays}
@@ -404,6 +406,7 @@ export default function App() {
                }}
             />
          ) : null}
+         <PullToRefresh regionRef={appContentRef} enabled={!hasOpenOverlay && hasBearerToken} isRefreshing={isRefreshing} onRefresh={refresh} />
          <ClassDrawer schoolClass={selectedClass} onClose={closeOverlay} />
          <SettingsDialog
             isOpen={isSettingsOpen}

@@ -32,6 +32,12 @@
    animation: app-toolbar-spinner 720ms linear infinite;
 }
 
+@media (max-width: 480px) {
+   .app-toolbar__spinner {
+      display: none;
+   }
+}
+
 .app-toolbar__actions {
    margin-left: auto;
    display: flex;
