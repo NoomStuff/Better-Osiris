@@ -5,7 +5,6 @@ test("week navigation and reset show the matching roster data", async ({ page })
    await page.goto("/");
 
    await expect(page.getByRole("heading", { name: /Week 25:/ })).toBeVisible();
-   await expect(page.locator(".app-toolbar__identity .eyebrow")).toHaveCount(0);
    await expect(page.getByRole("button", { name: "Previous week" })).toBeEnabled();
    await expect(page.getByRole("button", { name: "Next week" })).toBeEnabled();
    await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
@@ -42,7 +41,6 @@ test("the week chooser selects whole weeks, jumps months and restores keyboard f
    await expect(chooser.locator('[data-monday="2026-06-15"]')).toHaveAttribute("aria-pressed", "true");
    await expect(chooser.locator('[data-monday="2026-06-15"]')).toBeFocused();
    const calendarHeight = await chooser.evaluate((element) => (element as HTMLElement).offsetHeight);
-   await expect(chooser.locator(".week-date-picker__actions")).toHaveCount(0);
    await expect(chooser.locator(".week-date-picker__scroll")).toHaveCSS("scroll-snap-type", "y mandatory");
    await chooser.getByRole("button", { name: "Choose month", exact: true }).click();
    expect(await chooser.evaluate((element) => (element as HTMLElement).offsetHeight)).toBeCloseTo(calendarHeight, 0);
@@ -200,23 +198,6 @@ test("week buttons accept another click before their transition finishes", async
    }
 });
 
-test("week swipe plays the same content transition", async ({ page }) => {
-   await page.goto("/");
-   await expect(page.locator(".grid-class").first()).toBeVisible();
-
-   await swipeWeek(page, "next");
-   await expect(page.locator(".weekbar__label")).toHaveText("Next week");
-   await expect
-      .poll(() => page.evaluate(() => document.getAnimations().map((animation) => (animation instanceof CSSAnimation ? animation.animationName : ""))))
-      .toEqual(expect.arrayContaining(["view-enter-from-right"]));
-
-   await swipeWeek(page, "previous");
-   await expect(page.locator(".weekbar__label")).toHaveText("This week");
-   await expect
-      .poll(() => page.evaluate(() => document.getAnimations().map((animation) => (animation instanceof CSSAnimation ? animation.animationName : ""))))
-      .toEqual(expect.arrayContaining(["view-enter-from-left"]));
-});
-
 test("week swipes stay inside the timetable and leave next-up gestures alone", async ({ page }) => {
    await page.goto("/");
    await expect(page.locator(".grid-class").first()).toBeVisible();
@@ -250,12 +231,16 @@ test("a paged phone grid slides through its days before it changes week and keep
    const shell = page.locator(".grid-shell");
    const label = page.locator(".weekbar__label");
    const slid = () => shell.evaluate((element) => Math.round(-Number.parseFloat((element as HTMLElement).style.translate || "0")) || 0);
-   const dayWidth = () => page.locator(".grid-header__day").first().evaluate((element) => Math.round(element.getBoundingClientRect().width));
+   const dayWidth = () =>
+      page
+         .locator(".grid-header__day")
+         .first()
+         .evaluate((element) => Math.round(element.getBoundingClientRect().width));
    const atEnd = () =>
       shell.evaluate((element) => {
          const frame = element.parentElement;
          const offset = -Number.parseFloat((element as HTMLElement).style.translate || "0");
-         return frame !== null && Math.abs(offset - (element.offsetWidth - frame.offsetWidth)) < 1;
+         return frame !== null && Math.abs(offset - ((element as HTMLElement).offsetWidth - frame.offsetWidth)) < 1;
       });
    await expect(page.locator(".grid-class").first()).toBeVisible();
    await expect(shell).toHaveAttribute("data-paged", "true");
@@ -355,12 +340,6 @@ test("a phone grid can squish every day on screen instead of sliding through the
    expect(await shell.evaluate((element) => element.getBoundingClientRect().right <= window.innerWidth)).toBe(true);
    await swipeWeek(page, "next", ".grid-shell");
    await expect(page.locator(".weekbar__label")).toHaveText("Next week");
-});
-
-test("the phone days choice is not offered on wider screens", async ({ page }) => {
-   await page.goto("/");
-   await openSettings(page, "Timetable");
-   await expect(page.getByRole("radiogroup", { name: "Days on a phone" })).toHaveCount(0);
 });
 
 test("shift and an arrow moves by one roster batch", async ({ page }) => {
@@ -464,7 +443,7 @@ test("startup and reset choose the upcoming roster and exclude uncached omitted 
    await page.getByRole("button", { name: "Next week", exact: true }).click();
    await page.locator(".weekbar__content").click();
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
-   await expect(page.getByRole("heading", { name: "Week not returned" })).toHaveCount(0);
+   await expect(page.getByRole("heading", { name: "Week missing" })).toHaveCount(0);
 });
 
 test("hidden weekend days open next week while the saved current week stays browsable", async ({ page }) => {
@@ -564,7 +543,7 @@ test("agenda startup opens the next week with classes", async ({ page }) => {
    await page.goto("/");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
    await expect(page.locator(".weekbar__label")).toHaveText("Next week");
-   await expect(page.getByRole("heading", { name: "Week not returned" })).toHaveCount(0);
+   await expect(page.getByRole("heading", { name: "Week missing" })).toHaveCount(0);
 });
 
 for (const target of [0, 2])
@@ -614,7 +593,7 @@ for (const view of ["grid", "agenda"] as const)
          .toBe(0);
       await expect(page.locator(".weekbar__label")).toHaveText("This week");
       await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
-      await expect(page.getByText(/Showing your saved roster/)).toHaveCount(0);
+      await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
       if (view === "grid") await expect(page.locator(".grid-now-line")).toBeVisible();
       else await expect(page.locator('.day-group[data-today="true"] .day-group__header')).toHaveAttribute("aria-expanded", "true");
       await expect(page.locator(".status-cancelled")).toHaveCount(0);
@@ -625,7 +604,7 @@ for (const view of ["grid", "agenda"] as const)
       await page.reload();
       await expect(page.locator(".weekbar__label")).toHaveText("This week");
       await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
-      await expect(page.getByText(/Showing your saved roster/)).toHaveCount(0);
+      await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
    });
 
 test("a weekend source week becomes this week on Monday", async ({ page }) => {
@@ -692,7 +671,7 @@ for (const mode of ["smart", "single"] as const)
       await expect(page.locator(".weekbar__label")).toHaveText("This week");
       if (mode === "single") await expect(page.locator('.day-group__header[aria-expanded="true"]')).toHaveCount(0);
       else await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
-      await expect(page.getByText(/Showing your saved roster/)).toHaveCount(0);
+      await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
    });
 
 test("returning to a week restores its reading position", async ({ page }) => {

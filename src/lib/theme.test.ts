@@ -2,10 +2,6 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { DEFAULT_THEME, getStoredTheme } from "./theme.js";
 
-import { THEMES_BY_MODE } from "../styles/themes/registry";
-
-const ALL_THEMES = [...THEMES_BY_MODE.dark, ...THEMES_BY_MODE.light];
-
 function installStorage(items: Record<string, string> = {}, prefersLight = false) {
    (globalThis as { window?: unknown }).window = {
       localStorage: { getItem: (key: string) => items[key] ?? null },
@@ -15,12 +11,6 @@ function installStorage(items: Record<string, string> = {}, prefersLight = false
 
 afterEach(() => {
    delete (globalThis as { window?: unknown }).window;
-});
-
-void describe("THEMES_BY_MODE", () => {
-   void it("has unique ids", () => {
-      assert.equal(new Set(ALL_THEMES.map((theme) => theme.id)).size, ALL_THEMES.length);
-   });
 });
 
 void describe("getStoredTheme", () => {

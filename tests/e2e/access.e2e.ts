@@ -1,4 +1,13 @@
-import { expect, test, openSettings, OSIRIS_BEARER_TOKEN_HELP_URL, installCachedLastWeek, createRosterBatch, createShiftedRosterBatch, swipeWeek } from "../support/app";
+import {
+   expect,
+   test,
+   openSettings,
+   OSIRIS_BEARER_TOKEN_HELP_URL,
+   installCachedLastWeek,
+   createRosterBatch,
+   createShiftedRosterBatch,
+   swipeWeek,
+} from "../support/app";
 
 test("settings dialog opens, resets token state, and closes", async ({ page }) => {
    await page.goto("/");
@@ -475,7 +484,7 @@ test("a failed first token save retains the draft and does not promise an automa
    await page.getByRole("button", { name: "Load timetable" }).click();
    await expect(page.getByText("Couldn't save bearer token", { exact: true })).toBeVisible();
    await expect(page.getByLabel("Bearer token", { exact: true })).toHaveValue("Bearer same-token");
-   await expect(page.getByText(/will retry automatically/)).toHaveCount(0);
+   await expect(page.getByText(/loads once it's back/)).toHaveCount(0);
    await page.getByRole("button", { name: "Load timetable" }).click();
    await expect.poll(() => saves).toBe(2);
 });

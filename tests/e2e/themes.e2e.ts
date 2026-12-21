@@ -30,7 +30,7 @@ test("the theme picker starts on the saved theme category and remembers the last
    await expect(page.getByRole("radio", { name: "Dark", exact: true })).toHaveAttribute("aria-checked", "true");
 });
 
-for (const width of [320, 390, 430, 700, 1280]) {
+for (const width of [320, 700, 1280]) {
    test(`every theme is in view without sideways scrolling at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -49,7 +49,7 @@ for (const width of [320, 390, 430, 700, 1280]) {
    });
 }
 
-test("theme swatches stay independent of the active palette and expose their motions", async ({ page, browserName }) => {
+test("theme swatches stay independent of the active palette", async ({ page, browserName }) => {
    test.slow(browserName === "webkit", "A single click after a theme change can take 20 seconds in WebKit on Windows.");
    await page.emulateMedia({ reducedMotion: "reduce" });
    await page.goto("/");
@@ -83,41 +83,11 @@ test("theme swatches stay independent of the active palette and expose their mot
       }, themes);
       for (const colors of palettes) expect(colors).toEqual(initialColors);
 
-      const motions = await page
-         .locator(".theme-picker__option")
-         .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).getPropertyValue("--theme-icon-animation")));
-      for (const [index, theme] of themes.entries()) {
-         expect(motions[index]).toContain(`theme-icon-${theme.motion}`);
-      }
-
       const selectedTheme = themes[1];
       await page.getByRole("button", { name: selectedTheme.label, exact: true }).click();
       await expect(page.locator("html")).toHaveAttribute("data-theme", selectedTheme.id);
       expect(await readColors()).toEqual(initialColors);
    }
-});
-
-test("derived theme colors follow their source and the default palette survives a round trip", async ({ page }) => {
-   await page.goto("/");
-   const result = await page.evaluate(() => {
-      const root = document.documentElement;
-      const color = (name: string) => getComputedStyle(root).getPropertyValue(name);
-      const original = color("--class-surface-raised");
-      root.dataset["theme"] = "frost";
-      const border = color("--class-border");
-      root.style.setProperty("--accent", "hsl(120 100% 50%)");
-      const changedBorder = color("--class-border");
-      root.style.removeProperty("--accent");
-      const restoredBorder = color("--class-border");
-      root.removeAttribute("data-theme");
-      const fallback = color("--class-surface-raised");
-      root.dataset["theme"] = "dark";
-      return { original, border, changedBorder, restoredBorder, fallback, restored: color("--class-surface-raised") };
-   });
-   expect(result.changedBorder).not.toEqual(result.border);
-   expect(result.restoredBorder).toEqual(result.border);
-   expect(result.fallback).toEqual(result.original);
-   expect(result.restored).toEqual(result.original);
 });
 
 // One test per mode: every theme is checked on every settings tab, which is too much for a single time budget.

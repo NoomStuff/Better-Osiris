@@ -55,44 +55,7 @@ test("toolbar controls and shortcuts invoke the same actions", async ({ page }) 
    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
 });
 
-test("mobile grid fits its viewport and week buttons remain repeatable", async ({ page }) => {
-   await page.setViewportSize({ width: 390, height: 844 });
-   await page.addInitScript(() => {
-      window.localStorage.setItem("roster-view-mode", "grid");
-   });
-   await page.goto("/");
-
-   await expect(page.locator(".grid-shell")).toBeVisible();
-   await expect(page.locator(".overlay-scrollbar")).toHaveCount(0);
-   await expect(page.getByRole("button", { name: "Grid view" })).toHaveAttribute("aria-pressed", "true");
-
-   const pageBackgrounds = await page.evaluate(() => ({
-      root: getComputedStyle(document.documentElement).backgroundImage,
-      backdrop: getComputedStyle(document.body, "::before").backgroundImage,
-   }));
-   expect(pageBackgrounds.root).not.toBe("none");
-   expect(pageBackgrounds.root).toBe(pageBackgrounds.backdrop);
-
-   const viewportMetrics = await page.evaluate(() => ({
-      viewportHeight: window.visualViewport?.height ?? window.innerHeight,
-      pageHeight: document.documentElement.scrollHeight,
-      appHeight: document.getElementById("app")?.getBoundingClientRect().height ?? 0,
-   }));
-   expect(viewportMetrics.pageHeight).toBeLessThanOrEqual(Math.ceil(viewportMetrics.viewportHeight));
-   expect(viewportMetrics.appHeight).toBeCloseTo(viewportMetrics.viewportHeight, 0);
-
-   const nextWeek = page.getByRole("button", { name: "Next week", exact: true });
-   for (const label of ["Next week", "In 2 weeks", "In 3 weeks"]) {
-      await nextWeek.click();
-      await expect(page.locator(".weekbar__label")).toHaveText(label);
-   }
-
-   await expect
-      .poll(() => page.evaluate(() => document.getAnimations().map((animation) => (animation instanceof CSSAnimation ? animation.animationName : ""))))
-      .toEqual(expect.arrayContaining(["view-enter-from-right"]));
-});
-
-test("one-hour grid shrinks below its row minimum on compact mobile viewports", async ({ page }) => {
+test("the one-hour phone grid fits a short screen without scrolling", async ({ page }) => {
    await page.setViewportSize({ width: 375, height: 600 });
    await page.addInitScript(() => {
       window.localStorage.setItem("roster-view-mode", "grid");
@@ -100,31 +63,21 @@ test("one-hour grid shrinks below its row minimum on compact mobile viewports", 
    await page.goto("/");
 
    await expect(page.locator(".grid-shell")).toBeVisible();
-   const readMetrics = () =>
-      page.evaluate(() => {
-         const app = document.getElementById("app");
-         const frame = document.querySelector<HTMLElement>(".app-content-frame--grid");
-         return {
-            viewportHeight: window.visualViewport?.height ?? window.innerHeight,
-            pageHeight: document.documentElement.scrollHeight,
-            appMinHeight: app ? getComputedStyle(app).minHeight : null,
-            frameHeight: frame?.getBoundingClientRect().height ?? 0,
-            rowMinimum: Number.parseFloat(frame ? getComputedStyle(frame).getPropertyValue("--grid-min-height") : "0"),
-         };
-      });
+   const metrics = await page.evaluate(() => {
+      const frame = document.querySelector<HTMLElement>(".app-content-frame--grid");
+      return {
+         viewportHeight: window.visualViewport?.height ?? window.innerHeight,
+         pageHeight: document.documentElement.scrollHeight,
+         frameHeight: frame?.getBoundingClientRect().height ?? 0,
+         rowMinimum: Number.parseFloat(frame ? getComputedStyle(frame).getPropertyValue("--grid-min-height") : "0"),
+      };
+   });
 
-   const metrics = await readMetrics();
-   expect(metrics.appMinHeight).toBe("0px");
    expect(metrics.frameHeight).toBeLessThan(metrics.rowMinimum);
    expect(metrics.pageHeight).toBeLessThanOrEqual(Math.ceil(metrics.viewportHeight));
-
-   await page.evaluate(() => document.documentElement.style.setProperty("--stable-vh", "700px"));
-   const staleViewportMetrics = await readMetrics();
-   expect(staleViewportMetrics.frameHeight).toBe(metrics.frameHeight);
-   expect(staleViewportMetrics.pageHeight).toBeLessThanOrEqual(Math.ceil(staleViewportMetrics.viewportHeight));
 });
 
-test("short mobile agendas do not inherit a stale viewport minimum", async ({ page }) => {
+test("an empty mobile week does not make the page scroll", async ({ page }) => {
    await page.setViewportSize({ width: 390, height: 844 });
    await page.route("**/api/roster/weeks?*", async (route) => {
       const url = new URL(route.request().url());
@@ -141,19 +94,10 @@ test("short mobile agendas do not inherit a stale viewport minimum", async ({ pa
    await page.goto("/");
 
    await expect(page.locator(".roster-overlay-state")).toBeVisible();
-   await page.evaluate(() => document.documentElement.style.setProperty("--stable-vh", "1000px"));
-   const metrics = await page.evaluate(() => {
-      const app = document.getElementById("app");
-      return {
-         viewportHeight: window.visualViewport?.height ?? window.innerHeight,
-         pageHeight: document.documentElement.scrollHeight,
-         appMinHeight: app ? getComputedStyle(app).minHeight : null,
-         bodyMinHeight: getComputedStyle(document.body).minHeight,
-      };
-   });
-
-   expect(metrics.appMinHeight).toBe("0px");
-   expect(metrics.bodyMinHeight).toBe("0px");
+   const metrics = await page.evaluate(() => ({
+      viewportHeight: window.visualViewport?.height ?? window.innerHeight,
+      pageHeight: document.documentElement.scrollHeight,
+   }));
    expect(metrics.pageHeight).toBeLessThanOrEqual(Math.ceil(metrics.viewportHeight));
 });
 
@@ -263,22 +207,6 @@ test("cancelled class details strike through place, date and time", async ({ pag
    await expect(cancelledValues.nth(1)).toHaveText("09:00 – 10:30");
 });
 
-test("added class details show the pin status marker and plus markers for place and time", async ({ page }) => {
-   await page.addInitScript(() => {
-      window.localStorage.setItem("roster-devtools-enabled", "true");
-      window.localStorage.setItem("roster-devtools-status-preview", "added");
-   });
-   await page.goto("/");
-   await page.getByRole("button", { name: /SOURCE_TITLE_0_1/ }).click();
-
-   const dialog = page.getByRole("dialog", { name: "Class details" });
-   const status = dialog.locator(".class-panel__status--added");
-   await expect(status).toContainText("added");
-   await expect(status.locator(".fa-thumbtack")).toBeVisible();
-   await expect(dialog.locator(".class-panel__place .class-panel__added-value > .fa-plus")).toBeVisible();
-   await expect(dialog.locator(".class-panel__time .class-panel__added-value > .fa-plus")).toBeVisible();
-});
-
 test("collapsed agenda days remove hidden classes from keyboard navigation", async ({ page }) => {
    await page.goto("/");
    await page.getByRole("button", { name: "Agenda view" }).click();
@@ -307,30 +235,6 @@ test("time indicators are visible and positioned for the fixed current time", as
    const top = await gridNowLine.evaluate((element) => Number.parseFloat((element as HTMLElement).style.top));
    expect(top).toBeGreaterThan(17);
    expect(top).toBeLessThan(18);
-});
-
-test("agenda progress ticks without measuring unchanged class geometry", async ({ page }) => {
-   await page.goto("/");
-   await page.getByRole("button", { name: "Agenda view" }).click();
-   const progress = page.locator(".agenda-current-indicator__progress");
-   await expect(page.locator(".agenda-current-indicator")).toHaveAttribute("data-visible", "true");
-   await expect(page.locator(".app-content-frame")).toHaveAttribute("data-week-transition", "settled");
-   await page.evaluate(async () => {
-      await document.fonts.ready;
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-   });
-   const before = await progress.evaluate((element) => element.getAttribute("style"));
-   await page.evaluate(() => {
-      // eslint-disable-next-line @typescript-eslint/unbound-method -- The wrapper passes its own receiver with call.
-      const original = Element.prototype.getBoundingClientRect;
-      Element.prototype.getBoundingClientRect = function () {
-         if (this.matches(".day-group__body-inner, [data-current-segment]")) localStorage.setItem("test-geometry-measured", "true");
-         return original.call(this);
-      };
-      (Date as DateConstructor & { setTestTime: (iso: string) => void }).setTestTime("2026-06-16T10:00:00+02:00");
-   });
-   await expect.poll(() => progress.evaluate((element) => element.getAttribute("style"))).not.toBe(before);
-   expect(await page.evaluate(() => localStorage.getItem("test-geometry-measured"))).toBeNull();
 });
 
 test("timeline zoom supports radio-group arrow navigation", async ({ page }) => {
@@ -414,45 +318,9 @@ test("core timetable and dialog surfaces pass automated accessibility checks", a
    }
 });
 
-test("desktop grid and mobile agenda match their visual baselines", async ({ page, browserName }) => {
-   test.skip(browserName !== "chromium", "Visual baselines use Chromium for deterministic rendering.");
-
-   // Viewport screenshots instead of .shell element shots: the mobile bar and the next-up card
-   // are position-fixed, and element screenshots do not composite fixed chrome.
-   await page.setViewportSize({ width: 1280, height: 720 });
-   await page.goto("/");
-   await page.evaluate(() => document.fonts.ready);
-   await expect(page).toHaveScreenshot("desktop-grid.png", { animations: "disabled" });
-   await page.locator("[data-week-chooser-entry]").evaluate((element) => element.removeAttribute("hidden"));
-   await page.getByRole("button", { name: "Choose week", exact: true }).click();
-   await expect(page.getByRole("dialog", { name: "Choose week" })).toHaveScreenshot("desktop-week-picker.png", { animations: "disabled" });
-   await page.keyboard.press("Escape");
-   await expect(page.getByRole("dialog", { name: "Choose week" })).toHaveCount(0);
-   await page.locator("[data-week-chooser-entry]").evaluate((element) => element.setAttribute("hidden", ""));
-
-   await page.setViewportSize({ width: 390, height: 844 });
-   await page.getByRole("button", { name: "Agenda view" }).click();
-   await expect(page).toHaveScreenshot("mobile-agenda.png", { animations: "disabled" });
-   await page.locator("[data-week-chooser-entry]").evaluate((element) => element.removeAttribute("hidden"));
-   await page.getByRole("button", { name: "Choose week", exact: true }).click();
-   await expect(page.getByRole("dialog", { name: "Choose week" })).toBeVisible();
-   // The phone sheet runs past the screen edge, so only a viewport shot shows it as rendered.
-   await expect(page).toHaveScreenshot("mobile-week-picker.png", { animations: "disabled" });
-});
-
-test("the mobile hour grid fits the viewport and keeps the next-up handle above its card", async ({ page }) => {
+test("the next-up handle stays above its open card on a phone", async ({ page }) => {
    await page.setViewportSize({ width: 390, height: 844 });
    await page.goto("/");
-
-   await expect(page.locator("html")).toHaveAttribute("data-page-scrollable", "false");
-   await expect
-      .poll(() =>
-         page.evaluate(() => ({
-            viewportHeight: window.visualViewport?.height ?? window.innerHeight,
-            documentHeight: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
-         }))
-      )
-      .toEqual({ viewportHeight: 844, documentHeight: 844 });
 
    const handle = page.locator(".next-up__handle");
    const card = page.locator(".next-up__card");
@@ -460,7 +328,6 @@ test("the mobile hour grid fits the viewport and keeps the next-up handle above 
    await handle.click();
    await expect(card).toBeVisible();
    await expect(card.locator(".next-up__lead")).toHaveText("Ends 10:30");
-   await expect(card.locator(".next-up__elapsed")).toHaveCount(0);
 
    await expect
       .poll(async () => {

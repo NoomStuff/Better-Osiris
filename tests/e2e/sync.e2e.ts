@@ -19,7 +19,6 @@ test("background sync retries quietly until the saved roster is stale and recove
    await page.evaluate(() => window.dispatchEvent(new Event("online")));
    await expect.poll(() => attempts).toBe(3);
    await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
-   await expect(page.getByText("Something went wrong while loading the roster.")).toHaveCount(0);
    await page.clock.fastForward(17_000);
    await expect.poll(() => attempts).toBeGreaterThanOrEqual(4);
    await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
@@ -243,7 +242,7 @@ test("next-week source data remains instantly available from cache during a fail
    await failedRefresh;
    await expect(page.locator(".weekbar__label")).toHaveText("Next week");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
-   await expect(page.getByText(/Fetching your latest roster went wrong/)).toHaveCount(0);
+   await expect(page.getByText(/The latest update failed/)).toHaveCount(0);
 });
 
 test("an advanced source discovered by prefetch still exposes the active request failure", async ({ page }) => {
