@@ -1,29 +1,26 @@
-import { useId, type ButtonHTMLAttributes, type FocusEvent, type MouseEvent, type ReactNode } from "react";
-import { useDelayedTooltip } from "../hooks/useDelayedTooltip";
-import { useShortcutActivation } from "../hooks/useShortcutActivation";
+import type { ButtonHTMLAttributes, MouseEvent } from "react";
+import { useControlTooltip } from "../hooks/useControlTooltip";
 import { TooltipContent, type TooltipPlacement } from "./Tooltip";
-import { getTooltipAnchorName } from "../lib/tooltipAnchor";
 import "./IconButton.css";
 
 type IconButtonHoverEffect = "nudge-left" | "nudge-right" | "rotate";
 
-interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+type ReservedButtonProps = "children" | "style" | "onBlur" | "onFocus" | "onMouseEnter" | "onMouseLeave";
+
+interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, ReservedButtonProps> {
    icon: string;
    label: string;
-   tooltip?: string;
    shortcut?: string;
    selected?: boolean;
-   variant?: "default" | "ghost";
+   variant?: "default" | "ghost" | "primary";
    hoverEffect?: IconButtonHoverEffect;
    tooltipPlacement?: TooltipPlacement;
    activationId?: string;
-   children?: ReactNode;
 }
 
 export function IconButton({
    icon,
    label,
-   tooltip,
    shortcut,
    selected = false,
    variant = "default",
@@ -33,75 +30,32 @@ export function IconButton({
    className,
    disabled,
    type = "button",
-   onMouseEnter,
-   onMouseLeave,
-   onFocus,
-   onBlur,
    onClick,
-   style,
-   children,
    ...buttonProps
 }: IconButtonProps) {
-   const tooltipId = useId();
-   const tooltipText = tooltip ?? label;
-   const { hideTooltip, isTooltipEnabled, isTooltipOpen, showTooltip, showTooltipForFocus } = useDelayedTooltip({ disabled });
-   const isShortcutActive = useShortcutActivation(activationId);
-   const anchorName = getTooltipAnchorName(tooltipId);
-
-   const handleMouseEnter = (event: MouseEvent<HTMLButtonElement>) => {
-      onMouseEnter?.(event);
-      showTooltip();
-   };
-
-   const handleMouseLeave = (event: MouseEvent<HTMLButtonElement>) => {
-      onMouseLeave?.(event);
-      hideTooltip();
-   };
-
-   const handleFocus = (event: FocusEvent<HTMLButtonElement>) => {
-      onFocus?.(event);
-      showTooltipForFocus(event.currentTarget);
-   };
+   const { control, tooltip, hideTooltip } = useControlTooltip({ disabled, activationId });
+   const classes = ["icon-button", variant !== "default" ? `icon-button--${variant}` : "", selected ? "is-selected" : "", className].filter(Boolean).join(" ");
 
    const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
       hideTooltip();
       onClick?.(event);
    };
 
-   const handleBlur = (event: FocusEvent<HTMLButtonElement>) => {
-      onBlur?.(event);
-      hideTooltip();
-   };
-
-   const classes = ["icon-button", `icon-button--${variant}`, selected ? "is-selected" : "", className ?? ""].filter(Boolean).join(" ");
-
    return (
       <button
          {...buttonProps}
+         {...control}
          className={classes}
          type={type}
          aria-label={label}
-         aria-describedby={isTooltipEnabled ? tooltipId : undefined}
          disabled={disabled}
          data-hover-effect={hoverEffect}
-         data-tooltip-open={isTooltipOpen ? "true" : undefined}
-         data-shortcut-active={isShortcutActive ? "true" : undefined}
-         style={{ ...style, anchorName }}
-         onMouseEnter={handleMouseEnter}
-         onMouseLeave={handleMouseLeave}
-         onFocus={handleFocus}
-         onBlur={handleBlur}
          onClick={handleClick}
       >
          <span className="icon-button__surface">
-            <span className="icon-button__icon" aria-hidden="true">
-               <i className={icon} />
-            </span>
-            {children}
+            <i className={icon} aria-hidden="true" />
          </span>
-         {isTooltipEnabled ? (
-            <TooltipContent id={tooltipId} anchorName={anchorName} open={isTooltipOpen} placement={tooltipPlacement} label={tooltipText} shortcut={shortcut} />
-         ) : null}
+         <TooltipContent {...tooltip} placement={tooltipPlacement} label={label} shortcut={shortcut} />
       </button>
    );
 }

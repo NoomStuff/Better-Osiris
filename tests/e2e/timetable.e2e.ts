@@ -16,8 +16,8 @@ test("manual agenda folding stays absolute when the automatic day changes", asyn
    await expect(tuesday).toHaveAttribute("aria-expanded", "false");
    await openSettings(page, "Dev");
    await page.getByLabel("Fake date").fill("2026-06-17");
-   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings" }).click();
-   await expect(page.getByRole("dialog", { name: "Preferences" })).toBeHidden();
+   await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Close settings" }).click();
+   await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
    await expect(tuesday).toHaveAttribute("aria-expanded", "false");
 });
 
@@ -52,7 +52,7 @@ test("toolbar controls and shortcuts invoke the same actions", async ({ page }) 
    await expect(page.getByRole("radio", { name: "1h" })).toHaveAttribute("aria-checked", "true");
 
    await page.keyboard.press("i");
-   await expect(page.getByRole("dialog", { name: "Preferences" })).toBeVisible();
+   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
 });
 
 test("mobile grid fits its viewport and week buttons remain repeatable", async ({ page }) => {
@@ -639,9 +639,9 @@ test("the browser back button closes overlays and UI closes hand the history bac
 
    // Stacked dialogs close one per back press, newest first.
    await openSettings(page, "Access");
-   const settings = page.getByRole("dialog", { name: "Preferences" });
+   const settings = page.getByRole("dialog", { name: "Settings" });
    await expect(settings).toBeVisible();
-   await settings.getByRole("region", { name: "Roster access" }).getByRole("button", { name: "Remove" }).click();
+   await settings.getByRole("region", { name: "OSIRIS access" }).getByRole("button", { name: "Remove" }).click();
    const confirmation = page.getByRole("alertdialog", { name: "Remove bearer token?" });
    await expect(confirmation).toBeVisible();
    await expect.poll(() => page.evaluate(() => history.length)).toBe(baseHistoryLength + 2);
@@ -716,7 +716,7 @@ test("a panel's late initial focus leaves an already focused field alone", async
       window.requestAnimationFrame = (callback) => window.setTimeout(() => frame(callback), 500);
    });
    await openSettings(page, "Access");
-   const input = page.getByRole("dialog", { name: "Preferences" }).getByLabel("Bearer token");
+   const input = page.getByRole("dialog", { name: "Settings" }).getByLabel("Bearer token");
    await input.focus();
    // Outlasts the delayed frame that used to move focus to the close button.
    await page.waitForTimeout(800);

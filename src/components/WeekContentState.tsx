@@ -57,13 +57,13 @@ export function WeekContentState({
    const hasDisplayedData = displayedData !== null;
    if (!rosterTimeZone.isKnown) {
       if (rosterTimeZone.isInitialLoading) {
-         return <LoadingState message="Checking roster configuration." />;
+         return <LoadingState message="Checking your timetable's time zone." />;
       }
       return (
          <ErrorState
-            title="Roster configuration unavailable"
-            detail="The server did not declare which time zone the roster uses, so roster data cannot be interpreted safely."
-            log={rosterTimeZone.configError ?? "The roster time zone was not declared."}
+            title="Couldn't load your timetable"
+            detail="The server didn't say which time zone it uses, so the times could be wrong."
+            log={rosterTimeZone.configError ?? "The time zone was not declared."}
             isRetrying={false}
             canRetry={false}
             onRetry={rosterTimeZone.retry}
@@ -74,8 +74,8 @@ export function WeekContentState({
       if (tokenSettingsLoadError) {
          return (
             <ErrorState
-               title="Roster server unavailable"
-               detail="Your bearer token settings could not be loaded. The app keeps retrying on its own."
+               title="Server unavailable"
+               detail="Your bearer token couldn't be checked. The app keeps trying on its own."
                log={tokenSettingsLoadError}
                isRetrying={false}
                canRetry={false}
@@ -90,7 +90,7 @@ export function WeekContentState({
       return <BearerTokenState token={bearerTokenInput} status={tokenStatus} onTokenChange={onTokenChange} onSubmit={onTokenSubmit} />;
    }
    if (loading) {
-      return <LoadingState message="Fetching week data." />;
+      return <LoadingState message="Fetching this week." />;
    }
    if (error && !hasDisplayedData) {
       return (
@@ -107,12 +107,7 @@ export function WeekContentState({
    }
    if (weekNotReturned && !displayedData) {
       return (
-         <WeekOverlayState
-            title="Week not returned"
-            detail="OSIRIS did not include this week in its latest response."
-            icon="fa-solid fa-triangle-exclamation"
-            role="status"
-         >
+         <WeekOverlayState title="Week missing" detail="OSIRIS left this week out of its last answer." icon="fa-solid fa-triangle-exclamation" role="status">
             <Button onClick={refresh}>Try again</Button>
          </WeekOverlayState>
       );

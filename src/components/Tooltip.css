@@ -2,14 +2,14 @@
    position: fixed;
    z-index: 10000;
    width: max-content;
-   max-width: 220px;
-   padding: 7px 9px;
+   max-width: 13.75rem;
+   padding: 0.5rem 0.625rem;
    border: 1px solid var(--line-strong);
-   border-radius: 8px;
+   border-radius: var(--control-radius);
    background: var(--overlay-surface);
    box-shadow: 0 18px 48px hsl(0 0% 0% / 0.34);
    color: var(--text-strong);
-   font-size: 0.72rem;
+   font-size: 0.75rem;
    line-height: 1.2;
    text-align: center;
    white-space: normal;
@@ -34,7 +34,7 @@
    --tooltip-arrow-top: 100%;
    --tooltip-arrow-shift: -4px;
    --tooltip-arrow-widths: 0 1px 1px 0;
-   margin-bottom: 10px;
+   margin-bottom: 0.625rem;
 }
 
 .control-tooltip[data-placement="bottom"] {
@@ -43,7 +43,7 @@
    --tooltip-arrow-bottom: 100%;
    --tooltip-arrow-shift: 4px;
    --tooltip-arrow-widths: 1px 0 0 1px;
-   margin-top: 10px;
+   margin-top: 0.625rem;
 }
 
 .control-tooltip[data-open="true"] {
@@ -58,9 +58,9 @@
 }
 
 .control-tooltip__shortcut {
-   margin-top: 3px;
+   margin-top: 0.25rem;
    color: var(--text-muted);
-   font-size: 0.64rem;
+   font-size: 0.65rem;
    font-variant-numeric: tabular-nums;
 }
 
@@ -68,8 +68,8 @@
    content: "";
    position: absolute;
    left: 50%;
-   width: 8px;
-   height: 8px;
+   width: 0.5rem;
+   height: 0.5rem;
    border-color: var(--line-strong);
    border-style: solid;
    border-width: var(--tooltip-arrow-widths, 0 0 0 0);

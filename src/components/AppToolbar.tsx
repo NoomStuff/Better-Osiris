@@ -37,11 +37,10 @@ export const AppToolbar = memo(function AppToolbar({
    return (
       <header className="app-toolbar">
          <div className="app-toolbar__identity">
-            {SCHOOL_NAME ? <p className="eyebrow">{SCHOOL_NAME}</p> : null}
+            {SCHOOL_NAME ? <p className="app-toolbar__school">{SCHOOL_NAME}</p> : null}
             <h1>Better Osiris</h1>
+            {isRefreshing ? <span className="spinner" aria-label="Refreshing your timetable" role="status" /> : null}
          </div>
-
-         {isRefreshing ? <span className="app-toolbar__spinner" aria-label="Refreshing roster data" role="status" /> : null}
 
          <div className="app-toolbar__actions">
             {viewMode === "grid" ? (
@@ -75,7 +74,6 @@ export const AppToolbar = memo(function AppToolbar({
 
             <div className="view-toggle" role="group" aria-label="View mode">
                <IconButton
-                  className="view-toggle__button"
                   icon="fa-solid fa-list"
                   label="Agenda view"
                   shortcut={APP_SHORTCUT_LABELS.agendaView}
@@ -86,7 +84,6 @@ export const AppToolbar = memo(function AppToolbar({
                   aria-pressed={viewMode === "agenda"}
                />
                <IconButton
-                  className="view-toggle__button"
                   icon="fa-solid fa-table-cells-large"
                   label="Grid view"
                   shortcut={APP_SHORTCUT_LABELS.gridView}
@@ -101,7 +98,6 @@ export const AppToolbar = memo(function AppToolbar({
             <span className="app-toolbar__divider" aria-hidden="true" />
 
             <IconButton
-               className="app-toolbar__settings-button"
                icon="fa-solid fa-gear"
                label="Open settings"
                shortcut={APP_SHORTCUT_LABELS.settings}

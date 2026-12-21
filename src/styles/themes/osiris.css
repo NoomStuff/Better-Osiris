@@ -43,51 +43,24 @@ html[data-theme="osiris"],
    --swatch-icon: hsl(286.3 54.5% 28.4%);
 }
 
-/* On desktop the header is bare against the page, so this theme paints the banner itself.
+/* On desktop the bar is bare against the page, so this theme paints the banner itself.
    On mobile the bar already uses --chrome-surface and gets the same banner as a card. */
 @media (min-width: 481px) {
+   html[data-theme="osiris"] #app {
+      --bar-height: 6.75rem;
+   }
+
    html[data-theme="osiris"] .mobile-bottom-bar {
-      display: flex;
-      flex-direction: column;
-      padding: 10px 16px 12px;
-      border-radius: 16px;
+      padding: 0.625rem 1rem;
+      border-radius: 1rem;
       background: var(--chrome-surface);
       box-shadow: var(--shadow);
       backdrop-filter: blur(14px);
    }
-
-   html[data-theme="osiris"] .weekbar {
-      padding: 0;
-   }
 }
 
-/* The one-row header keeps the banner; its padding sits outside the 52px row. */
 @media (min-width: 960px) {
-   html[data-theme="osiris"] {
-      --chrome-height: 96px;
+   html[data-theme="osiris"] #app {
+      --bar-height: 4.25rem;
    }
-
-   html[data-theme="osiris"] .mobile-bottom-bar {
-      display: grid;
-      height: 68px;
-      padding: 8px 16px;
-   }
-}
-
-/* The chrome layer is tuned for the purple banner; the fatal screen sits on the bare page instead. */
-html[data-theme="osiris"] .fatal-error-boundary {
-   color: var(--text-muted);
-}
-
-html[data-theme="osiris"] .fatal-error-boundary h1 {
-   color: var(--text-strong);
-}
-
-html[data-theme="osiris"] .fatal-error-boundary i {
-   color: var(--accent);
-}
-
-html[data-theme="osiris"] .fatal-error-boundary .button__surface {
-   border-color: var(--line-strong);
-   background: hsl(from var(--accent) h s l / 0.14);
 }

@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { notifyError } from "../lib/notyf";
 import { Button } from "./Button";
+import { ErrorLog, WeekOverlayState } from "./LoadingState";
 
 interface ErrorBoundaryProps {
    children: ReactNode;
@@ -19,7 +19,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
    }
 
    override componentDidCatch(error: unknown, errorInfo: ErrorInfo) {
-      notifyError(error, "The interface could not be rendered.", true, errorInfo.componentStack);
+      console.error(error, errorInfo.componentStack);
    }
 
    override render() {
@@ -27,24 +27,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
          return this.props.children;
       }
 
-      if (this.props.variant === "view") {
-         return (
-            <div className="view-error-boundary" role="alert">
-               <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
-               <p>This view could not be rendered.</p>
-               <small>{this.state.errorMessage}</small>
-               <Button onClick={() => this.setState({ errorMessage: null })}>Try again</Button>
-            </div>
-         );
-      }
-
+      const isView = this.props.variant === "view";
       return (
-         <main className="fatal-error-boundary" role="alert">
-            <i className="fa-solid fa-triangle-exclamation" aria-hidden="true" />
-            <h1>Better Osiris could not continue.</h1>
-            <p>{this.state.errorMessage}</p>
-            <Button onClick={() => window.location.reload()}>Reload app</Button>
-         </main>
+         <WeekOverlayState
+            title="Whoops"
+            detail={isView ? "Your timetable crashed." : "The page crashed."}
+            icon="fa-solid fa-triangle-exclamation"
+            role="alert"
+         >
+            {isView ? (
+               <Button onClick={() => this.setState({ errorMessage: null })}>Try again</Button>
+            ) : (
+               <Button onClick={() => window.location.reload()}>Reload</Button>
+            )}
+            <ErrorLog>{this.state.errorMessage}</ErrorLog>
+         </WeekOverlayState>
       );
    }
 }

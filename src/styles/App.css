@@ -1,65 +1,37 @@
 #app {
-   --app-padding: 20px;
+   --app-padding: 1.25rem;
    --app-top-padding: max(var(--app-padding), env(safe-area-inset-top));
-   min-height: 100vh;
+   --bar-height: 5.5rem;
+   --bar-gap: 0.5rem;
    min-height: 100dvh;
    padding: var(--app-top-padding) max(var(--app-padding), env(safe-area-inset-right)) max(var(--app-padding), env(safe-area-inset-bottom))
       max(var(--app-padding), env(safe-area-inset-left));
 }
 
-.app-content {
-   margin-top: 8px;
-}
-
 .mobile-bottom-bar {
-   display: contents;
-}
-
-/* The header layer speaks chrome: text, borders, and hover tints for everything that sits
-   on the page backdrop (desktop) or on the mobile bar card instead of the app frame. The
-   controls in the bar read their palette from the icon-button and action-group contracts
-   (the --ib and --ag custom properties), so remapping the aliases here rethemes the whole
-   bar at once. */
-.mobile-bottom-bar {
-   color: var(--chrome-strong);
-}
-
-.mobile-bottom-bar .eyebrow {
-   color: var(--chrome-muted);
-}
-
-.mobile-bottom-bar .icon-button {
-   --ib-line: var(--chrome-line);
-   --ib-line-hover: var(--chrome-line-strong);
-   --ib-bg: hsl(from var(--chrome-highlight) h s l / 0.035);
-   --ib-bg-hover: hsl(from var(--chrome-accent) h s l / 0.14);
-   --ib-text: var(--chrome-strong);
-}
-
-.mobile-bottom-bar .icon-button.is-selected {
-   --ib-line: hsl(from var(--chrome-accent) h s l / 0.28);
-   --ib-line-hover: hsl(from var(--chrome-accent) h s l / 0.28);
-   --ib-bg: hsl(from var(--chrome-accent) h s l / 0.12);
-   --ib-bg-hover: hsl(from var(--chrome-accent) h s l / 0.12);
-}
-
-.mobile-bottom-bar .action-group {
-   --ag-border: var(--chrome-line);
-   --ag-bg: hsl(from var(--chrome-highlight) h s l / 0.026);
-   --ag-thumb: hsl(from var(--chrome-accent) h s l / 0.12);
-   --ag-item: var(--chrome-dim);
-   --ag-item-hover-bg: hsl(from var(--chrome-accent) h s l / 0.08);
-   --ag-item-strong: var(--chrome-strong);
+   display: flex;
+   flex-direction: column;
+   gap: 0.5rem;
+   height: var(--bar-height);
+   margin-bottom: var(--bar-gap);
+   color: var(--text-strong);
 }
 
 .app-content-frame {
+   --viewport-height: 100dvh;
+   --frame-height: calc(var(--viewport-height) - var(--app-top-padding) - var(--bar-height) - var(--bar-gap) - var(--app-padding));
    position: relative;
-   border-radius: 24px;
+   overflow: hidden;
    border: 2px solid var(--line);
-   background:
+   border-radius: 1.5rem;
+   background: var(--frame-background);
+   box-shadow: var(--frame-shadow);
+
+   /* The paged phone grid draws its own frame, wider than the screen, from the same two values. */
+   --frame-background:
       linear-gradient(180deg, hsl(from var(--highlight) h s l / 0.02), hsl(from var(--highlight) h s l / 0.012)),
       hsl(from var(--surface) h s l / var(--frame-veil));
-   overflow: hidden;
+   --frame-shadow: 0 1px 0 hsl(from var(--highlight) h s l / 0.04) inset, 0 30px 60px -30px hsl(0 0% 0% / 0.5);
 }
 
 .app-content-frame[data-blank-week-underlay="true"] :is(.agenda-view, .grid-shell) {
@@ -68,32 +40,15 @@
 }
 
 .app-content-frame--agenda[data-blank-week-underlay="true"] {
-   max-height: calc(100dvh - var(--chrome-height) - var(--app-padding));
-}
-
-.app-content-frame--agenda {
-   min-height: 0;
+   max-height: var(--frame-height);
 }
 
 .app-content-frame--grid {
-   height: max(var(--grid-min-height, 520px), calc(100dvh - var(--chrome-height) - var(--app-padding)));
-   transition: none;
+   height: max(var(--grid-min-height), calc(var(--frame-height) * var(--grid-zoom)));
 }
 
-.app-content-frame--grid[data-zoom-animate="true"] {
+.app-content-frame--grid[data-zoom-animate="true"][data-roster-underlay="live"] {
    transition: height 420ms var(--ease-out);
-}
-
-.app-content-frame--grid[data-roster-underlay="overlay"] {
-   transition: none;
-}
-
-.app-content-frame--grid.app-content-frame--zoom-half {
-   height: max(var(--grid-min-height, 1040px), calc(200dvh - (var(--chrome-height) * 2) - (var(--app-padding) * 2)));
-}
-
-.app-content-frame--grid.app-content-frame--zoom-quarter {
-   height: max(var(--grid-min-height, 2080px), calc(400dvh - (var(--chrome-height) * 4) - (var(--app-padding) * 4)));
 }
 
 .view-enter {
@@ -165,17 +120,17 @@
 
 @media (max-width: 900px) {
    #app {
-      --app-padding: 14px;
+      --app-padding: 0.875rem;
    }
 }
 
 @media (max-width: 480px) {
    :root {
-      --mobile-toolbar-clearance: calc(120px + env(safe-area-inset-bottom));
+      --mobile-toolbar-clearance: calc(7.5rem + env(safe-area-inset-bottom));
    }
 
    #app {
-      --app-padding: 10px;
+      --app-padding: 0.625rem;
       padding-bottom: var(--mobile-toolbar-clearance);
    }
 
@@ -186,13 +141,13 @@
       bottom: 0;
       left: 0;
       z-index: 20;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 10px max(10px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-      border: 2px solid var(--chrome-line);
+      gap: 0.625rem;
+      height: auto;
+      margin: 0;
+      padding: 0.625rem max(0.625rem, env(safe-area-inset-right)) calc(0.625rem + env(safe-area-inset-bottom)) max(0.625rem, env(safe-area-inset-left));
+      border: 2px solid var(--line);
       border-bottom: 0;
-      border-radius: 18px 18px 0 0;
+      border-radius: 1.125rem 1.125rem 0 0;
       background: var(--chrome-surface);
       box-shadow: var(--shadow);
       backdrop-filter: blur(18px);
@@ -201,126 +156,40 @@
          border-color 260ms ease-out;
    }
 
-   /* Docked: the content has scrolled clear of the bar, so the bar sits on the bare page
-      and switches to the content surface. Re-mapping the chrome aliases makes every color
-      inside the bar follow; cohesive themes define both coats identically. */
    .mobile-bottom-bar[data-docked="true"] {
-      --chrome-strong: var(--text-strong);
-      --chrome-dim: var(--text-dim);
-      --chrome-muted: var(--text-muted);
-      --chrome-accent: var(--accent);
-      --chrome-warning: var(--warning);
-      --chrome-highlight: var(--highlight);
-      --chrome-line: var(--line);
-      --chrome-line-strong: var(--line-strong);
-      border-color: var(--line);
       background: hsl(from var(--surface) h s l / 0.92);
    }
 
+   .app-content {
+      margin-top: var(--bar-gap);
+   }
+
    .app-content-frame {
-      border-radius: 18px;
+      --frame-height: calc(var(--viewport-height) - var(--app-top-padding) - var(--bar-gap) - var(--mobile-toolbar-clearance));
+      border-radius: 1.125rem;
    }
 
-   .app-content-frame--agenda[data-blank-week-underlay="true"] {
-      max-height: calc(var(--stable-vh, 100dvh) - var(--mobile-toolbar-clearance) - var(--app-top-padding) - 8px);
-      max-height: calc(100dvh - var(--mobile-toolbar-clearance) - var(--app-top-padding) - 8px);
+   .app-content-frame--grid.app-content-frame--zoom-hour {
+      height: var(--frame-height);
    }
 
-   .app-content-frame--grid {
-      height: calc(var(--stable-vh, 100dvh) - var(--mobile-toolbar-clearance) - var(--app-top-padding) - 8px);
-      height: calc(100dvh - var(--mobile-toolbar-clearance) - var(--app-top-padding) - 8px);
-   }
-
-   .app-content-frame--grid.app-content-frame--zoom-half {
-      height: max(
-         var(--grid-min-height, 1040px),
-         calc(var(--stable-vh-double, 200vh) - (var(--chrome-height) * 2) - (var(--app-padding) * 2) - env(safe-area-inset-bottom))
-      );
-   }
-
-   .app-content-frame--grid.app-content-frame--zoom-quarter {
-      height: max(
-         var(--grid-min-height, 2080px),
-         calc(var(--stable-vh-quad, 400vh) - (var(--chrome-height) * 4) - (var(--app-padding) * 2) - env(safe-area-inset-bottom))
-      );
+   /* Taller than the screen, so it scrolls. A dynamic height would resize the rows as the browser
+      bar collapses mid-scroll. */
+   .app-content-frame--grid:not(.app-content-frame--zoom-hour) {
+      --viewport-height: 100svh;
    }
 }
 
-/* Wide screens put the chrome on one line: name left, the week centred between its arrows,
-   tools right. Below 960px the three no longer fit side by side, so the two-row layout stays. */
+/* Wide screens put the bar on one line: name left, the week centred between its arrows, tools right.
+   Below 960px the three no longer fit side by side. */
 @media (min-width: 960px) {
-   /* Bar height + top page padding + content gap, kept in sync with the fixed bar height below. */
-   html:root {
-      --chrome-height: 80px;
+   #app {
+      --bar-height: 3.25rem;
    }
 
    .mobile-bottom-bar {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template: 1fr / minmax(0, 1fr) auto minmax(0, 1fr);
       align-items: center;
-      height: 52px;
    }
-
-   /* The toolbar spans the row underneath the week group, so only its own controls take clicks. */
-   .mobile-bottom-bar > .app-toolbar {
-      grid-area: 1 / 1 / 2 / 4;
-      padding-bottom: 0;
-      pointer-events: none;
-   }
-
-   .mobile-bottom-bar > .app-toolbar > * {
-      pointer-events: auto;
-   }
-
-   /* The tools keep to their half of the row, clear of the centred week group (336px wide). */
-   .mobile-bottom-bar > .app-toolbar .app-toolbar__actions {
-      max-width: calc(50% - 180px);
-   }
-
-   .mobile-bottom-bar > .app-toolbar .action-group {
-      min-width: 120px;
-   }
-
-   /* The week reads as a title flanked by its arrows, no box: it is a heading, not a control group. */
-   .mobile-bottom-bar > .weekbar {
-      grid-area: 1 / 2 / 2 / 3;
-      /* Fixed so the arrows never move: fits the longest title, "Week 37: 14 Sept - 20 Sept". */
-      grid-template-columns: 32px 256px 32px;
-      gap: 8px;
-      padding: 0;
-   }
-
-   .mobile-bottom-bar > .weekbar .weekbar__content {
-      padding: 2px 12px;
-   }
-
-   .mobile-bottom-bar > .weekbar .weekbar__label {
-      font-size: 0.62rem;
-   }
-
-   .mobile-bottom-bar > .weekbar .weekbar__title {
-      font-size: 1.05rem;
-   }
-}
-
-/* ---- Hierarchy pass -------------------------------------------------------------------
-   Same layout, fewer competing signals in the grid: quieter rule lines, roomier cards, and
-   type that steps down in clear stages. The agenda keeps its colours and only gains a firmer
-   start time. */
-.app-content-frame {
-   box-shadow:
-      0 1px 0 hsl(from var(--highlight) h s l / 0.04) inset,
-      0 30px 60px -30px hsl(0 0% 0% / 0.5);
-}
-
-.agenda-class__time > span:first-child {
-   font-weight: 650;
-}
-
-.grid-line {
-   --line-opacity: 0.22;
-}
-
-.grid-line[data-major="true"] {
-   --line-opacity: 0.55;
 }

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
 import { useOsirisTokenSettings } from "../hooks/useOsirisTokenSettings";
 import { clearSessionToken } from "../lib/sessionStore";
-import { notifyError, notifySuccess, notifyWarning } from "../lib/notyf";
+import { notifyError, notifySuccess } from "../lib/notyf";
 import { OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
+import { TextField } from "./TextField";
+import "./RosterAccessSettings.css";
 
 interface RosterAccessSettingsProps {
    onTokenDraftChange: () => void;
@@ -27,16 +29,16 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
       tokenValidationStatus === "checking"
          ? "Checking whether OSIRIS accepts this token."
          : tokenValidationStatus === "expired"
-           ? "OSIRIS rejected your saved token, it likely expired. Paste a fresh one."
+           ? "OSIRIS rejected your saved token. It likely expired, so paste a fresh one."
            : tokenValidationStatus === "rejected"
              ? "OSIRIS rejected this token. Paste a fresh one and try again."
              : tokenValidationStatus === "save-unavailable"
-               ? "The token was not saved. Try again with the same token."
+               ? "The server didn't save your token. Try again with the same one."
                : tokenValidationStatus === "unavailable"
-                 ? "OSIRIS is unavailable. The roster will retry automatically."
+                 ? "OSIRIS is unavailable right now. Your timetable loads once it's back."
                  : hasCustomToken || hasBearerToken
-                   ? "Roster requests are using your saved bearer token."
-                   : "No bearer token is set.";
+                   ? "Your timetable loads with your saved bearer token."
+                   : "Add a bearer token to load your timetable.";
 
    useEffect(() => {
       if (successfulTokenValidationKey === null) {
@@ -49,22 +51,16 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
 
    const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
       event.preventDefault();
-      const nextToken = token.trim();
-      if (!nextToken) {
-         notifyWarning("Enter a bearer token first.");
-         return;
-      }
-
-      await onSaveToken(nextToken);
+      if (canSaveToken) await onSaveToken(token.trim());
    };
 
    const handleClear = useCallback(async () => {
       try {
          await clearSessionToken();
          setIsRemoveConfirmOpen(false);
-         notifySuccess("Osiris token removed successfully.");
+         notifySuccess("Bearer token removed.");
       } catch (requestError) {
-         notifyError(requestError, "Failed to remove Osiris token.");
+         notifyError(requestError, "Couldn't remove your bearer token.");
       }
    }, []);
 
@@ -74,19 +70,19 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
    return (
       <>
          <SettingsCard>
-            <SettingsItem title="Roster access" detail={tokenAccessDetail}>
-               <form className="settings-dialog__form" onSubmit={(event) => void handleSubmit(event)}>
-                  <label className="settings-dialog__field">
-                     <span className="settings-dialog__field-header">
+            <SettingsItem title="OSIRIS access" detail={tokenAccessDetail}>
+               <form className="token-form" onSubmit={(event) => void handleSubmit(event)}>
+                  <label className="token-form__field">
+                     <span className="token-form__label">
                         <span>Bearer token</span>
-                        <a href={OSIRIS_BEARER_TOKEN_HELP_URL} target="_blank" rel="noreferrer">
+                        <a className="link" href={OSIRIS_BEARER_TOKEN_HELP_URL} target="_blank" rel="noreferrer">
                            How to get one
                         </a>
                      </span>
-                     <input
+                     <TextField
                         type="password"
                         value={token}
-                        placeholder={hasCustomToken ? "Replace custom token" : "Bearer XXXXXXXXXXXXXXXXXXXXXXXXXXX"}
+                        placeholder={hasCustomToken ? "Paste a new token to replace it" : "Bearer XXXXXXXXXXXXXXXXXXXXXXXXXXX"}
                         autoComplete="off"
                         spellCheck={false}
                         disabled={isCheckingToken}
@@ -97,7 +93,7 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
                      />
                   </label>
 
-                  <div className="settings-dialog__actions">
+                  <div className="token-form__actions">
                      <Button variant="primary" type="submit" disabled={!canSaveToken}>
                         {isCheckingToken ? "Verifying..." : "Save"}
                      </Button>
@@ -119,7 +115,7 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
          <ConfirmDialog
             isOpen={isRemoveConfirmOpen}
             title="Remove bearer token?"
-            detail="This will remove the saved bearer token and reload the roster."
+            detail="Your timetable stays hidden until you add a new one."
             confirmLabel="Remove token"
             variant="danger"
             isConfirming={isTokenLoading}

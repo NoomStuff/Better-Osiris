@@ -172,7 +172,7 @@ export function PullToRefresh({ regionRef, enabled, isRefreshing, onRefresh }: P
 
    return (
       <div ref={indicatorRef} className="pull-to-refresh" data-phase={phase} data-source={isPulled ? "pull" : "auto"} aria-hidden="true">
-         <span className="pull-to-refresh__ring" />
+         <span className="spinner" />
       </div>
    );
 }

@@ -1,0 +1,9 @@
+.weekday-picker {
+   display: grid;
+   grid-template-columns: repeat(7, minmax(0, 1fr));
+   gap: 0.375rem;
+}
+
+.weekday-picker .button__surface {
+   padding: 0;
+}

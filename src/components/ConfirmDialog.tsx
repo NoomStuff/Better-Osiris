@@ -37,28 +37,21 @@ export function ConfirmDialog({
    return (
       <OverlayPanel
          className="confirm-dialog"
-         backdropClassName="confirm-dialog__backdrop"
-         surfaceClassName="confirm-dialog__panel"
          closeLabel={cancelLabel}
          labelledBy="confirm-dialog-title"
          dialogRole="alertdialog"
          isClosing={isClosing}
          onClose={closePanel}
       >
-         <div className="confirm-dialog__content">
-            <header className="confirm-dialog__header">
-               <h2 id="confirm-dialog-title">{title}</h2>
-               <p>{detail}</p>
-            </header>
-
-            <div className="confirm-dialog__actions">
-               <Button disabled={isConfirming} onClick={closePanel}>
-                  {cancelLabel}
-               </Button>
-               <Button variant={variant === "danger" ? "danger" : "primary"} disabled={isConfirming} onClick={onConfirm}>
-                  {isConfirming ? "Working..." : confirmLabel}
-               </Button>
-            </div>
+         <h2 id="confirm-dialog-title">{title}</h2>
+         <p>{detail}</p>
+         <div className="confirm-dialog__actions">
+            <Button disabled={isConfirming} onClick={closePanel}>
+               {cancelLabel}
+            </Button>
+            <Button variant={variant === "danger" ? "danger" : "primary"} disabled={isConfirming} onClick={onConfirm}>
+               {isConfirming ? "Working..." : confirmLabel}
+            </Button>
          </div>
       </OverlayPanel>
    );

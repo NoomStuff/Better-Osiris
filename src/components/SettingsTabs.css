@@ -1,6 +1,7 @@
 .settings-tabs {
-   --tab-gap: 4px;
-   --tab-height: 42px;
+   --tab-gap: 0.25rem;
+   --tab-height: 2.5rem;
+   --tabs-padding: 0.75rem;
    position: relative;
    display: grid;
    grid-auto-rows: var(--tab-height);
@@ -8,19 +9,17 @@
    gap: var(--tab-gap);
    min-height: 0;
    overflow-y: auto;
-   padding: 14px 12px;
+   padding: var(--tabs-padding);
    border-right: 1px solid var(--line);
 }
 
 .settings-tabs::before {
    content: "";
    position: absolute;
-   top: 14px;
-   right: 12px;
-   left: 12px;
+   inset: var(--tabs-padding) var(--tabs-padding) auto;
    height: var(--tab-height);
-   border-radius: 10px;
-   background: hsl(from var(--accent) h s l / 0.14);
+   border-radius: var(--control-radius);
+   background: var(--accent-fill);
    transform: translateY(calc(var(--tab-index) * (100% + var(--tab-gap))));
    transition: transform 300ms var(--ease-out);
 }
@@ -29,11 +28,11 @@
    position: relative;
    display: flex;
    align-items: center;
-   gap: 10px;
-   padding: 0 12px;
-   border-radius: 10px;
+   gap: 0.625rem;
+   padding: 0 0.75rem;
+   border-radius: 0.625rem;
    color: var(--text-dim);
-   font-size: 0.85rem;
+   font-size: 0.875rem;
    font-weight: 700;
    cursor: pointer;
    transition:
@@ -57,7 +56,7 @@
 
 .settings-tabs__tab i {
    width: 1.25em;
-   font-size: 1.1rem;
+   font-size: 1.125rem;
    text-align: center;
    transition: transform 260ms var(--bounce-overshoot);
 }
@@ -71,17 +70,17 @@
 }
 
 .settings-tabs__alert {
-   width: 8px;
-   height: 8px;
+   width: 0.5rem;
+   height: 0.5rem;
    margin-left: auto;
-   border-radius: 50%;
+   border-radius: 9999px;
    background: var(--warning);
 }
 
 .settings-panel:not([hidden]) {
    display: grid;
    align-content: start;
-   gap: 12px;
+   gap: 0.75rem;
 }
 
 [data-direction] > .settings-panel:not([hidden]) {
@@ -112,28 +111,26 @@
 
 @media (max-width: 640px) {
    .settings-tabs {
-      --tab-height: 52px;
+      --tab-height: 3.25rem;
+      --tabs-padding: 0.5rem;
       grid-auto-flow: column;
       grid-auto-columns: minmax(0, 1fr);
-      padding: 8px 10px;
       border-right: 0;
       border-bottom: 1px solid var(--line);
    }
 
    .settings-tabs::before {
-      top: 8px;
       right: auto;
-      left: 10px;
-      width: calc((100% - 20px - (var(--tab-count) - 1) * var(--tab-gap)) / var(--tab-count));
+      width: calc((100% - 2 * var(--tabs-padding) - (var(--tab-count) - 1) * var(--tab-gap)) / var(--tab-count));
       transform: translateX(calc(var(--tab-index) * (100% + var(--tab-gap))));
    }
 
    .settings-tabs__tab {
       flex-direction: column;
       justify-content: center;
-      gap: 4px;
-      padding: 0 2px;
-      font-size: 0.68rem;
+      gap: 0.25rem;
+      padding: 0 0.125rem;
+      font-size: 0.65rem;
    }
 
    .settings-tabs__tab i {
@@ -142,8 +139,8 @@
 
    .settings-tabs__alert {
       position: absolute;
-      top: 8px;
-      right: calc(50% - 16px);
+      top: 0.5rem;
+      right: calc(50% - 1rem);
    }
 
    [data-direction] > .settings-panel:not([hidden]) {
@@ -157,17 +154,13 @@
 
 @media (max-height: 500px) {
    .settings-tabs {
-      --tab-height: 36px;
-      padding-block: 8px;
-   }
-
-   .settings-tabs::before {
-      top: 8px;
+      --tab-height: var(--control-height);
+      --tabs-padding: 0.5rem;
    }
 
    .settings-tabs__tab {
       flex-direction: row;
-      gap: 8px;
+      gap: 0.5rem;
    }
 
    .settings-tabs__alert {
@@ -176,18 +169,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-   .settings-tabs::before,
-   .settings-tabs__tab,
-   .settings-tabs__tab i {
-      transition: none;
-   }
-
    .settings-tabs__tab:is(:hover, :active),
    .settings-tabs__tab:hover i {
       transform: none;
-   }
-
-   [data-direction] > .settings-panel:not([hidden]) {
-      animation: none;
    }
 }

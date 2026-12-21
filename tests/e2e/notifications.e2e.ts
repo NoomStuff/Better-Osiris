@@ -97,7 +97,7 @@ test("reminder number field supports editing, cancellation, bounds and persisten
    await field.getByRole("button", { name: "Minutes before class: 60 min", exact: true }).click();
    await field.getByRole("textbox").fill("12");
    await field.getByRole("textbox").press("Escape");
-   await expect(page.getByRole("dialog", { name: "Preferences" })).toBeVisible();
+   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
    await expect(field.getByRole("button", { name: "Minutes before class: 60 min", exact: true })).toBeFocused();
    await page.reload();
    await openSettings(page, "Alerts");

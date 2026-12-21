@@ -3,6 +3,8 @@ import { OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "
 import { useClock } from "../hooks/useClock";
 import "./LoadingState.css";
 import { Button } from "./Button";
+import { IconButton } from "./IconButton";
+import { TextField } from "./TextField";
 
 interface WeekOverlayStateProps {
    title: string;
@@ -38,7 +40,7 @@ interface BearerTokenStateProps {
 export function WeekOverlayState({ title, detail, icon, spinning = false, role, children }: WeekOverlayStateProps) {
    return (
       <div className="roster-overlay-state" role={role}>
-         {spinning ? <span className="spinner roster-overlay-state__spinner" /> : null}
+         {spinning ? <span className="spinner" /> : null}
          {icon ? <i className={icon} aria-hidden="true" /> : null}
          <h3>{title}</h3>
          <p>{detail}</p>
@@ -48,13 +50,13 @@ export function WeekOverlayState({ title, detail, icon, spinning = false, role, 
 }
 
 export function LoadingState({ message }: LoadingStateProps) {
-   return <WeekOverlayState title="Loading roster" detail={message} spinning role="status" />;
+   return <WeekOverlayState title="Loading your timetable" detail={message} spinning role="status" />;
 }
 
 export function ErrorState({ title, detail, log, retryAt = 0, isRetrying, canRetry, onRetry }: ErrorStateProps) {
    const now = useClock(1_000);
    const secondsUntilRetry = Math.ceil(Math.max(0, retryAt - now.getTime()) / 1_000);
-   const retryText = isRetrying ? "Retrying now..." : secondsUntilRetry > 0 ? `Retrying in ${secondsUntilRetry}s.` : "Retrying soon.";
+   const retryText = isRetrying ? "Trying again now..." : secondsUntilRetry > 0 ? `Trying again in ${secondsUntilRetry}s.` : "Trying again soon.";
 
    return (
       <WeekOverlayState title={title} detail={detail} icon="fa-solid fa-triangle-exclamation" role="alert">
@@ -64,11 +66,17 @@ export function ErrorState({ title, detail, log, retryAt = 0, isRetrying, canRet
                Try again
             </Button>
          ) : null}
-         <details className="roster-overlay-state__log">
-            <summary>Error log</summary>
-            <p>Error: {log}</p>
-         </details>
+         <ErrorLog>{log}</ErrorLog>
       </WeekOverlayState>
+   );
+}
+
+export function ErrorLog({ children }: { children: string }) {
+   return (
+      <details className="roster-overlay-state__log">
+         <summary>Error log</summary>
+         <p>{children}</p>
+      </details>
    );
 }
 
@@ -78,27 +86,27 @@ export function BearerTokenState({ token, status, onTokenChange, onSubmit }: Bea
    const content = {
       required: {
          title: "Bearer token required",
-         detail: "Paste your OSIRIS bearer token to load the roster. You can change it any time from settings.",
+         detail: "Paste your OSIRIS bearer token to see your timetable. You can change it later in settings.",
       },
       checking: {
          title: "Checking bearer token",
-         detail: "Waiting for OSIRIS to return your roster.",
+         detail: "Waiting for OSIRIS to send your timetable.",
       },
       rejected: {
          title: "Bearer token rejected",
-         detail: "OSIRIS did not accept this token. Paste a fresh token and try again.",
+         detail: "OSIRIS didn't accept this token. Paste a fresh one and try again.",
       },
       expired: {
          title: "Bearer token expired",
-         detail: "OSIRIS no longer accepts your saved token. It likely expired; paste a fresh one to continue.",
+         detail: "OSIRIS no longer accepts your saved token. Paste a fresh one to continue.",
       },
       unavailable: {
-         title: "Could not check bearer token",
-         detail: "OSIRIS is unavailable right now. Your token was saved; the roster will retry automatically.",
+         title: "Couldn't check bearer token",
+         detail: "OSIRIS is unavailable right now. Your token is saved, and your timetable loads once it's back.",
       },
       "save-unavailable": {
-         title: "Could not save bearer token",
-         detail: "The server is unavailable right now. Your token was not saved. Try again with the same token.",
+         title: "Couldn't save bearer token",
+         detail: "The server is unavailable right now. Try again with the same token.",
       },
    }[status];
 
@@ -120,11 +128,11 @@ export function BearerTokenState({ token, status, onTokenChange, onSubmit }: Bea
          role={isChecking ? "status" : status === "required" ? undefined : "alert"}
       >
          <form className="roster-overlay-state__form" onSubmit={handleSubmit}>
-            <a className="roster-overlay-state__help-link" href={OSIRIS_BEARER_TOKEN_HELP_URL} target="_blank" rel="noreferrer">
+            <a className="link" href={OSIRIS_BEARER_TOKEN_HELP_URL} target="_blank" rel="noreferrer">
                Learn how to get your bearer token
             </a>
             <div className="roster-overlay-state__token-row">
-               <input
+               <TextField
                   type="password"
                   value={token}
                   aria-label="Bearer token"
@@ -134,9 +142,7 @@ export function BearerTokenState({ token, status, onTokenChange, onSubmit }: Bea
                   disabled={isChecking}
                   onChange={(event) => onTokenChange(event.target.value)}
                />
-               <button className="roster-overlay-state__button" type="submit" aria-label="Load roster" disabled={!canSave}>
-                  <i className="fa-solid fa-arrow-right" aria-hidden="true" />
-               </button>
+               <IconButton icon="fa-solid fa-arrow-right" label="Load timetable" type="submit" variant="primary" disabled={!canSave} />
             </div>
          </form>
       </WeekOverlayState>

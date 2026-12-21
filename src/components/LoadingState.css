@@ -5,54 +5,52 @@
    display: grid;
    align-content: center;
    justify-items: center;
-   gap: 16px;
-   padding: 8px;
-   text-align: center;
-   font-weight: 500;
-   color: var(--text-dim);
+   gap: 1rem;
+   padding: 0.5rem;
    background: hsl(from var(--surface) h s l / 0.4);
+   color: var(--text-dim);
+   font-weight: 500;
+   text-align: center;
    backdrop-filter: blur(4px);
 }
 
+/* A crash of the whole app leaves this as the only thing on the page. */
+#app:has(> .roster-overlay-state) {
+   min-height: 100dvh;
+}
+
 .roster-overlay-state > * {
-   max-width: 600px;
+   max-width: 37.5rem;
    margin: 0;
 }
 
-.roster-overlay-state i {
+.roster-overlay-state > i {
    color: var(--accent);
    font-size: 4rem;
    opacity: 0.86;
+}
+
+.roster-overlay-state[role="alert"] > i {
+   color: var(--warning);
+}
+
+.roster-overlay-state > .spinner {
+   font-size: 3rem;
 }
 
 .roster-overlay-state h3 {
    color: var(--text-strong);
    font-size: clamp(1.6rem, 4vw, 2.2rem);
    line-height: 1.05;
-   font-weight: 700;
-}
-
-.roster-overlay-state[role="alert"] > i {
-   color: var(--warning);
-   filter: drop-shadow(0 10px 22px hsl(from var(--warning) h s l / 0.16));
-}
-
-.roster-overlay-state__spinner {
-   margin-bottom: 2px;
 }
 
 .roster-overlay-state__retry {
-   display: block;
    color: var(--accent);
-   font-weight: 700;
-   margin-top: 16px;
 }
 
 .roster-overlay-state__log {
-   margin: 0;
-   font-weight: 300;
-   font-size: 0.9em;
    color: var(--text-muted);
+   font-size: 0.875rem;
 }
 
 .roster-overlay-state__log summary {
@@ -60,83 +58,23 @@
 }
 
 .roster-overlay-state__log p {
-   margin: 6px 0 0;
+   margin: 0.5rem 0 0;
    overflow-wrap: anywhere;
 }
 
 .roster-overlay-state__form {
    display: grid;
-   gap: 10px;
-   width: min(440px, 100%);
-   margin-top: 8px;
+   justify-items: center;
+   gap: 0.75rem;
+   width: min(27.5rem, 100%);
 }
 
-.roster-overlay-state__help-link {
-   justify-self: center;
-   color: var(--accent);
-   font-size: 0.86rem;
-   font-weight: 700;
-   text-decoration: none;
-}
-
-.roster-overlay-state__help-link:hover {
-   text-decoration: underline;
+.roster-overlay-state__form .link {
+   font-size: 0.875rem;
 }
 
 .roster-overlay-state__token-row {
-   display: grid;
-   grid-template-columns: minmax(0, 1fr) 44px;
-   gap: 10px;
-   align-items: center;
-}
-
-.roster-overlay-state__token-row input {
+   display: flex;
+   gap: 0.5rem;
    width: 100%;
-   min-width: 0;
-   height: 44px;
-   border: 2px solid var(--line);
-   border-radius: 10px;
-   background: hsl(from var(--highlight) h s l / 0.055);
-   color: var(--text-strong);
-   padding: 0 12px;
-   outline: none;
-}
-
-.roster-overlay-state__token-row input:focus {
-   border-color: hsl(from var(--accent) h s l / 0.5);
-   background: hsl(from var(--highlight) h s l / 0.075);
-}
-
-.roster-overlay-state__token-row input:focus-visible {
-   outline: 3px solid hsl(from var(--accent) h s l / 0.72);
-   outline-offset: 2px;
-}
-
-.roster-overlay-state__button {
-   width: 44px;
-   height: 44px;
-   border: 2px solid hsl(from var(--accent) h s l / 0.45);
-   border-radius: 10px;
-   background: hsl(from var(--accent) h s l / 0.14);
-   color: var(--text-strong);
-   padding: 0;
-   font-size: 1rem;
-   cursor: pointer;
-}
-
-.roster-overlay-state__button i {
-   /* Overrides the large accent glyph styling .roster-overlay-state i applies to every icon. */
-   color: currentColor;
-   font-size: 1rem;
-   opacity: 1;
-}
-
-.roster-overlay-state__button:hover:not(:disabled) {
-   border-color: hsl(from var(--accent) h s l / 0.62);
-   background: hsl(from var(--accent) h s l / 0.2);
-}
-
-.roster-overlay-state__button:disabled {
-   cursor: not-allowed;
-   opacity: 0.42;
 }

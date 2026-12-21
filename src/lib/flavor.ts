@@ -22,7 +22,7 @@ const EMPTY_TODAY_MESSAGES = [
    },
    {
       icon: "fa-solid fa-magnifying-glass",
-      title: "Whats this? Nothing.",
+      title: "What's this? Nothing.",
       detail: "A suspiciously peaceful day.",
    },
    {
@@ -71,7 +71,7 @@ const EMPTY_WEEK_MESSAGES = [
    {
       icon: "fa-regular fa-calendar-check",
       title: "Blank week. Beautiful.",
-      detail: "Enjoy the rare moment where the roster has nothing to say.",
+      detail: "Enjoy the rare moment where the timetable has nothing to say.",
    },
    {
       icon: "fa-solid fa-mug-saucer",
@@ -81,7 +81,7 @@ const EMPTY_WEEK_MESSAGES = [
    {
       icon: "fa-regular fa-calendar",
       title: "Nothing scheduled this week.",
-      detail: "The roster is empty, spend this time wisely.",
+      detail: "The timetable is empty, spend this time wisely.",
    },
    {
       icon: "fa-solid fa-door-open",

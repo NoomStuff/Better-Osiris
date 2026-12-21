@@ -1,34 +1,61 @@
 .button {
-   /* A button reads its whole palette from these. Contexts (banners, pickers, error screens)
-      retheme buttons by overriding them on an ancestor instead of restyling .button__surface. */
    --btn-line: var(--line);
    --btn-line-hover: var(--line-strong);
-   --btn-bg: hsl(from var(--highlight) h s l / 0.035);
-   --btn-bg-hover: hsl(from var(--highlight) h s l / 0.06);
+   --btn-bg: var(--fill);
+   --btn-bg-hover: var(--fill-hover);
    --btn-text: var(--text-strong);
+   --btn-radius: var(--control-radius);
 
-   position: relative;
    display: inline-flex;
-   color: inherit;
+}
+
+.button--primary,
+.button[data-pressed="true"] {
+   --btn-line: var(--accent-line);
+   --btn-line-hover: hsl(from var(--accent) h s l / 0.7);
+   --btn-bg: var(--accent-fill);
+   --btn-bg-hover: hsl(from var(--accent) h s l / 0.22);
+}
+
+.button[data-pressed="true"] {
+   --btn-text: var(--accent);
+}
+
+.button--danger {
+   --btn-line: hsl(from var(--danger) h s l / 0.58);
+   --btn-line-hover: hsl(from var(--danger) h s l / 0.76);
+   --btn-bg: hsl(from var(--danger) h s l / 0.14);
+   --btn-bg-hover: hsl(from var(--danger) h s l / 0.22);
+   --btn-text: var(--danger-bright);
+}
+
+.button--warning {
+   --btn-line: hsl(from var(--warning) h s l / 0.5);
+   --btn-line-hover: hsl(from var(--warning) h s l / 0.75);
+   --btn-bg: hsl(from var(--warning) h s l / 0.14);
+   --btn-bg-hover: hsl(from var(--warning) h s l / 0.22);
 }
 
 .button__control {
    width: 100%;
    padding: 0;
-   color: inherit;
+   border-radius: var(--btn-radius);
    cursor: pointer;
-   /* Mirrors the surface radius so the keyboard focus outline rounds with the chip. */
-   border-radius: 10px;
+}
+
+.button__control:disabled {
+   cursor: not-allowed;
+   opacity: 0.45;
 }
 
 .button__surface {
-   display: inline-flex;
+   display: flex;
    align-items: center;
    justify-content: center;
-   min-height: 38px;
-   padding: 0 14px;
+   min-height: var(--control-height);
+   padding-inline: 0.875rem;
    border: 2px solid var(--btn-line);
-   border-radius: 10px;
+   border-radius: inherit;
    background: var(--btn-bg);
    color: var(--btn-text);
    font-size: 0.8rem;
@@ -42,8 +69,7 @@
       color 220ms ease-out;
 }
 
-.button:hover .button__control:not(:disabled) .button__surface,
-.button__control:focus-visible .button__surface {
+.button__control:is(:hover, :focus-visible):not(:disabled) .button__surface {
    border-color: var(--btn-line-hover);
    background: var(--btn-bg-hover);
    box-shadow: 0 5px 12px hsl(0 0% 0% / 0.14);
@@ -54,41 +80,12 @@
    transform: scale(0.98);
 }
 
-.button__control:disabled {
-   cursor: not-allowed;
-}
-
-.button__control:disabled .button__surface {
-   opacity: 0.45;
-}
-
-.button--primary {
-   --btn-line: hsl(from var(--accent) h s l / 0.45);
-   --btn-bg: hsl(from var(--accent) h s l / 0.14);
-}
-
-.button--danger {
-   --btn-line: hsl(from var(--danger) h s l / 0.58);
-   --btn-bg: hsl(from var(--danger) h s l / 0.14);
-   --btn-text: var(--danger-bright);
-   --btn-line-hover: hsl(from var(--danger) h s l / 0.76);
-   --btn-bg-hover: hsl(from var(--danger) h s l / 0.22);
-}
-
-.button--warning {
-   --btn-line: hsl(from var(--warning) h s l / 0.5);
-   --btn-bg: hsl(from var(--warning) h s l / 0.14);
-   --btn-line-hover: hsl(from var(--warning) h s l / 0.75);
-   --btn-bg-hover: hsl(from var(--warning) h s l / 0.22);
-}
-
-.button--compact .button__control {
-   border-radius: 8px;
+.button--compact {
+   --btn-radius: 0.5rem;
 }
 
 .button--compact .button__surface {
-   min-height: 30px;
-   padding: 0 10px;
-   border-radius: 8px;
-   font-size: 0.72rem;
+   min-height: 1.75rem;
+   padding-inline: 0.625rem;
+   font-size: 0.75rem;
 }

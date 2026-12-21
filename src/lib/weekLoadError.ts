@@ -14,7 +14,7 @@ export interface WeekLoadError {
 export function toWeekLoadError(error: unknown, options: { hadSuccessfulLoad?: boolean } = {}): WeekLoadError {
    if (error instanceof WeekRequestError) {
       return {
-         title: "Could not load your roster.",
+         title: "Couldn't load your timetable",
          detail: "Osiris did not hand over the goods.",
          log: error.message,
          isAuthRelated: error.isAuthRelated,
@@ -25,9 +25,9 @@ export function toWeekLoadError(error: unknown, options: { hadSuccessfulLoad?: b
    }
 
    return {
-      title: "Could not load your roster.",
-      detail: "The request crashed before it could finish.",
-      log: error instanceof Error ? error.message : "Unknown roster fetch error.",
+      title: "Couldn't load your timetable",
+      detail: "The request failed before it could finish.",
+      log: error instanceof Error ? error.message : "Unknown timetable fetch error.",
       isAuthRelated: false,
       retryable: error instanceof TypeError || (error instanceof DOMException && error.name === "TimeoutError"),
    };

@@ -1,102 +1,93 @@
 .overlay-panel {
-   --sheet-overhang: 120px;
+   --panel-gutter: 1.5rem;
+   --panel-width: 45rem;
+   --panel-enter: 260ms;
+   /* How far a phone sheet runs past the bottom edge, so a bounce or an upward stretch shows more of
+      the same card instead of a gap. */
+   --sheet-overhang: 7.5rem;
    position: fixed;
    inset: 0;
-   overflow: hidden;
-}
-
-.overlay-panel--center {
+   z-index: 60;
    display: grid;
    place-items: center;
+   padding: 1rem;
+   /* Not hidden: focus could still scroll a sheet's overhang into view. */
+   overflow: clip;
 }
 
 .overlay-panel--bottom {
-   display: flex;
-   align-items: flex-end;
-   justify-content: center;
+   --panel-enter: 420ms;
+   align-items: end;
 }
 
 .overlay-panel__backdrop {
    position: absolute;
    inset: 0;
-   border: 0;
-   border-radius: 0;
    padding: 0;
-   appearance: none;
+   background: var(--backdrop);
    cursor: pointer;
+   animation: panel-fade 220ms ease both;
 }
 
 .overlay-panel__surface {
    position: relative;
-   z-index: 1;
-   min-width: 0;
+   width: min(var(--panel-width), 100%);
 }
 
 .overlay-panel__surface * {
    min-width: 0;
 }
 
-.overlay-panel__tooltips {
-   position: absolute;
-   inset: 0;
-   z-index: 2;
-   pointer-events: none;
-}
-
-.overlay-panel--sheet {
-   z-index: 30;
-   padding: 18px;
-}
-
-.overlay-panel__shade {
-   background: var(--backdrop);
-   animation: panel-fade 220ms ease both;
-}
-
-.overlay-panel--sheet[data-closing="true"] .overlay-panel__shade {
-   animation: panel-fade-out 220ms ease both;
-}
-
 .overlay-panel__card {
-   --panel-gutter: 24px;
+   position: relative;
    display: grid;
    grid-template-rows: auto minmax(0, 1fr);
-   width: min(720px, calc(100vw - 36px));
-   max-height: min(78vh, 680px);
+   max-height: min(78dvh, 42.5rem);
    overflow: hidden;
    border: 1px solid var(--line-strong);
-   border-radius: 22px 22px 16px 16px;
+   border-radius: var(--panel-radius);
    background: var(--overlay-surface);
    box-shadow: var(--shadow);
    backdrop-filter: blur(24px);
-   animation: panel-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+   animation: panel-rise var(--panel-enter) var(--ease-out) both;
 }
 
-.overlay-panel--sheet[data-closing="true"] .overlay-panel__card {
+.overlay-panel[data-closing="true"] .overlay-panel__backdrop {
+   animation: panel-fade-out 220ms ease both;
+}
+
+.overlay-panel[data-closing="true"] .overlay-panel__card {
    animation: panel-drop 220ms ease both;
 }
 
 .overlay-panel__header {
-   display: flex;
-   align-items: flex-start;
-   gap: 16px;
-   padding: 24px calc(var(--panel-gutter) + 44px) 20px var(--panel-gutter);
+   padding: 1.25rem calc(var(--panel-gutter) + 3.5rem) 1.25rem var(--panel-gutter);
+   border-bottom: 1px solid var(--line);
    touch-action: pan-y;
 }
 
-.overlay-panel__sheet {
-   position: relative;
+.overlay-panel__header h2 {
+   margin: 0;
+   color: var(--text-strong);
+   font-size: 1.4rem;
+   line-height: 1.2;
+}
+
+.overlay-panel__close {
+   position: absolute;
+   top: 1rem;
+   right: 1rem;
+   z-index: 1;
 }
 
 .overlay-panel__grabber {
    display: none;
 }
 
-.overlay-panel__close {
+.overlay-panel__tooltips {
    position: absolute;
-   top: 20px;
-   right: 20px;
-   z-index: 2;
+   inset: 0;
+   pointer-events: none;
 }
 
 @keyframes sheet-rise {
@@ -142,10 +133,6 @@
 }
 
 @keyframes panel-fade-out {
-   from {
-      opacity: 1;
-   }
-
    to {
       opacity: 0;
    }
@@ -163,36 +150,24 @@
    }
 }
 
+/* Sheets rise from the bottom edge on a soft spring and drop straight back down. */
 @media (max-width: 480px) {
    .overlay-panel--sheet {
-      padding: 12px 0 0;
+      --panel-gutter: 1.25rem;
+      align-items: end;
+      padding: 0.75rem 0 0;
    }
 
-   /* The sheet runs an overhang past the bottom edge, so a bounce or an upward stretch shows more
-      of the same card instead of a gap. */
    .overlay-panel--sheet .overlay-panel__surface {
       width: 100%;
       margin-bottom: calc(-1 * var(--sheet-overhang));
    }
 
-   .overlay-panel__card {
-      --panel-gutter: 20px;
-      width: 100%;
-      max-height: calc(min(86dvh, 680px) + var(--sheet-overhang));
+   .overlay-panel--sheet .overlay-panel__card {
+      max-height: calc(min(86dvh, 42.5rem) + var(--sheet-overhang));
       padding-bottom: calc(var(--sheet-overhang) + env(safe-area-inset-bottom));
       border-bottom: 0;
-      border-radius: 20px 20px 0 0;
-   }
-
-   .overlay-panel__header {
-      padding-top: 22px;
-      padding-right: var(--panel-gutter);
-      padding-bottom: 17px;
-   }
-
-   /* Sheets rise from the bottom edge on a soft spring and drop straight back down. A swipe has
-      already carried the sheet away, so its close skips the drop. */
-   .overlay-panel--sheet .overlay-panel__card {
+      border-radius: var(--panel-radius) var(--panel-radius) 0 0;
       animation: sheet-rise 600ms var(--spring-soft) both;
    }
 
@@ -200,32 +175,30 @@
       animation: sheet-drop 240ms cubic-bezier(0.3, 0, 0.6, 1) both;
    }
 
+   /* A swipe has already carried the sheet away, so its close skips the drop. */
    .overlay-panel--sheet[data-swiped="true"] .overlay-panel__card {
       animation: none;
    }
 
-   .overlay-panel__grabber {
+   .overlay-panel--sheet .overlay-panel__header {
+      padding-right: var(--panel-gutter);
+   }
+
+   .overlay-panel--sheet .overlay-panel__grabber {
       position: absolute;
-      top: 7px;
-      left: calc(50% - 18px);
-      z-index: 2;
+      top: 0.5rem;
+      left: 50%;
       display: block;
-      width: 36px;
-      height: 5px;
-      border-radius: 3px;
+      width: 2.25rem;
+      height: 0.25rem;
+      border-radius: 9999px;
       background: var(--line-strong);
       pointer-events: none;
+      translate: -50%;
    }
 
    /* Phones close a sheet by swiping it down or tapping above it. */
-   .overlay-panel__close {
+   .overlay-panel--sheet .overlay-panel__close {
       display: none;
-   }
-}
-@media (prefers-reduced-motion: reduce) {
-   .overlay-panel__shade,
-   .overlay-panel .overlay-panel__card,
-   .overlay-panel[data-closing="true"] .overlay-panel__card {
-      animation: none;
    }
 }

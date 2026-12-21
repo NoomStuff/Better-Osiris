@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { lockPageScroll } from "../lib/pageScrollLock";
 import {
    abandonOverlayHistoryEntry,
@@ -28,20 +28,18 @@ const FOCUSABLE_SELECTOR = [
 interface OverlayPanelBaseProps {
    children: ReactNode;
    className?: string;
-   surfaceClassName?: string;
-   backdropClassName?: string;
    closeLabel: string;
    /** Adds an X in the card's top-right corner, first in tab order. */
    showCloseButton?: boolean;
+   /** `bottom` rests on the lower edge of the screen. */
    placement?: "center" | "bottom";
    isClosing?: boolean;
    closeOnEscape?: boolean;
+   /** Makes the panel a bottom sheet on phones that follows the finger down. */
    closeOnSwipeDown?: boolean;
    initialFocusSelector?: string;
    swipeIgnoreSelector?: string;
    onClose: () => void;
-   rootProps?: HTMLAttributes<HTMLDivElement>;
-   surfaceProps?: HTMLAttributes<HTMLElement>;
    dialogRole?: "dialog" | "alertdialog";
 }
 
@@ -50,8 +48,6 @@ type OverlayPanelProps = OverlayPanelBaseProps & ({ labelledBy: string; label?: 
 export function OverlayPanel({
    children,
    className,
-   surfaceClassName,
-   backdropClassName,
    closeLabel,
    showCloseButton = false,
    labelledBy,
@@ -63,8 +59,6 @@ export function OverlayPanel({
    initialFocusSelector,
    swipeIgnoreSelector,
    onClose,
-   rootProps,
-   surfaceProps,
    dialogRole = "dialog",
 }: OverlayPanelProps) {
    const overlayId = useId();
@@ -77,32 +71,13 @@ export function OverlayPanel({
    useOverlayHistoryEntry(overlayId, onClose);
    useEffect(lockPageScroll, []);
 
-   const rootClassName = ["overlay-panel", `overlay-panel--${placement}`, className, rootProps?.className].filter(Boolean).join(" ");
-   const backdropClassNames = ["overlay-panel__backdrop", backdropClassName].filter(Boolean).join(" ");
-   const surfaceClassNames = ["overlay-panel__sheet", surfaceClassName, surfaceProps?.className].filter(Boolean).join(" ");
-
-   const handleSurfaceKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
-      surfaceProps?.onKeyDown?.(event);
-      if (event.defaultPrevented || event.key !== "Tab") {
-         return;
-      }
-
-      trapTabFocus(event, event.currentTarget);
-   };
+   const rootClassName = ["overlay-panel", `overlay-panel--${placement}`, closeOnSwipeDown ? "overlay-panel--sheet" : "", className].filter(Boolean).join(" ");
 
    return createPortal(
       <TooltipPortalProvider target={tooltipRoot}>
-         <div
-            {...rootProps}
-            className={rootClassName}
-            data-overlay-id={overlayId}
-            ref={rootRef}
-            role="presentation"
-            data-closing={isClosing ? "true" : undefined}
-         >
-            <button className={backdropClassNames} type="button" aria-label={closeLabel} onClick={onClose} />
+         <div className={rootClassName} data-overlay-id={overlayId} ref={rootRef} role="presentation" data-closing={isClosing ? "true" : undefined}>
+            <button className="overlay-panel__backdrop" type="button" aria-label={closeLabel} onClick={onClose} />
             <section
-               {...surfaceProps}
                className="overlay-panel__surface"
                role={dialogRole}
                aria-modal="true"
@@ -110,13 +85,11 @@ export function OverlayPanel({
                aria-label={label}
                ref={surfaceRef}
                tabIndex={-1}
-               onClick={(event) => {
-                  event.stopPropagation();
-                  surfaceProps?.onClick?.(event);
+               onKeyDown={(event) => {
+                  if (!event.defaultPrevented && event.key === "Tab") trapTabFocus(event, event.currentTarget);
                }}
-               onKeyDown={handleSurfaceKeyDown}
             >
-               <div className={surfaceClassNames}>
+               <div className="overlay-panel__card">
                   {showCloseButton ? (
                      <IconButton className="overlay-panel__close" icon="fa-solid fa-xmark" label={closeLabel} tooltipPlacement="bottom" onClick={onClose} />
                   ) : null}

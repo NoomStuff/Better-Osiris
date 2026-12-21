@@ -1,0 +1,25 @@
+.token-form {
+   display: grid;
+   gap: 0.875rem;
+}
+
+.token-form__field {
+   display: grid;
+   gap: 0.5rem;
+   color: var(--text-dim);
+   font-size: 0.8rem;
+   font-weight: 700;
+}
+
+.token-form__label {
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: space-between;
+   gap: 0.5rem;
+}
+
+.token-form__actions {
+   display: flex;
+   justify-content: end;
+   gap: 0.625rem;
+}

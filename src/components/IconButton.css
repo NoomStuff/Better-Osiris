@@ -1,41 +1,35 @@
 .icon-button {
-   /* Palette overridable by context: the chrome layer rethemes the mobile bar's buttons. */
-   --ib-line: var(--line);
-   --ib-line-hover: var(--line-strong);
-   --ib-bg: hsl(from var(--highlight) h s l / 0.035);
-   --ib-bg-hover: hsl(from var(--accent) h s l / 0.14);
-   --ib-text: var(--text-strong);
+   --icon-hover: icon-button-pop;
 
    position: relative;
-   width: 36px;
-   height: 36px;
-   padding: 0;
    display: inline-flex;
-   align-items: center;
-   justify-content: center;
-   color: inherit;
+   flex: none;
+   width: var(--control-height);
+   height: var(--control-height);
+   padding: 0;
+   border-radius: var(--control-radius);
+   color: var(--text-strong);
    cursor: pointer;
-   /* Mirrors the surface radius so the keyboard focus outline rounds with the chip. */
-   border-radius: 10px;
 }
 
-/* Invisible hit-area extension: keeps the visual 36px chip but reaches the ~44px touch-target guideline. */
+/* Invisible hit area around the visible chip, for fingers. */
 .icon-button::after {
    content: "";
    position: absolute;
-   inset: -4px;
+   inset: -0.25rem;
+}
+
+.icon-button[aria-pressed="false"] {
+   color: var(--text-dim);
 }
 
 .icon-button__surface {
-   width: 100%;
-   height: 100%;
-   border: 2px solid var(--ib-line);
-   border-radius: 10px;
-   display: inline-flex;
-   align-items: center;
-   justify-content: center;
-   background: var(--ib-bg);
-   color: inherit;
+   display: grid;
+   flex: 1;
+   place-items: center;
+   border: 2px solid var(--line);
+   border-radius: inherit;
+   background: var(--fill);
    pointer-events: none;
    transition:
       transform 260ms var(--bounce-overshoot),
@@ -44,8 +38,13 @@
       color 220ms ease-out;
 }
 
-.icon-button--ghost {
-   --ib-bg: transparent;
+.icon-button--ghost .icon-button__surface {
+   background: transparent;
+}
+
+.icon-button:is(.icon-button--primary, .is-selected) .icon-button__surface {
+   border-color: var(--accent-line);
+   background: var(--accent-fill);
 }
 
 .icon-button:disabled {
@@ -54,54 +53,34 @@
 }
 
 .icon-button:is(:hover, :focus-visible, [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
-   border-color: var(--ib-line-hover);
-   background: var(--ib-bg-hover);
-   color: var(--ib-text);
+   border-color: var(--line-strong);
+   background: var(--accent-fill);
+   color: var(--text-strong);
    transition:
       transform 260ms var(--bounce-overshoot),
       border-color 0s,
       background-color 0s,
       color 0s;
-}
 
-.icon-button.is-selected {
-   --ib-line: hsl(from var(--accent) h s l / 0.28);
-   --ib-line-hover: hsl(from var(--accent) h s l / 0.45);
-   --ib-bg: hsl(from var(--accent) h s l / 0.12);
-   --ib-bg-hover: hsl(from var(--accent) h s l / 0.12);
-}
-
-.icon-button.is-selected .icon-button__surface {
-   color: var(--ib-text);
+   i {
+      animation: var(--icon-hover) 400ms cubic-bezier(0.34, 2.56, 0.64, 1);
+   }
 }
 
 .icon-button:is(:active, [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
    transform: scale(0.9);
 }
 
-.icon-button__icon {
-   display: inline-flex;
-   align-items: center;
-   justify-content: center;
-   width: 1em;
-   height: 1em;
-   pointer-events: none;
+.icon-button[data-hover-effect="nudge-left"] {
+   --icon-hover: icon-button-nudge-left;
 }
 
-.icon-button:is(:hover, :focus-visible, [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__icon {
-   animation: icon-button-pop 400ms cubic-bezier(0.34, 2.56, 0.64, 1);
+.icon-button[data-hover-effect="nudge-right"] {
+   --icon-hover: icon-button-nudge-right;
 }
 
-.icon-button:is(:hover, :focus-visible, [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled)[data-hover-effect="nudge-left"] i {
-   animation: icon-button-nudge-left 400ms cubic-bezier(0.34, 2.56, 0.64, 1);
-}
-
-.icon-button:is(:hover, :focus-visible, [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled)[data-hover-effect="nudge-right"] i {
-   animation: icon-button-nudge-right 400ms cubic-bezier(0.34, 2.56, 0.64, 1);
-}
-
-.icon-button:is(:hover, :focus-visible, [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled)[data-hover-effect="rotate"] i {
-   animation: icon-button-rotate 400ms cubic-bezier(0.34, 2.56, 0.64, 1);
+.icon-button[data-hover-effect="rotate"] {
+   --icon-hover: icon-button-rotate;
 }
 
 @keyframes icon-button-pop {

@@ -15,20 +15,10 @@ import {
    clearWeekBrowserCache,
    type StoredWeek,
 } from "./weekPersistence";
-import {
-   ROSTER_BATCH_SIZE,
-   getHomeWeek,
-   createWeekEntry,
-   getBatchOffsets,
-   getBatchStart,
-   isSameWeekData,
-   getVisibleWeekError,
-   type WeekEntries,
-} from "./weekPolicy";
+import { ROSTER_BATCH_SIZE, getHomeWeek, createWeekEntry, getBatchOffsets, getBatchStart, isSameWeekData, type WeekEntries } from "./weekPolicy";
 import { getRosterTimeZone, isRosterTimeZoneKnown, setRosterTimeZone } from "./rosterTimeZone";
 import { getSessionEpoch, onSessionInvalidated, refreshSession } from "./sessionStore";
 import { notifyClassDiffs } from "./classNotifications";
-import { notifyError } from "./notyf";
 import { toWeekLoadError } from "./weekLoadError";
 
 export interface WeekRepositoryOptions {
@@ -81,7 +71,6 @@ export class WeekRepository {
    private contextId: string | null = null;
    private enabled = false;
    private resetKey = 0;
-   private didNotify = false;
    private successRevision = 0;
    private adoptedBatch: WeekBatch | null = null;
    private readonly weekSuccessRevisions = new Map<string, number>();
@@ -150,7 +139,6 @@ export class WeekRepository {
       this.clearContent();
       this.contextId = null;
       this.enabled = false;
-      this.didNotify = false;
       this.adoptedBatch = null;
       this.publish({}, null);
    };
@@ -400,7 +388,6 @@ export class WeekRepository {
       this.changes = result.changes;
       this.prune();
       this.persist();
-      this.didNotify = false;
       this.publishWeeks(
          false,
          start === getBatchStart(this.activeOffset) || payload.weeks.some((week) => week.week.start === shiftCalendarDate(anchor, this.activeOffset * 7))
@@ -461,10 +448,6 @@ export class WeekRepository {
          });
       });
       this.publish(entries);
-      if (!passive && failedOffsets.includes(this.activeOffset) && getVisibleWeekError(entries[this.activeOffset], Date.now()) && !this.didNotify) {
-         this.didNotify = true;
-         notifyError("Something went wrong while loading the roster.");
-      }
       if (delay)
          this.retryTimers.set(
             start,

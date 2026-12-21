@@ -7,10 +7,12 @@ export type TooltipPlacement = "top" | "bottom";
 interface TooltipContentProps {
    id: string;
    anchorName: string;
+   /** False on touch screens and disabled controls, which never show one. */
+   enabled: boolean;
    open: boolean;
    placement: TooltipPlacement;
    label: ReactNode;
-   shortcut?: ReactNode;
+   shortcut?: ReactNode | undefined;
 }
 
 const TooltipPortalContext = createContext<HTMLElement | null | undefined>(undefined);
@@ -19,7 +21,7 @@ export function TooltipPortalProvider({ target, children }: { target: HTMLElemen
    return <TooltipPortalContext.Provider value={target}>{children}</TooltipPortalContext.Provider>;
 }
 
-export function TooltipContent({ id, anchorName, open, placement, label, shortcut }: TooltipContentProps) {
+export function TooltipContent({ id, anchorName, enabled, open, placement, label, shortcut }: TooltipContentProps) {
    const overlayTarget = useContext(TooltipPortalContext);
    const tooltipRef = useRef<HTMLSpanElement | null>(null);
    const [renderedPlacement, setRenderedPlacement] = useState<TooltipPlacement>(placement);
@@ -56,7 +58,7 @@ export function TooltipContent({ id, anchorName, open, placement, label, shortcu
       };
    }, [open, placement]);
 
-   if (overlayTarget === null) {
+   if (!enabled || overlayTarget === null) {
       return null;
    }
 

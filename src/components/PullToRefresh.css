@@ -5,12 +5,12 @@
    z-index: 30;
    display: none;
    place-items: center;
-   width: 38px;
-   height: 38px;
-   margin-left: -19px;
-   border: 1px solid var(--chrome-line);
-   border-radius: 50%;
-   background: var(--chrome-surface);
+   width: 2.375rem;
+   height: 2.375rem;
+   margin-left: -1.25rem;
+   border: 1px solid var(--line);
+   border-radius: 9999px;
+   background: var(--overlay-surface);
    box-shadow: 0 6px 16px hsl(0 0% 0% / 0.2);
    backdrop-filter: blur(14px);
    pointer-events: none;
@@ -45,22 +45,18 @@
    }
 }
 
-.pull-to-refresh__ring {
-   width: 18px;
-   height: 18px;
-   border: 2.5px solid hsl(from var(--chrome-accent) h s l / 0.18);
-   border-top-color: var(--chrome-accent);
-   border-radius: 50%;
+.pull-to-refresh .spinner {
+   font-size: 1.125rem;
    rotate: calc(var(--pull-progress, 0) * 300deg);
    transition: scale 220ms var(--bounce-overshoot);
 }
 
-.pull-to-refresh[data-armed="true"] .pull-to-refresh__ring {
-   scale: 1.15;
+.pull-to-refresh:not([data-phase="refreshing"]) .spinner {
+   animation: none;
 }
 
-.pull-to-refresh[data-phase="refreshing"] .pull-to-refresh__ring {
-   animation: pull-to-refresh-spin 720ms linear infinite;
+.pull-to-refresh[data-armed="true"] .spinner {
+   scale: 1.15;
 }
 
 .app-content[data-pull] > :not(.next-up) {
@@ -69,19 +65,4 @@
 
 .app-content:is([data-pull="refreshing"], [data-pull="settling"]) > :not(.next-up) {
    transition: translate 420ms var(--spring-soft);
-}
-
-@keyframes pull-to-refresh-spin {
-   from {
-      rotate: 300deg;
-   }
-   to {
-      rotate: 660deg;
-   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-   .pull-to-refresh[data-phase="refreshing"] .pull-to-refresh__ring {
-      animation-duration: 1600ms;
-   }
 }

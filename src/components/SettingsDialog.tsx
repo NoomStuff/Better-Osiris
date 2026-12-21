@@ -107,9 +107,7 @@ export function SettingsDialog({
 
    return (
       <OverlayPanel
-         className="settings-dialog overlay-panel--sheet"
-         backdropClassName="overlay-panel__shade"
-         surfaceClassName="settings-dialog__panel overlay-panel__card"
+         className="settings-dialog"
          closeLabel="Close settings"
          showCloseButton
          labelledBy="settings-title"
@@ -119,8 +117,8 @@ export function SettingsDialog({
          swipeIgnoreSelector=".settings-dialog__content"
          onClose={closeSettings}
       >
-         <header className="settings-dialog__header overlay-panel__header">
-            <h2 id="settings-title">Preferences</h2>
+         <header className="overlay-panel__header">
+            <h2 id="settings-title">Settings</h2>
          </header>
 
          <div className="settings-dialog__body">

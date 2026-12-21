@@ -1,0 +1,28 @@
+.text-field {
+   width: 100%;
+   min-width: 0;
+   height: var(--control-height);
+   padding: 0 0.75rem;
+   border: 2px solid var(--line);
+   border-radius: var(--control-radius);
+   background: var(--fill);
+   color: var(--text-strong);
+   font-size: 0.875rem;
+   transition: border-color 220ms ease-out;
+}
+
+.text-field:focus {
+   border-color: var(--accent-line);
+   background: var(--fill-hover);
+}
+
+.text-field:disabled {
+   opacity: 0.45;
+}
+
+/* iOS zooms the page into any focused field smaller than 16px. */
+@media (pointer: coarse) {
+   .text-field {
+      font-size: 1rem;
+   }
+}

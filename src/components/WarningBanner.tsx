@@ -38,7 +38,7 @@ interface SyncWarningProps {
 export function SyncWarning({ fetchedAt, isOnline, errorDetail, isAuthError, onReplaceToken, onRetry }: SyncWarningProps) {
    const action = !isOnline ? undefined : isAuthError ? { label: "Replace token", onClick: onReplaceToken } : { label: "Try again", onClick: onRetry };
    const age = fetchedAt ? ` from ${monthDayLabel.format(new Date(fetchedAt))} at ${timeLabel.format(new Date(fetchedAt))}` : "";
-   const reason = !isOnline ? "You're offline." : errorDetail !== null ? `Fetching your latest roster went wrong: ${errorDetail}` : "Can't check for updates.";
+   const reason = !isOnline ? "You're offline." : errorDetail !== null ? `The latest update failed: ${errorDetail}` : "Can't check for updates.";
 
    return (
       <WarningBanner icon="fa-solid fa-cloud-arrow-down" action={action}>

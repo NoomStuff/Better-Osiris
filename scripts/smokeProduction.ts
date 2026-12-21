@@ -101,7 +101,7 @@ try {
       const page = await context.newPage();
       await page.goto(base);
       await page.getByLabel("Bearer token", { exact: true }).fill(token);
-      await page.getByRole("button", { name: "Load roster", exact: true }).click();
+      await page.getByRole("button", { name: "Load timetable", exact: true }).click();
       await expect(page.locator(".grid-class").first()).toContainText("Smoke class");
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
       const urls = await page.evaluate(async () => {
@@ -120,16 +120,16 @@ try {
       await page.reload();
       await page.getByRole("button", { name: "Open settings" }).click();
       await page.getByRole("tab", { name: "Access" }).click();
-      await page.getByRole("region", { name: "Roster access" }).getByRole("button", { name: "Remove" }).click();
+      await page.getByRole("region", { name: "OSIRIS access" }).getByRole("button", { name: "Remove" }).click();
       await page.getByRole("button", { name: "Remove token", exact: true }).click();
-      await expect(page.getByText("No bearer token is set.")).toBeVisible();
+      await expect(page.getByText("Add a bearer token to load your timetable.")).toBeVisible();
       await context.setOffline(true);
       await page.reload();
       await expect(page.locator(".grid-class")).toHaveCount(0);
       await context.setOffline(false);
       await page.reload();
       await page.getByLabel("Bearer token", { exact: true }).fill(token);
-      await page.getByRole("button", { name: "Load roster", exact: true }).click();
+      await page.getByRole("button", { name: "Load timetable", exact: true }).click();
       await expect(page.locator(".grid-class").first()).toContainText("Smoke class");
       await stopServer();
       await page.reload();

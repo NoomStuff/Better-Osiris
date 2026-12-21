@@ -96,14 +96,14 @@ test("an aborted credential request cannot restore stale roster data", async ({ 
 
    await page.goto("/");
    await openSettings(page, "Access");
-   await page.getByRole("region", { name: "Roster access" }).getByRole("button", { name: "Remove" }).click();
+   await page.getByRole("region", { name: "OSIRIS access" }).getByRole("button", { name: "Remove" }).click();
    await page.getByRole("button", { name: "Remove token" }).click();
-   await expect(page.getByText("No bearer token is set.")).toBeVisible();
+   await expect(page.getByText("Add a bearer token to load your timetable.")).toBeVisible();
 
    releaseInitialRequest();
    await expect(page.getByRole("button", { name: "TOKEN_1_TITLE" })).toHaveCount(0);
 
-   const settings = page.getByRole("dialog", { name: "Preferences" });
+   const settings = page.getByRole("dialog", { name: "Settings" });
    const tokenInput = settings.getByLabel("Bearer token");
    const saveButton = settings.getByRole("button", { name: "Save" });
    await tokenInput.fill("Bearer fresh-token");
@@ -151,16 +151,16 @@ test("switching credentials in another tab discards account data and diff histor
    await page.goto("/");
    await expect(page.locator(".grid-class").first()).toContainText("ASOURCE");
    await openSettings(page, "Access");
-   await page.getByRole("dialog", { name: "Preferences" }).getByLabel("Bearer token").fill("Bearer account-a");
+   await page.getByRole("dialog", { name: "Settings" }).getByLabel("Bearer token").fill("Bearer account-a");
    await page.getByRole("button", { name: "Save", exact: true }).click();
-   await expect(page.getByRole("dialog", { name: "Preferences" }).getByLabel("Bearer token")).toHaveValue("");
-   await page.getByRole("dialog", { name: "Preferences" }).getByRole("button", { name: "Close settings", exact: true }).click();
+   await expect(page.getByRole("dialog", { name: "Settings" }).getByLabel("Bearer token")).toHaveValue("");
+   await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Close settings", exact: true }).click();
    const second = await context.newPage();
    await installFixedClock(second);
    await second.goto("/");
    await expect(second.locator(".grid-class").first()).toContainText("ASOURCE");
    await openSettings(second, "Access");
-   await second.getByRole("dialog", { name: "Preferences" }).getByLabel("Bearer token").fill("Bearer account-b");
+   await second.getByRole("dialog", { name: "Settings" }).getByLabel("Bearer token").fill("Bearer account-b");
    await second.getByRole("button", { name: "Save", exact: true }).click();
    await expect(page.locator(".grid-class").first()).toContainText("BSOURCE");
    await expect(page.locator(".grid-class", { hasText: "ASOURCE" })).toHaveCount(0);
@@ -175,7 +175,7 @@ test("configuration recovers on an online event and has a manual retry action", 
       route.fulfill(available ? { json: { timeZone: "Europe/Amsterdam" } } : { status: 503, json: { error: "Unavailable" } })
    );
    await page.goto("/");
-   await expect(page.getByText("Roster configuration unavailable", { exact: true })).toBeVisible();
+   await expect(page.getByText("Couldn't load your timetable", { exact: true })).toBeVisible();
    await expect(page.getByRole("button", { name: "Try again", exact: true })).toBeVisible();
    available = true;
    await page.evaluate(() => window.dispatchEvent(new Event("online")));
@@ -262,7 +262,7 @@ test("an advanced source discovered by prefetch still exposes the active request
    });
    await page.goto("/");
    releaseActive?.();
-   await expect(page.getByRole("alert").getByRole("heading", { name: "Could not load your roster." })).toBeVisible();
+   await expect(page.getByRole("alert").getByRole("heading", { name: "Couldn't load your timetable" })).toBeVisible();
    await page.getByText("Error log", { exact: true }).click();
    await expect(page.getByRole("alert")).toContainText("Active batch unavailable");
 });

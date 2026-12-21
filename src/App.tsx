@@ -20,7 +20,6 @@ import { useRosterTimeZone } from "./hooks/useRosterTimeZone";
 import { useDockedMobileBar } from "./hooks/useDockedMobileBar";
 import { booleanCodec, usePersistentState } from "./hooks/usePersistentState";
 import { useWeekDays } from "./hooks/useWeekDays";
-import { useViewportMetrics } from "./hooks/useViewportMetrics";
 import { useWeekScrollRestoration } from "./hooks/useWeekScrollRestoration";
 import { useWeekSwipeNavigation, type SwipeHandlers } from "./hooks/useWeekSwipeNavigation";
 import type { DayPager } from "./hooks/useDayPager";
@@ -34,10 +33,13 @@ import { getDisplayedWeekdays, getHiddenDaysWithClasses, getWeekdaysWithClasses 
 import { countClassesOutsideGridHours, getRequiredGridHours, getSmartGridHours, mergeGridHourRanges } from "./lib/gridHours";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useTokenValidation } from "./hooks/useTokenValidation";
-import type { Class, ViewMode } from "./types/weeks";
+import type { Class, GridZoom, ViewMode } from "./types/weeks";
 import "./styles/App.css";
 
 type AppOverlay = { kind: "class"; id: string } | { kind: "settings" } | { kind: "week" } | null;
+
+const GRID_ZOOM_SCALE = { hour: 1, half: 2, quarter: 4 } as const satisfies Record<GridZoom, number>;
+const HOUR_ROW_MIN_PX = 52;
 
 /** How far the view follows a swipe that will change week, relative to the finger. */
 const FRAME_DRAG_RESISTANCE = 0.45;
@@ -66,7 +68,6 @@ export default function App() {
       weeksResetKey,
       verifiedBatch,
    } = useOsirisTokenSettings();
-   useViewportMetrics();
    const {
       areInitialWeeksLoaded,
       canGoNext,
@@ -272,9 +273,10 @@ export default function App() {
    const hasOverlayUnderlay = hasBlockingTokenState || loading || (Boolean(error) && !data) || hasBlankWeekUnderlay;
    const visibleGridZoom = hasOverlayUnderlay ? "hour" : gridZoom;
    const frameGridZoom = viewMode === "grid" ? visibleGridZoom : gridZoom;
-   const gridZoomScale = visibleGridZoom === "hour" ? 1 : visibleGridZoom === "half" ? 2 : 4;
+   const gridZoomScale = GRID_ZOOM_SCALE[visibleGridZoom];
    const frameStyle = {
-      "--grid-min-height": `${(gridHours[1] - gridHours[0]) * 52 * gridZoomScale}px`,
+      "--grid-zoom": gridZoomScale,
+      "--grid-min-height": `${(gridHours[1] - gridHours[0]) * HOUR_ROW_MIN_PX * gridZoomScale}px`,
    } as CSSProperties;
 
    return (

@@ -1,10 +1,8 @@
-import { memo, useId, type FocusEvent } from "react";
-import { useDelayedTooltip } from "../hooks/useDelayedTooltip";
+import { memo } from "react";
+import { useControlTooltip } from "../hooks/useControlTooltip";
 import { useHoldRepeat } from "../hooks/useHoldRepeat";
-import { useShortcutActivation } from "../hooks/useShortcutActivation";
 import { APP_SHORTCUT_LABELS } from "../lib/appShortcuts";
 import { formatWeekLabel } from "../lib/weekPolicy";
-import { getTooltipAnchorName } from "../lib/tooltipAnchor";
 import { TooltipContent } from "./Tooltip";
 import { IconButton } from "./IconButton";
 import "./WeekNavigator.css";
@@ -40,15 +38,8 @@ export const WeekNavigator = memo(function WeekNavigator({
    const weekPosition = resetDistance < 0 ? "past" : resetDistance > 0 ? "future" : "current";
    const previousHoldProps = useHoldRepeat(onPreviousWeek);
    const nextHoldProps = useHoldRepeat(onNextWeek);
-   const tooltipId = useId();
-   const anchorName = getTooltipAnchorName(tooltipId);
-   const { hideTooltip, isTooltipEnabled, isTooltipOpen, showTooltip, showTooltipForFocus } = useDelayedTooltip();
-   const isShortcutActive = useShortcutActivation("current-week");
+   const { control, tooltip, hideTooltip } = useControlTooltip({ activationId: "current-week" });
    const weekTooltip = weekOffset === homeWeekOffset ? "Reset the week view" : "Return to the default week";
-
-   const handleFocus = (event: FocusEvent<HTMLButtonElement>) => {
-      showTooltipForFocus(event.currentTarget);
-   };
 
    const handleCurrentWeek = () => {
       hideTooltip();
@@ -72,32 +63,16 @@ export const WeekNavigator = memo(function WeekNavigator({
 
          <h2 className="weekbar__heading">
             <button
+               {...control}
                className="weekbar__content"
                type="button"
-               aria-describedby={isTooltipEnabled ? tooltipId : undefined}
                data-current={isHomeWeek}
-               data-tooltip-open={isTooltipOpen ? "true" : undefined}
-               data-shortcut-active={isShortcutActive ? "true" : undefined}
                data-week-position={weekPosition}
-               style={{ anchorName }}
-               onBlur={hideTooltip}
                onClick={handleCurrentWeek}
-               onFocus={handleFocus}
-               onMouseEnter={showTooltip}
-               onMouseLeave={hideTooltip}
             >
                <span className="weekbar__label">{label}</span>
                <span className="weekbar__title">{title}</span>
-               {isTooltipEnabled ? (
-                  <TooltipContent
-                     id={tooltipId}
-                     anchorName={anchorName}
-                     open={isTooltipOpen}
-                     placement="bottom"
-                     label={weekTooltip}
-                     shortcut={APP_SHORTCUT_LABELS.currentWeek}
-                  />
-               ) : null}
+               <TooltipContent {...tooltip} placement="bottom" label={weekTooltip} shortcut={APP_SHORTCUT_LABELS.currentWeek} />
             </button>
          </h2>
 

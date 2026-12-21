@@ -1,13 +1,10 @@
-import { useId, useRef, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { haptic } from "../lib/haptics";
-import { useDelayedTooltip } from "../hooks/useDelayedTooltip";
-import { useShortcutActivation } from "../hooks/useShortcutActivation";
-import { TooltipContent, type TooltipPlacement } from "./Tooltip";
-import { getTooltipAnchorName } from "../lib/tooltipAnchor";
+import { useControlTooltip } from "../hooks/useControlTooltip";
+import { TooltipContent } from "./Tooltip";
 import "./ActionGroup.css";
 
-export interface ActionOption<T extends string> {
-   id: T;
+interface ActionItemOptions {
    label: string;
    tooltip: string;
    shortcut?: string;
@@ -15,13 +12,12 @@ export interface ActionOption<T extends string> {
    activationId?: string;
 }
 
-export interface ActionCommand {
+export interface ActionOption<T extends string> extends ActionItemOptions {
+   id: T;
+}
+
+export interface ActionCommand extends ActionItemOptions {
    id: string;
-   label: string;
-   tooltip: string;
-   shortcut?: string;
-   disabled?: boolean;
-   activationId?: string;
    onPress: () => void;
 }
 
@@ -38,17 +34,10 @@ interface ActionButtonsProps {
 }
 
 interface ActionItemProps {
-   label: string;
-   tooltip: string;
-   shortcut?: string | undefined;
-   selected?: boolean;
-   disabled?: boolean | undefined;
-   activationId?: string | undefined;
-   role?: "button" | "radio";
-   tabIndex?: number;
-   optionId?: string;
-   tooltipPlacement: TooltipPlacement;
+   item: ActionItemOptions;
    onPress: () => void;
+   /** Set for one choice of a selector, left out for a plain button. */
+   radio?: { id: string; selected: boolean };
 }
 
 type ActionGroupCountStyle = CSSProperties & {
@@ -100,20 +89,7 @@ export function ActionSelector<T extends string>({ label, options, value, onChan
    return (
       <div className="action-group action-group--selector" role="radiogroup" aria-label={label} style={style} onKeyDown={handleKeyDown} {...selectorDrag}>
          {options.map((option) => (
-            <ActionItem
-               key={option.id}
-               label={option.label}
-               tooltip={option.tooltip}
-               shortcut={option.shortcut}
-               activationId={option.activationId}
-               selected={option.id === value}
-               disabled={option.disabled}
-               role="radio"
-               tabIndex={option.id === value ? 0 : -1}
-               optionId={option.id}
-               tooltipPlacement="bottom"
-               onPress={() => onChange(option.id)}
-            />
+            <ActionItem key={option.id} item={option} radio={{ id: option.id, selected: option.id === value }} onPress={() => onChange(option.id)} />
          ))}
       </div>
    );
@@ -125,72 +101,33 @@ export function ActionButtons({ label, actions }: ActionButtonsProps) {
    return (
       <div className="action-group action-group--buttons" role="group" aria-label={label} style={style}>
          {actions.map((action) => (
-            <ActionItem
-               key={action.id}
-               label={action.label}
-               tooltip={action.tooltip}
-               shortcut={action.shortcut}
-               activationId={action.activationId}
-               disabled={action.disabled}
-               tooltipPlacement="bottom"
-               onPress={action.onPress}
-            />
+            <ActionItem key={action.id} item={action} onPress={action.onPress} />
          ))}
       </div>
    );
 }
 
-function ActionItem({
-   label,
-   tooltip,
-   shortcut,
-   selected = false,
-   disabled = false,
-   activationId,
-   role = "button",
-   tabIndex,
-   optionId,
-   tooltipPlacement,
-   onPress,
-}: ActionItemProps) {
-   const tooltipId = useId();
-   const { hideTooltip, isTooltipEnabled, isTooltipOpen, showTooltip, showTooltipForFocus } = useDelayedTooltip({ disabled });
-   const isShortcutActive = useShortcutActivation(activationId);
-   const anchorName = getTooltipAnchorName(tooltipId);
-
-   const handleFocus = (event: FocusEvent<HTMLButtonElement>) => {
-      showTooltipForFocus(event.currentTarget);
-   };
-
-   const handlePress = () => {
-      hideTooltip();
-      onPress();
-   };
+function ActionItem({ item, radio, onPress }: ActionItemProps) {
+   const { control, tooltip, hideTooltip } = useControlTooltip(item);
 
    return (
       <button
+         {...control}
          className="action-group__item"
          type="button"
-         role={role}
-         aria-checked={role === "radio" ? selected : undefined}
-         aria-describedby={isTooltipEnabled ? tooltipId : undefined}
-         data-option-id={optionId}
-         disabled={disabled}
-         tabIndex={tabIndex}
-         data-selected={selected ? "true" : undefined}
-         data-tooltip-open={isTooltipOpen ? "true" : undefined}
-         data-shortcut-active={isShortcutActive ? "true" : undefined}
-         style={{ anchorName }}
-         onBlur={hideTooltip}
-         onClick={handlePress}
-         onFocus={handleFocus}
-         onMouseEnter={showTooltip}
-         onMouseLeave={hideTooltip}
+         role={radio && "radio"}
+         aria-checked={radio?.selected}
+         tabIndex={radio && !radio.selected ? -1 : undefined}
+         data-option-id={radio?.id}
+         data-selected={radio?.selected ? "true" : undefined}
+         disabled={item.disabled}
+         onClick={() => {
+            hideTooltip();
+            onPress();
+         }}
       >
-         {label}
-         {isTooltipEnabled ? (
-            <TooltipContent id={tooltipId} anchorName={anchorName} open={isTooltipOpen} placement={tooltipPlacement} label={tooltip} shortcut={shortcut} />
-         ) : null}
+         {item.label}
+         <TooltipContent {...tooltip} placement="bottom" label={item.tooltip} shortcut={item.shortcut} />
       </button>
    );
 }

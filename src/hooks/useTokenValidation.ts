@@ -51,7 +51,7 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
             revision: getSessionSnapshot().revision,
             reason: error instanceof OsirisTokenSettingsError && error.isTokenRejected ? "rejected" : "save-unavailable",
          });
-         notifyError(error, "Failed to save Osiris token.");
+         notifyError(error, "Couldn't save your bearer token.");
       }
    }, []);
    const clearFailure = useCallback(() => setState((current) => (current.phase === "failed" ? { phase: "idle" } : current)), []);

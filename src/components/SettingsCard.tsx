@@ -8,11 +8,13 @@ export function SettingsCard({ children }: { children: ReactNode }) {
 interface SettingsItemProps {
    title: string;
    detail?: string;
+   /** Lets a control describe itself by the detail line. */
+   detailId?: string;
    control?: ReactNode;
    children?: ReactNode;
 }
 
-export function SettingsItem({ title, detail, control, children }: SettingsItemProps) {
+export function SettingsItem({ title, detail, detailId, control, children }: SettingsItemProps) {
    const titleId = useId();
 
    return (
@@ -20,7 +22,7 @@ export function SettingsItem({ title, detail, control, children }: SettingsItemP
          <div className="settings-item__header">
             <div className="settings-item__copy">
                <h3 id={titleId}>{title}</h3>
-               {detail ? <p>{detail}</p> : null}
+               {detail ? <p id={detailId}>{detail}</p> : null}
             </div>
             {control}
          </div>

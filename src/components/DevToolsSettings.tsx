@@ -12,7 +12,9 @@ import { ActionButtons, ActionSelector } from "./ActionGroup";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
+import "./DevToolsSettings.css";
 import { Slider } from "./Slider";
+import { TextField } from "./TextField";
 import { ToggleSwitch } from "./ToggleSwitch";
 
 const DAY_MINUTES = 24 * 60;
@@ -86,15 +88,14 @@ export function DevToolsSettings() {
       <SettingsCard>
          <SettingsItem
             title="Devtools"
-            detail="Local-only test helpers. Fake the clock and class changes; these controls never ship."
+            detail="Fake the clock and class changes, and send test notifications. Production builds leave this tab out."
             control={<ToggleSwitch checked={isEnabled} label="Enable devtools" onCheckedChange={devPreview.toggle} />}
          >
             {isEnabled ? (
                <div className="devtools-panel">
                   <div className="devtools-date">
                      <IconButton icon="fa-solid fa-chevron-left" label="Previous day" hoverEffect="nudge-left" onClick={() => stepDay(-1)} />
-                     <input
-                        className="devtools-date__input"
+                     <TextField
                         type="date"
                         aria-label="Fake date"
                         value={formatDateInputValue(perceivedNow)}
@@ -122,14 +123,12 @@ export function DevToolsSettings() {
                      </div>
                   </div>
 
-                  <div className="devtools-footer">
-                     <Button size="compact" disabled={isLive} onClick={() => devPreview.changeTimeOverride(null)}>
-                        Back to now
-                     </Button>
-                  </div>
+                  <Button className="devtools-reset" size="compact" disabled={isLive} onClick={() => devPreview.changeTimeOverride(null)}>
+                     Back to now
+                  </Button>
 
                   <div className="devtools-group">
-                     <span className="devtools-group__label">Class changes</span>
+                     <h4>Class changes</h4>
                      <ActionSelector
                         label="Class changes"
                         options={DEV_CLASS_STATUS_PREVIEW_MODES}
@@ -139,7 +138,7 @@ export function DevToolsSettings() {
                   </div>
 
                   <div className="devtools-group">
-                     <span className="devtools-group__label">Notifications</span>
+                     <h4>Notifications</h4>
                      {NOTIFICATION_TEST_GROUPS.map((group) => (
                         <ActionButtons
                            key={group.label}
@@ -154,7 +153,7 @@ export function DevToolsSettings() {
                      ))}
                   </div>
                   <div className="devtools-group">
-                     <span className="devtools-group__label">Toasts</span>
+                     <h4>Toasts</h4>
                      <ActionButtons
                         label="Toast tests"
                         actions={[

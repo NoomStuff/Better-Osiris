@@ -15,22 +15,21 @@ interface ClassDrawerProps {
 export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
    const { isClosing, close: closePanel } = usePanelClose(schoolClass?.id ?? null, onClose);
    const detailsRef = useOverlayScrollbar();
-   const activeClass = schoolClass;
 
-   if (!activeClass) {
+   if (!schoolClass) {
       return null;
    }
 
-   const startDate = parseLocalDateTime(activeClass.start);
-   const endDate = parseLocalDateTime(activeClass.end);
-   const room = activeClass.room.trim();
-   const location = activeClass.location.trim();
-   const title = activeClass.title.trim();
-   const subtitle = activeClass.subject.trim();
-   const teacher = activeClass.teacher.trim();
-   const details = activeClass.description.trim();
+   const startDate = parseLocalDateTime(schoolClass.start);
+   const endDate = parseLocalDateTime(schoolClass.end);
+   const room = schoolClass.room.trim();
+   const location = schoolClass.location.trim();
+   const title = schoolClass.title.trim();
+   const subtitle = schoolClass.subject.trim();
+   const teacher = schoolClass.teacher.trim();
+   const details = schoolClass.description.trim();
    const showDetails = hasSubstantiveDetails(details, title, subtitle);
-   const previous = activeClass.status === "changed" ? activeClass.previous : undefined;
+   const previous = schoolClass.status === "changed" ? schoolClass.previous : undefined;
    const previousStartDate = previous ? parseLocalDateTime(previous.start) : null;
    const previousEndDate = previous ? parseLocalDateTime(previous.end) : null;
    const dateValue = fullDayLabel.format(startDate);
@@ -42,15 +41,15 @@ export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
    const previousTeacher = previous?.teacher.trim() ?? "";
    const previousDetails = previous?.description.trim() ?? "";
    const showPreviousDetails = hasSubstantiveDetails(previousDetails, previous?.title ?? "", previous?.subject ?? "");
-   const place = getPlaceDisplay(room, location);
-   const previousPlace = previous ? getPlaceDisplay(previousRoom, previousLocation) : null;
+   const place = getPlace(room, location);
+   const previousPlace = previous ? getPlace(previousRoom, previousLocation) : null;
    const locationChanged = Boolean(previous && (room || previousRoom) && previousLocation !== location);
-   const previousPlaceValue = previousPlace && previousPlace.value !== place.value ? previousPlace.value : null;
+   const previousPlaceValue = previousPlace && previousPlace !== place ? previousPlace : null;
    const teacherValue = teacher || "Not set";
    const previousTeacherValue = previous && previousTeacher !== teacher ? previousTeacher || "Not set" : null;
-   const isCancelled = activeClass.status === "cancelled";
-   const isAdded = activeClass.status === "added";
-   const isPlaceEmpty = place.value === "Not set";
+   const isCancelled = schoolClass.status === "cancelled";
+   const isAdded = schoolClass.status === "added";
+   const isPlaceEmpty = place === "Not set";
    const isTeacherEmpty = teacherValue === "Not set";
    const isDetailsEmpty = details === "";
    const distinctLocation = Boolean(room && location && normalizeClassField(location) !== normalizeClassField(room));
@@ -58,9 +57,7 @@ export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
    const roomLabelPrevious = locationChanged ? previousLocation || "Not set" : null;
    return (
       <OverlayPanel
-         className="class-panel overlay-panel--sheet"
-         surfaceClassName="class-panel__card overlay-panel__card"
-         backdropClassName="overlay-panel__shade"
+         className="class-panel"
          closeLabel="Close class details"
          showCloseButton
          label="Class details"
@@ -71,22 +68,20 @@ export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
          onClose={closePanel}
       >
          <header className="class-panel__header overlay-panel__header">
-            <div className="class-panel__identity">
-               <div className="class-panel__title-line">
-                  <h2>{title || "Untitled class"}</h2>
-                  {activeClass.status !== "scheduled" ? <ClassStatusBadge status={activeClass.status} /> : null}
-               </div>
-               {subtitle ? <p>{subtitle}</p> : null}
-               {previous && previous.title !== activeClass.title ? <PreviousIdentity label="Previous title" value={previous.title} /> : null}
-               {previous && previous.subject !== activeClass.subject ? <PreviousIdentity label="Previous subject" value={previous.subject} /> : null}
+            <div className="class-panel__title">
+               <h2>{title || "Untitled class"}</h2>
+               {schoolClass.status !== "scheduled" ? <ClassStatusBadge status={schoolClass.status} /> : null}
             </div>
+            {subtitle ? <p>{subtitle}</p> : null}
+            {previous && previous.title !== schoolClass.title ? <PreviousIdentity label="Previous title" value={previous.title} /> : null}
+            {previous && previous.subject !== schoolClass.subject ? <PreviousIdentity label="Previous subject" value={previous.subject} /> : null}
          </header>
 
          <div ref={detailsRef} className="class-panel__content">
             <section className="class-panel__facts" aria-label="Where and when">
                <div className="class-panel__stats">
                   <div className="class-panel__stat class-panel__time">
-                     <div className="class-panel__stat-label">
+                     <div className="class-panel__label">
                         <i className="fa-regular fa-calendar" aria-hidden="true" />
                         <ChangeValue current={dateValue} previous={previousDateValue !== dateValue ? previousDateValue : null} cancelled={isCancelled} />
                      </div>
@@ -100,13 +95,13 @@ export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
                   </div>
 
                   <div className="class-panel__stat class-panel__place">
-                     <div className="class-panel__glance-context class-panel__stat-label">
+                     <div className="class-panel__glance-context class-panel__label">
                         <i className="fa-solid fa-location-dot" aria-hidden="true" />
                         <ChangeValue current={roomLabelCurrent} previous={roomLabelPrevious} cancelled={isCancelled} />
                      </div>
                      <ChangeValue
                         className={`class-panel__stat-value${isPlaceEmpty ? " class-panel__value--empty" : ""}`}
-                        current={place.value}
+                        current={place}
                         previous={previousPlaceValue}
                         cancelled={isCancelled}
                         added={isAdded}
@@ -114,21 +109,17 @@ export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
                   </div>
                </div>
 
-               <section className="class-panel__fact class-panel__teacher" aria-label="Teacher">
-                  <div className="class-panel__fact-label">
+               <section className="class-panel__teacher" aria-label="Teacher">
+                  <div className="class-panel__label">
                      <i className="fa-solid fa-user" aria-hidden="true" />
                      <span>Teacher</span>
                   </div>
-                  <ChangeValue
-                     className={`class-panel__fact-value${isTeacherEmpty ? " class-panel__value--empty" : ""}`}
-                     current={teacherValue}
-                     previous={previousTeacherValue}
-                  />
+                  <ChangeValue className={isTeacherEmpty ? "class-panel__value--empty" : undefined} current={teacherValue} previous={previousTeacherValue} />
                </section>
 
                {showDetails || showPreviousDetails ? (
                   <section className="class-panel__notes" aria-label="Details">
-                     <div className="class-panel__fact-label">
+                     <div className="class-panel__label">
                         <i className="fa-solid fa-align-left" aria-hidden="true" />
                         <span>Details</span>
                      </div>
@@ -146,7 +137,7 @@ export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
 }
 
 interface ChangeValueProps {
-   className?: string;
+   className?: string | undefined;
    current: ReactNode;
    previous: ReactNode | null;
    cancelled?: boolean;
@@ -206,11 +197,6 @@ function formatTimeRange(start: Date, end: Date) {
    return `${timeLabel.format(start)} – ${timeLabel.format(end)}`;
 }
 
-function getPlaceDisplay(room: string, location: string) {
-   if (!room) {
-      return { context: location ? "Location" : "Room", value: location || "Not set" };
-   }
-
-   const hasDistinctLocation = Boolean(location) && normalizeClassField(location) !== normalizeClassField(room);
-   return { context: hasDistinctLocation ? location : "Room", value: room };
+function getPlace(room: string, location: string) {
+   return room || location || "Not set";
 }

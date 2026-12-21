@@ -8,6 +8,7 @@ import { ActionButtons, ActionSelector, type ActionOption } from "./ActionGroup"
 import { Button } from "./Button";
 import { RangeSlider } from "./RangeSlider";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
+import "./TimetableSettings.css";
 
 interface TimetableSettingsProps {
    isSmartDaysReady: boolean;
@@ -16,9 +17,9 @@ interface TimetableSettingsProps {
 }
 
 const AGENDA_FOLDING_OPTIONS: readonly ActionOption<AgendaFoldingMode>[] = [
-   { id: "single", label: "Single", tooltip: "Open only the day of your next class across all weeks" },
-   { id: "smart", label: "Smart", tooltip: "Open days with classes and today; close past days only in the home week" },
-   { id: "all", label: "All", tooltip: "Open every day automatically" },
+   { id: "single", label: "Single", tooltip: "Open only the day of your next class" },
+   { id: "smart", label: "Smart", tooltip: "Open today and days with classes, and close days that have passed" },
+   { id: "all", label: "All", tooltip: "Open every day" },
 ];
 
 const PHONE_GRID_DAYS_OPTIONS: readonly ActionOption<PhoneGridDays>[] = [
@@ -80,10 +81,8 @@ export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekd
                   return (
                      <Button
                         key={weekday}
-                        className="weekday-picker__option"
                         title={isLastShownDay ? "At least one day must stay shown" : undefined}
-                        aria-pressed={isShown}
-                        data-shown={isShown}
+                        pressed={isShown}
                         disabled={isLastShownDay}
                         onClick={() => toggleWeekday(weekday)}
                      >

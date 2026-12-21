@@ -98,8 +98,6 @@ export function WeekDatePicker({ anchor, selectedOffset, isWeekNavigable, onSele
    return (
       <OverlayPanel
          className="week-date-picker"
-         surfaceClassName="week-date-picker__panel"
-         backdropClassName="week-date-picker__backdrop"
          closeLabel="Close week chooser"
          label="Choose week"
          closeOnSwipeDown
