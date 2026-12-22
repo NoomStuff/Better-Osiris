@@ -6,6 +6,8 @@ html[data-paint="new"] .theme-picker__swatch[data-theme="dark"] {
    --page-canvas: hsl(222 38% 4.5%);
    --page-background: var(--page-canvas);
    --surface: hsl(220 30% 10%);
+   --class-surface: hsl(219 29% 21%);
+   --class-surface-raised: hsl(219 30% 27%);
    --frame-veil: 1;
    --frame-line: transparent;
    --highlight: hsl(217 100% 88%);
@@ -18,8 +20,6 @@ html[data-paint="new"] .theme-picker__swatch[data-theme="dark"] {
    --danger: hsl(350 95% 73%);
    --overlay-surface: hsl(220 32% 14%);
    --chrome-surface: hsl(220 32% 14%);
-   --class-tone: hsl(217 80% 57%);
-   --class-tone-amount: 30%;
    --backdrop: hsl(222 50% 2% / 0.64);
    --shadow: 0 1.5rem 4rem hsl(222 60% 1% / 0.6), 0 0.25rem 1rem hsl(222 60% 1% / 0.45);
 }
@@ -29,6 +29,9 @@ html[data-paint="new"] .theme-picker__swatch[data-theme="light"] {
    --page-canvas: hsl(219 38% 89%);
    --page-background: var(--page-canvas);
    --surface: hsl(218 60% 99%);
+   --class-surface: hsl(0 0% 100%);
+   --class-surface-raised: hsl(0 0% 100%);
+   --grid-floor: hsl(218 55% 45% / 0.09);
    --frame-veil: 1;
    --frame-line: transparent;
    --highlight: hsl(220 60% 36%);
@@ -50,34 +53,21 @@ html[data-paint="new"][data-theme] {
    --frame-background: hsl(from var(--surface) h s l / var(--frame-veil));
    --today: hsl(from var(--accent) h s l / 0.13);
    --edge: transparent;
+   /* A class is a lighter sheet lying on the grid in every theme. */
+   --class-shadow:
+      0 1px 3px light-dark(hsl(from var(--text-strong) h s l / 0.24), hsl(0 0% 0% / 0.45)),
+      0 0 0 1px light-dark(hsl(from var(--text-strong) h s l / 0.1), hsl(0 0% 0% / 0.35));
    --class-surface-cancelled: color-mix(in oklab, var(--surface), var(--danger) 8%);
 }
 
-/* These panels are tinted and their classes are already a lighter paper, so those keep their own
-   color and get a small shadow. Everywhere else a class is the panel color mixed with the accent. */
-html[data-paint="new"]:is(
-      [data-theme="thaw"],
-      [data-theme="latte"],
-      [data-theme="ivy"],
-      [data-theme="dawn"],
-      [data-theme="flare"],
-      [data-theme="bloom"],
-      [data-theme="paper"]
-   ) {
-   --class-edge: 0 1px 4px hsl(from var(--text-strong) h s l / 0.28), 0 0 1px hsl(from var(--text-strong) h s l / 0.5);
+/* Its panel is pure white, so the grid needs a tint for white classes to stand out. */
+html[data-paint="new"][data-theme="osiris"] {
+   --grid-floor: hsl(from var(--highlight) h s l / 0.08);
 }
 
-html[data-paint="new"]:not(
-      [data-theme="thaw"],
-      [data-theme="latte"],
-      [data-theme="ivy"],
-      [data-theme="dawn"],
-      [data-theme="flare"],
-      [data-theme="bloom"],
-      [data-theme="paper"]
-   ) {
-   --class-surface: color-mix(in oklab, var(--surface), var(--class-tone, var(--accent)) var(--class-tone-amount, 22%));
-   --class-surface-raised: color-mix(in oklab, var(--class-surface), var(--accent) 16%);
+/* Without outlines these dark class colors sit too close to the panel. */
+html[data-paint="new"]:is([data-theme="espresso"], [data-theme="moss"], [data-theme="dusk"], [data-theme="ember"], [data-theme="abyss"], [data-theme="noir"]) {
+   --class-lift: 8%;
 }
 
 /* Contrast is the theme for people who want the outlines. */
@@ -166,13 +156,12 @@ html[data-paint="new"] {
       box-shadow: none;
    }
 
-   .grid-day-column {
-      --column: var(--surface);
+   .grid-body {
+      background: var(--grid-floor, transparent);
    }
 
    .grid-day-column[data-today="true"] {
-      --column: color-mix(in oklab, var(--surface), var(--accent) 5%);
-      background: hsl(from var(--accent) h s l / 0.05);
+      background: hsl(from var(--accent) h s l / 0.055);
    }
 
    .day-group[data-today="true"] .day-group__header {
@@ -192,16 +181,15 @@ html[data-paint="new"] {
       box-shadow: none;
    }
 
-   /* The ring has the column's own color, so touching or overlapping classes keep a gap between them. */
    .grid-class {
       border-color: var(--edge);
-      background: var(--class-surface);
+      background: color-mix(in oklab, var(--class-surface), var(--text-strong) var(--class-lift, 0%));
       background-clip: border-box;
-      box-shadow: var(--class-edge, 0 0 0 2px var(--column));
+      box-shadow: var(--class-shadow);
    }
 
    .grid-class:hover {
-      background: var(--class-surface-raised);
+      background: color-mix(in oklab, var(--class-surface-raised), var(--text-strong) var(--class-lift, 0%));
    }
 
    .grid-class:is(.status-added, .status-changed) {
@@ -221,11 +209,19 @@ html[data-paint="new"] {
    }
 
    .grid-class .grid-class__extra {
-      color: color-mix(in oklab, var(--text-muted), var(--text-strong) 30%);
+      color: color-mix(in oklab, var(--text-muted), var(--text-strong) 20%);
+   }
+
+   .grid-class:not(.status-cancelled) .grid-class__where {
+      color: color-mix(in oklab, var(--text-dim), var(--text-strong) 65%);
+   }
+
+   .grid-class .grid-class__building {
+      color: var(--text-dim);
    }
 
    .grid-class[data-overlap="true"]:is(:hover, [data-keyboard-focus]) {
-      box-shadow: var(--class-edge, 0 0 0 2px var(--column)), var(--shadow);
+      box-shadow: var(--class-shadow), var(--shadow);
    }
 
    .grid-class .class-status-marker {
@@ -292,11 +288,16 @@ html[data-paint="new"] {
       .mobile-bottom-bar[data-docked] {
          border-color: transparent;
          background: hsl(from var(--chrome-surface) h s l / 1);
+         box-shadow: 0 -0.25rem 1rem hsl(0 0% 0% / 0.12);
          backdrop-filter: none;
       }
 
       .grid-shell[data-paged] {
          border-color: var(--frame-line, var(--line));
+      }
+
+      .grid-shell[data-paged] :is(.grid-time-column, .grid-time-column::before) {
+         background: linear-gradient(var(--grid-floor, transparent) 0 0), var(--surface);
       }
 
       .app-content-frame--grid:has(> .grid-shell[data-paged]) {

@@ -213,23 +213,17 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                               >
                                  <span className="grid-class__body">
                                     <strong>{classLabel}</strong>
-                                    <span className="grid-class__meta">
-                                       <span className="grid-class__time">
-                                          {timeLabel.format(schoolClass.startDate)}
-                                          <span className="grid-class__end">-{timeLabel.format(schoolClass.endDate)}</span>
+                                    {whereLabel ? (
+                                       <span className="grid-class__where">
+                                          {room || whereLabel}
+                                          {room && whereLabel !== room ? (
+                                             <span className="grid-class__building">
+                                                {DETAILS_SEPARATOR}
+                                                {schoolClass.location.trim()}
+                                             </span>
+                                          ) : null}
                                        </span>
-                                       {whereLabel ? (
-                                          <span className="grid-class__where">
-                                             {room || whereLabel}
-                                             {room && whereLabel !== room ? (
-                                                <span className="grid-class__building">
-                                                   {DETAILS_SEPARATOR}
-                                                   {schoolClass.location.trim()}
-                                                </span>
-                                             ) : null}
-                                          </span>
-                                       ) : null}
-                                    </span>
+                                    ) : null}
                                     {teacher ? <span className="grid-class__teacher">{teacher}</span> : null}
                                     {extraLabel ? <small className="grid-class__extra">{extraLabel}</small> : null}
                                  </span>

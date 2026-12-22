@@ -291,7 +291,7 @@ test("phone grid cards keep the title largest and never slice a detail line", as
       cards.flatMap((card) => {
          const bounds = card.getBoundingClientRect();
          const titleSize = Number.parseFloat(getComputedStyle(card.querySelector("strong") ?? card).fontSize);
-         const lines = [...card.querySelectorAll(".grid-class__time, .grid-class__where, .grid-class__teacher, .grid-class__extra")];
+         const lines = [...card.querySelectorAll(".grid-class__where, .grid-class__teacher, .grid-class__extra")];
          return lines
             .filter((line) => {
                const box = line.getBoundingClientRect();
