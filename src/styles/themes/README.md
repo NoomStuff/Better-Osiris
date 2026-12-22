@@ -12,33 +12,23 @@ The app imports this directory once. Settings needs no theme-specific changes. R
 
 ## Palette and defaults
 
-`tokens.css` registers the colors that animate and defines shared derivations. Registrations contain no palette values. `dark.css` is a normal palette and also applies before a theme has been selected.
+`tokens.css` registers the colors that fade on a theme switch and derives everything else from them. `dark.css` is a normal palette and also applies before a theme has been selected.
 
-Author these base colors and treatments:
+Every theme sets seven colors: `--page-canvas`, `--surface`, `--text-strong`, `--text-dim`, `--accent`, `--warning` and `--danger`. Keep text and status colors at 4.5:1 or more on `--surface` and `--card`.
 
-- `--page-canvas` and `--page-background` for the browser chrome and page backdrop.
-- `--text-strong`, `--text-dim`, `--text-muted`, and `--line` for readable text and dividers.
-- `--accent`, `--warning`, `--danger`, and `--danger-bright` for interactive and status colors.
-- `--surface`, `--backdrop`, `--class-surface`, `--class-surface-cancelled`, and `--shadow` for panels, overlays, classes, and elevation.
+Set these only where the palette needs it:
 
-The remaining colors have defaults. Override only where the palette needs it:
+| Token               | Default                                       |
+| ------------------- | --------------------------------------------- |
+| `--page-background` | `--page-canvas`                               |
+| `--card`            | `--surface` tinted with a muted accent        |
+| `--line`            | Strong text color at 14%, 18% in light themes |
 
-| Token                                  | Default                                                                      |
-| -------------------------------------- | ---------------------------------------------------------------------------- |
-| `--highlight`                          | Strong text color                                                            |
-| `--line-strong`                        | Line color at twice its opacity                                              |
-| `--class-border`                       | Accent at 20% opacity                                                        |
-| `--class-border-raised`                | Class border at twice its opacity                                            |
-| `--backdrop-strong`                    | Backdrop with 6 percentage points more opacity                               |
-| `--overlay-surface`                    | Surface with 2 percentage points more HSL lightness, at 97% opacity          |
-| `--class-surface-raised`               | Class surface with 4.3 percentage points more lightness, at 98% opacity      |
-| `--frame-veil`                         | 82% opacity                                                                  |
-| `--chrome-*`                           | Corresponding content colors; chrome surface uses the surface at 92% opacity |
-| `--swatch-background`, `--swatch-icon` | Page canvas and accent                                                       |
+The picker previews a theme with `--page-canvas` and `--accent`. Set either again on `.theme-picker__swatch[data-theme="<id>"]` when the preview needs something more recognizable.
 
-These defaults suit a cohesive dark palette. Light palettes and themes with contrasting chrome override the relevant colors. Preserve deliberate differences between page, panels, and cards instead of forcing every shade into one hue family. When only opacity differs, reference the original color rather than writing a second HSL literal.
+A theme whose bar has another background than its content sets `--surface`, the text colors, `--accent` and `--warning` again on `.mobile-bottom-bar[data-docked="false"]`. Lines and fills follow.
 
-Swatches apply their own palette and recompute the shared defaults locally, so they remain independent of the active theme. Swatch overrides belong in the palette file. The swatch outline intentionally inherits the active theme from its surrounding tile.
+Swatches apply their own palette and recompute the shared defaults locally, so they remain independent of the active theme. The swatch outline intentionally inherits the active theme from its surrounding tile.
 
 Keep palette-specific layout treatments in the palette file, such as the Osiris header banner. Picker layout, interaction, and keyframes belong in `ThemePicker.css`. Persistence, system preference detection, and theme transitions are applied by `src/lib/theme.ts`.
 

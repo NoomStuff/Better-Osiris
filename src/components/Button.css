@@ -26,7 +26,7 @@
    --btn-line-hover: hsl(from var(--danger) h s l / 0.76);
    --btn-bg: hsl(from var(--danger) h s l / 0.14);
    --btn-bg-hover: hsl(from var(--danger) h s l / 0.22);
-   --btn-text: var(--danger-bright);
+   --btn-text: color-mix(in oklab, var(--danger) 70%, var(--text-strong));
 }
 
 .button--warning {

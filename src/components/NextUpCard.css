@@ -44,7 +44,7 @@
    white-space: nowrap;
    cursor: pointer;
    touch-action: none;
-   box-shadow: 0 5px 12px hsl(0 0% 0% / 0.14);
+   box-shadow: var(--shadow);
    backdrop-filter: blur(14px);
    transition:
       border-color 180ms ease,
@@ -240,7 +240,7 @@
    padding: 0.25rem 0.625rem;
    border: 1px solid var(--line-strong);
    border-radius: 0.5rem;
-   background: hsl(from var(--highlight) h s l / 0.045);
+   background: hsl(from var(--text-strong) h s l / 0.045);
    color: var(--text-strong);
    font-size: 1rem;
    font-weight: 700;

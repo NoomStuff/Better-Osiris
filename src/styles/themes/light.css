@@ -1,31 +1,12 @@
 html[data-theme="light"],
 .theme-picker__swatch[data-theme="light"] {
    color-scheme: light;
-   --page-canvas: hsl(216 71.4% 98.6%);
-   --page-background:
-      radial-gradient(circle at 50% 0, hsl(222.9 60.6% 59.2% / 0.12), transparent 32%),
-      linear-gradient(180deg, hsl(215.3 51.5% 93.5%) 0%, hsl(232.9 45.9% 85.5%) 52%, hsl(261 50.4% 75.5%) 100%);
-
-   --line: hsl(225 50% 22% / 0.17);
-   --line-strong: hsl(226 72.1% 33.7% / 0.34);
-   --text-dim: hsl(224.6 19.8% 34.7%);
-   --text-muted: hsl(223.1 17% 44.9%);
-   --text-strong: hsl(220.8 31.6% 15.5%);
-
-   --accent: hsl(212 81.8% 43.1%);
-   --warning: hsl(40.1 98.1% 42.2%);
-   --danger: hsl(349.7 62.7% 52.7%);
-   --danger-bright: hsl(347.9 65.3% 41.8%);
-
-   --surface: hsl(0 0% 100%);
-   --highlight: hsl(221.1 46.3% 48.2%);
-   --backdrop: hsl(222.9 36.8% 14.9% / 0.42);
-   --backdrop-strong: hsl(from var(--backdrop) h s l / calc(alpha + 0.04));
-   --class-surface: hsl(from var(--surface) h s l / 0.96);
-   --class-surface-raised: hsl(from var(--class-surface) h s l / 1);
-   --class-border: hsl(from var(--line) h s l / 0.16);
-   --class-surface-cancelled: hsl(from var(--danger) h s l / 0.07);
-   --shadow: 0 24px 80px hsl(225 50% 22% / 0.16);
-
-   --swatch-background: hsl(217.5 44.4% 96.5%);
+   --page-canvas: hsl(243 30% 92%);
+   --page-background: radial-gradient(circle at 50% 0, hsl(240 60% 60% / 0.1), transparent 36%), var(--page-canvas);
+   --surface: hsl(240 40% 99%);
+   --text-strong: hsl(245 38% 18%);
+   --text-dim: hsl(244 18% 35%);
+   --accent: hsl(240 58% 52%);
+   --warning: hsl(30 85% 33%);
+   --danger: hsl(348 62% 45%);
 }

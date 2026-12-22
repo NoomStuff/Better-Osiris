@@ -9,22 +9,11 @@ html[data-theme="ember"],
       radial-gradient(ellipse at 88% 102%, hsl(13.6 100% 56.7% / 0.16), transparent 36%),
       radial-gradient(ellipse at 50% -18%, hsl(21.5 100% 61.8% / 0.1), transparent 38%),
       linear-gradient(180deg, hsl(356.2 61.5% 5.1%) 0%, hsl(357.9 60.9% 9%) 46%, hsl(9.1 76.8% 13.5%) 100%);
-
-   --line: hsl(22.1 72% 72% / 0.14);
-   --line-strong: hsl(17.1 100% 62.9% / 0.34);
+   --surface: hsl(300 26.3% 7.5%);
+   --card: hsl(331.4 29.6% 13.9%);
    --text-strong: hsl(24.5 100% 95.7%);
    --text-dim: hsl(21 37% 78.8%);
-   --text-muted: hsl(20 22.4% 58%);
-
    --accent: hsl(15 100% 63.9%);
    --warning: hsl(259.8 100% 82.7%);
    --danger: hsl(355.1 100% 66.3%);
-   --danger-bright: hsl(355 100% 83.5%);
-
-   --surface: hsl(300 26.3% 7.5%);
-   --backdrop: hsl(5.5 73.3% 2.9% / 0.58);
-   --class-surface: hsl(331.4 29.6% 13.9% / 0.96);
-   --class-border-raised: hsl(from var(--class-border) h s l / 0.38);
-   --class-surface-cancelled: hsl(357.9 56% 19.6% / 0.97);
-   --shadow: 0 26px 84px hsl(270 71.4% 2.7% / 0.64);
 }

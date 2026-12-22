@@ -82,7 +82,7 @@
 
 .grid-time-column {
    border-right: 1px solid var(--line);
-   background: hsl(from var(--highlight) h s l / 0.015);
+   background: hsl(from var(--text-strong) h s l / 0.015);
 }
 
 .grid-time-slot {
@@ -193,7 +193,7 @@
    width: var(--card-width);
    z-index: 4;
    border-radius: var(--control-radius);
-   border: 2px solid var(--class-border);
+   border: 2px solid var(--line);
    border-left: 3px solid hsl(from var(--accent) h s l / 0.72);
    padding: 0;
    text-align: left;
@@ -201,9 +201,9 @@
    overflow: hidden;
    min-height: 1.75rem;
    container: grid-card / size;
-   background: var(--class-surface);
+   background: var(--card);
    background-clip: padding-box;
-   box-shadow: inset 0 1px 0 hsl(from var(--highlight) h s l / 0.035);
+   box-shadow: inset 0 1px 0 hsl(from var(--text-strong) h s l / 0.035);
    transition:
       scale 220ms var(--bounce-overshoot),
       background 220ms ease-out,
@@ -214,9 +214,9 @@
 
 .grid-class:hover {
    z-index: 6;
-   border-color: var(--class-border-raised);
+   border-color: var(--line-strong);
    border-left-color: var(--accent);
-   background: var(--class-surface-raised);
+   background: var(--card-hover);
    transition:
       scale 220ms var(--bounce-overshoot),
       background 0s,
@@ -552,7 +552,7 @@
    z-index: 7;
    left: calc(2.5px + var(--peek-start));
    width: calc(100% - 5px - var(--peek-start) - var(--peek-end));
-   background: linear-gradient(var(--class-surface-raised), var(--class-surface-raised)), var(--surface);
+   background: linear-gradient(var(--card-hover), var(--card-hover)), var(--surface);
 }
 
 .grid-class.status-cancelled[data-overlap="true"][data-keyboard-focus] {
@@ -564,7 +564,7 @@
       z-index: 7;
       left: calc(2.5px + var(--peek-start));
       width: calc(100% - 5px - var(--peek-start) - var(--peek-end));
-      background: linear-gradient(var(--class-surface-raised), var(--class-surface-raised)), var(--surface);
+      background: linear-gradient(var(--card-hover), var(--card-hover)), var(--surface);
    }
 
    .grid-class.status-cancelled[data-overlap="true"]:hover {

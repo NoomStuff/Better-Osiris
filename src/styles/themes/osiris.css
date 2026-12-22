@@ -8,43 +8,30 @@ html[data-theme="osiris"],
    --page-background:
       radial-gradient(circle at 50% 0, hsl(286.3 54.5% 28.4% / 0.07), transparent 32%),
       linear-gradient(180deg, hsl(264 26.3% 96.3%) 0%, hsl(257.1 17.9% 92.4%) 52%, hsl(252 17.2% 94.3%) 100%);
-
-   --line: hsl(216 26.3% 18.6% / 0.16);
-   --text-strong: hsl(217.5 10.8% 14.5%);
-   --text-dim: hsl(215.3 9.9% 33.5%);
-   --text-muted: hsl(216 8.9% 43.9%);
-
-   --accent: hsl(186.5 74.1% 31.8%);
-   --warning: hsl(49.9 96.1% 40%);
-   --danger: hsl(350.4 60% 52.9%);
-   --danger-bright: hsl(350.7 62.4% 38.6%);
-
    --surface: hsl(0 0% 100%);
-   --highlight: hsl(186.7 63.4% 27.8%);
-   --backdrop: hsl(266.7 22% 16.1% / 0.42);
-   --backdrop-strong: hsl(from var(--backdrop) h s l / calc(alpha + 0.04));
-   --class-surface: hsl(from var(--surface) h s l / 0.96);
-   --class-surface-raised: hsl(from var(--class-surface) h s l / 1);
-   --class-border: var(--line);
-   --class-surface-cancelled: hsl(from var(--danger) h s l / 0.07);
-   --shadow: 0 24px 80px hsl(270 20% 19.6% / 0.16);
+   --text-strong: hsl(217.5 10.8% 14.5%);
+   --text-dim: hsl(215.3 9.9% 28.2%);
+   --accent: hsl(186.5 74.1% 28.3%);
+   --warning: hsl(49.9 96.1% 24.5%);
+   --danger: hsl(350.4 60% 47.4%);
+}
 
-   --chrome-highlight: var(--chrome-strong);
-   --chrome-strong: hsl(0 0% 100%);
-   --chrome-dim: hsl(281.1 42.2% 91.2%);
-   --chrome-muted: hsl(281.1 29.9% 77.1%);
-   --chrome-accent: hsl(180 53.3% 67.3%);
-   --chrome-warning: hsl(40.7 81.7% 67.8%);
-   --chrome-line: hsl(from var(--chrome-strong) h s l / 0.18);
-   --chrome-line-strong: hsl(from var(--chrome-line) h s l / 0.36);
-   --chrome-surface: hsl(286.3 54.5% 28.4% / 0.96);
+.theme-picker__swatch[data-theme="osiris"] {
+   --page-canvas: hsl(220 21.4% 94.5%);
+   --accent: hsl(286.3 54.5% 28.4%);
+}
 
-   --swatch-background: hsl(220 21.4% 94.5%);
-   --swatch-icon: hsl(286.3 54.5% 28.4%);
+html[data-theme="osiris"] .mobile-bottom-bar[data-docked="false"] {
+   color-scheme: dark;
+   --surface: hsl(286.3 54.5% 28.4%);
+   --text-strong: hsl(0 0% 100%);
+   --text-dim: hsl(281.1 42.2% 91.2%);
+   --accent: hsl(180 53.3% 67.3%);
+   --warning: hsl(40.7 81.7% 67.8%);
 }
 
 /* On desktop the bar is bare against the page, so this theme paints the banner itself.
-   On mobile the bar already uses --chrome-surface and gets the same banner as a card. */
+   On mobile the bar already has that background and gets the same banner as a card. */
 @media (min-width: 481px) {
    html[data-theme="osiris"] #app {
       --bar-height: 6.75rem;
@@ -53,7 +40,7 @@ html[data-theme="osiris"],
    html[data-theme="osiris"] .mobile-bottom-bar {
       padding: 0.625rem 1rem;
       border-radius: 1rem;
-      background: var(--chrome-surface);
+      background: var(--surface);
       box-shadow: var(--shadow);
       backdrop-filter: blur(14px);
    }

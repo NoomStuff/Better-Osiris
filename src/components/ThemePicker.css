@@ -111,8 +111,8 @@
 }
 
 .theme-picker__swatch {
-   background: var(--swatch-background);
-   color: var(--swatch-icon);
+   background: var(--page-canvas);
+   color: var(--accent);
    width: 2.75rem;
    height: 2.75rem;
    display: inline-flex;
