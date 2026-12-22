@@ -4,7 +4,7 @@
 
 /* It opens over another panel, so the one behind it blurs away. */
 .confirm-dialog .overlay-panel__backdrop {
-   background: var(--backdrop-strong);
+   background: var(--backdrop);
    backdrop-filter: blur(5px);
 }
 

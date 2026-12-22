@@ -13,6 +13,7 @@ import "@fontsource-variable/quicksand/index.css";
 import "virtual:app-icons.css";
 import "./styles/global.css";
 import "./styles/themes/index.css";
+import "./styles/skin.css";
 
 window.addEventListener("error", (event) => {
    if (!isAppScriptError(event.filename, window.location.origin, window.location.href)) {

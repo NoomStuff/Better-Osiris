@@ -1,6 +1,6 @@
 .button {
    --btn-line: var(--line);
-   --btn-line-hover: var(--line-strong);
+   --btn-line-hover: var(--line);
    --btn-bg: var(--fill);
    --btn-bg-hover: var(--fill-hover);
    --btn-text: var(--text-strong);
@@ -11,7 +11,7 @@
 
 .button--primary,
 .button[data-pressed="true"] {
-   --btn-line: var(--accent-line);
+   --btn-line: hsl(from var(--accent) h s l / 0.45);
    --btn-line-hover: hsl(from var(--accent) h s l / 0.7);
    --btn-bg: var(--accent-fill);
    --btn-bg-hover: hsl(from var(--accent) h s l / 0.22);
@@ -26,7 +26,7 @@
    --btn-line-hover: hsl(from var(--danger) h s l / 0.76);
    --btn-bg: hsl(from var(--danger) h s l / 0.14);
    --btn-bg-hover: hsl(from var(--danger) h s l / 0.22);
-   --btn-text: var(--danger-bright);
+   --btn-text: color-mix(in oklab, var(--danger) 70%, var(--text-strong));
 }
 
 .button--warning {

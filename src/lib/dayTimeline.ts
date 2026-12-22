@@ -23,6 +23,15 @@ export function getDayTimeline(classes: readonly PositionedClass[]) {
    return { active, breaksBefore };
 }
 
+/** The span you have to be at school: the first active class to the end of the last one. */
+export function getSchoolHours(classes: readonly PositionedClass[]) {
+   const active = classes.filter(isActiveClass);
+   if (active.length === 0) return null;
+   const startDate = new Date(Math.min(...active.map((item) => item.startDate.getTime())));
+   const endDate = new Date(Math.max(...active.map((item) => item.endDate.getTime())));
+   return { startDate, endDate };
+}
+
 export function getBreaktimeLabel(segment: TimelineSegment) {
    const minutes = Math.round((segment.endDate.getTime() - segment.startDate.getTime()) / 60_000);
    if (minutes < 60) return `${minutes} min break`;

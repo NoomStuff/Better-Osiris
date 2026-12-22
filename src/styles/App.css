@@ -28,10 +28,8 @@
    box-shadow: var(--frame-shadow);
 
    /* The paged phone grid draws its own frame, wider than the screen, from the same two values. */
-   --frame-background:
-      linear-gradient(180deg, hsl(from var(--highlight) h s l / 0.02), hsl(from var(--highlight) h s l / 0.012)),
-      hsl(from var(--surface) h s l / var(--frame-veil));
-   --frame-shadow: 0 1px 0 hsl(from var(--highlight) h s l / 0.04) inset, 0 30px 60px -30px hsl(0 0% 0% / 0.5);
+   --frame-background: var(--surface);
+   --frame-shadow: 0 1px 0 hsl(from var(--text-strong) h s l / 0.04) inset, 0 30px 60px -30px hsl(0 0% 0% / 0.5);
 }
 
 .app-content-frame[data-blank-week-underlay="true"] :is(.agenda-view, .grid-shell) {
@@ -148,7 +146,7 @@
       border: 2px solid var(--line);
       border-bottom: 0;
       border-radius: 1.125rem 1.125rem 0 0;
-      background: var(--chrome-surface);
+      background: var(--surface);
       box-shadow: var(--shadow);
       backdrop-filter: blur(18px);
       transition:

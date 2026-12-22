@@ -38,20 +38,31 @@ export function applyTheme(theme: ThemeId, options: { animate?: boolean } = {}) 
       return;
    }
 
-   if (options.animate === true && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      root.classList.add(THEME_FADE_CLASS);
+   const animate = options.animate === true && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      if (fadeTimeoutId !== null) {
-         window.clearTimeout(fadeTimeoutId);
-      }
-
-      fadeTimeoutId = window.setTimeout(() => {
-         root.classList.remove(THEME_FADE_CLASS);
-         fadeTimeoutId = null;
-      }, THEME_FADE_MS);
+   if (fadeTimeoutId !== null) {
+      window.clearTimeout(fadeTimeoutId);
+      fadeTimeoutId = null;
    }
 
+   root.classList.toggle(THEME_FADE_CLASS, animate);
    root.setAttribute("data-theme", theme);
+
+   if (!animate) {
+      updateBrowserThemeColor(root);
+      return;
+   }
+
+   // Mid-fade the computed color is still the old theme's.
+   fadeTimeoutId = window.setTimeout(() => {
+      root.classList.remove(THEME_FADE_CLASS);
+      fadeTimeoutId = null;
+      root.getAnimations().forEach((animation) => animation.finish());
+      updateBrowserThemeColor(root);
+   }, THEME_FADE_MS);
+}
+
+function updateBrowserThemeColor(root: HTMLElement) {
    const themeColor = getComputedStyle(root).getPropertyValue("--page-canvas").trim();
    if (themeColor) {
       document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", themeColor);

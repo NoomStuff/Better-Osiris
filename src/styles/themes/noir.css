@@ -8,26 +8,10 @@ html[data-theme="noir"],
       radial-gradient(ellipse at 22% -8%, hsl(0 0% 100% / 0.08), transparent 24%),
       radial-gradient(ellipse at 78% -12%, hsl(0 0% 100% / 0.045), transparent 28%),
       linear-gradient(180deg, hsl(0 0% 8.2%) 0%, hsl(0 0% 2.7%) 34%, hsl(0 0% 0%) 62%, hsl(0 0% 0%) 100%);
-
-   --line: hsl(0 0% 100% / 0.13);
-   --line-strong: hsl(from var(--line) h s l / 0.28);
+   --surface: hsl(0 0% 1.6%);
    --text-strong: hsl(0 0% 94.1%);
    --text-dim: hsl(0 0% 78%);
-   --text-muted: hsl(0 0% 58%);
-
    --accent: hsl(0 0% 92.2%);
    --warning: hsl(40 60.6% 62.2%);
    --danger: hsl(357.2 67.4% 62.7%);
-   --danger-bright: hsl(356 100% 82.4%);
-
-   --surface: hsl(0 0% 1.6%);
-   --overlay-surface: hsl(0 0% 3.1% / 0.98);
-   --backdrop: hsl(0 0% 0% / 0.56);
-   --backdrop-strong: hsl(from var(--backdrop) h s l / calc(alpha + 0.04));
-   --class-surface: hsl(0 0% 6.3% / 0.98);
-   --class-surface-raised: hsl(0 0% 10.6% / 0.99);
-   --class-border: hsl(from var(--line) h s l / 0.15);
-   --class-surface-cancelled: hsl(356 34.9% 16.9% / 0.96);
-   --shadow: 0 28px 90px hsl(0 0% 0% / 0.8);
-   --swatch-icon: var(--text-strong);
 }

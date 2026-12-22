@@ -6,41 +6,19 @@ html[data-theme="flare"],
    --page-background:
       radial-gradient(ellipse at 50% -8%, hsl(42 100% 70.6% / 0.5), transparent 34%),
       linear-gradient(160deg, hsl(17.7 69.6% 40%) 0%, hsl(10.2 68.5% 28.6%) 52%, hsl(353.8 53.3% 17.6%) 100%);
-
-   --line: hsl(20.7 22.5% 25.3% / 0.18);
-   --line-strong: hsl(16.2 78.3% 32.5% / 0.36);
-   --text-strong: hsl(21.8 14.3% 15.1%);
-   --text-dim: hsl(22.9 12.6% 32.7%);
-   --text-muted: hsl(22.9 10% 41.4%);
-
-   --accent: hsl(17.1 81.2% 31.4%);
-   --warning: hsl(228.8 37.1% 48%);
-   --danger: hsl(354.3 60.8% 41%);
-   --danger-bright: hsl(351.6 67.3% 31.2%);
-
    --surface: hsl(32.7 25.6% 91.6%);
-   --highlight: hsl(17.9 62.7% 32.5%);
-   --overlay-surface: hsl(32.7 37.9% 94.3% / 0.98);
-   --backdrop: hsl(18.3 65.7% 13.7% / 0.42);
-   --backdrop-strong: hsl(from var(--backdrop) h s l / calc(alpha + 0.04));
-   --frame-veil: 0.96;
-   --class-surface: hsl(37.5 40% 96.1% / 0.94);
-   --class-surface-raised: hsl(37.5 100% 98.4% / 0.99);
-   --class-border: hsl(21 39.6% 31.2% / 0.2);
-   --class-border-raised: hsl(from var(--accent) h s l / 0.38);
-   --class-surface-cancelled: hsl(from var(--danger) h s l / 0.09);
-   --shadow: 0 28px 88px hsl(6.2 64.9% 14.5% / 0.36);
+   --text-strong: hsl(21.8 14.3% 15.1%);
+   --text-dim: hsl(22.9 12.6% 27.8%);
+   --accent: hsl(17.1 81.2% 31.4%);
+   --warning: hsl(228.8 37.1% 45.5%);
+   --danger: hsl(354.3 60.8% 41%);
+}
 
-   --chrome-highlight: var(--chrome-strong);
-   --chrome-strong: hsl(39 100% 96.1%);
-   --chrome-dim: hsl(27.2 74.4% 83.1%);
-   --chrome-muted: hsl(23.8 57.8% 67.5%);
-   --chrome-accent: hsl(39.1 100% 74.7%);
-   --chrome-warning: hsl(209.1 100% 80.6%);
-   --chrome-line: hsl(30.9 100% 87.5% / 0.2);
-   --chrome-line-strong: hsl(29.7 100% 80.6% / 0.42);
-   --chrome-surface: hsl(10.1 67.4% 27.6% / 0.94);
-
-   --swatch-background: hsl(0 100% 89.8%);
-   --swatch-icon: hsl(337 100% 34.3%);
+html[data-theme="flare"] .mobile-bottom-bar[data-docked="false"] {
+   color-scheme: dark;
+   --surface: hsl(10.1 67.4% 27.6%);
+   --text-strong: hsl(39 100% 96.1%);
+   --text-dim: hsl(27.2 74.4% 83.1%);
+   --accent: hsl(39.1 100% 74.7%);
+   --warning: hsl(209.1 100% 80.6%);
 }

@@ -165,7 +165,7 @@ button {
    right: 3px;
    width: 5px;
    border-radius: 9999px;
-   background: hsl(from var(--highlight) h s l / 0.28);
+   background: hsl(from var(--text-strong) h s l / 0.28);
    user-select: none;
    transition:
       background-color 160ms ease-out,
@@ -181,7 +181,7 @@ button {
 .overlay-scrollbar[data-dragging="true"] .overlay-scrollbar__thumb {
    right: 2px;
    width: 0.4375rem;
-   background: hsl(from var(--highlight) h s l / 0.45);
+   background: hsl(from var(--text-strong) h s l / 0.45);
 }
 
 /* Touch scrollers flick directly; the thumb stays a pure indicator there. */
@@ -196,7 +196,7 @@ button {
 }
 
 [data-keyboard-focus] {
-   outline: var(--focus-ring);
+   outline: 3px solid hsl(from var(--accent) h s l / 0.72);
    outline-offset: 3px;
 }
 

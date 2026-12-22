@@ -1,30 +1,29 @@
-/* Registered output colors preserve theme-switch interpolation. Palettes and derived
-   defaults are declared separately so registrations never contain a hidden dark palette. */
-@property --line {
+/* Only the colors a theme can set are registered, so they fade when the theme changes. The rest derives from them. */
+@property --page-canvas {
    syntax: "<color>";
    inherits: true;
    initial-value: transparent;
 }
 
-@property --line-strong {
+@property --surface {
    syntax: "<color>";
    inherits: true;
    initial-value: transparent;
 }
 
-@property --text-dim {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --text-muted {
+@property --card {
    syntax: "<color>";
    inherits: true;
    initial-value: transparent;
 }
 
 @property --text-strong {
+   syntax: "<color>";
+   inherits: true;
+   initial-value: transparent;
+}
+
+@property --text-dim {
    syntax: "<color>";
    inherits: true;
    initial-value: transparent;
@@ -48,146 +47,38 @@
    initial-value: transparent;
 }
 
-@property --danger-bright {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --surface {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --highlight {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --overlay-surface {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --backdrop {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --backdrop-strong {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --frame-veil {
-   syntax: "<number>";
-   inherits: true;
-   initial-value: 0.82;
-}
-
-@property --class-surface {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --class-surface-raised {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --class-border {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --class-border-raised {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
-@property --class-surface-cancelled {
-   syntax: "<color>";
-   inherits: true;
-   initial-value: transparent;
-}
-
 :root,
 .theme-picker__swatch {
-   --highlight: var(--text-strong);
-   --line-strong: hsl(from var(--line) h s l / calc(alpha * 2));
-   --class-border: hsl(from var(--accent) h s l / 0.2);
-   --class-border-raised: hsl(from var(--class-border) h s l / calc(alpha * 2));
-   --backdrop-strong: hsl(from var(--backdrop) h s l / calc(alpha + 0.06));
-   --overlay-surface: hsl(from var(--surface) h s calc(l + 2) / 0.97);
-   --class-surface-raised: hsl(from var(--class-surface) h s calc(l + 4.3) / 0.98);
-   --frame-veil: 0.82;
-   --swatch-background: var(--page-canvas);
-   --swatch-icon: var(--accent);
-   --chrome-strong: var(--text-strong);
-   --chrome-dim: var(--text-dim);
-   --chrome-muted: var(--text-muted);
-   --chrome-accent: var(--accent);
-   --chrome-warning: var(--warning);
-   --chrome-highlight: var(--highlight);
-   --chrome-line: var(--line);
-   --chrome-line-strong: var(--line-strong);
-   --chrome-surface: hsl(from var(--surface) h s l / 0.92);
+   --page-background: var(--page-canvas);
+   --card: color-mix(in srgb, var(--accent) 7%, color-mix(in srgb, var(--text-dim) 9%, var(--surface)));
 }
 
-/* The bar can sit on another surface than the content, so inside it the content colors become the
-   chrome ones. A docked phone bar rests on the page and keeps the content colors. */
-.mobile-bottom-bar[data-docked="false"] {
-   --text-strong: var(--chrome-strong);
-   --text-dim: var(--chrome-dim);
-   --text-muted: var(--chrome-muted);
-   --accent: var(--chrome-accent);
-   --warning: var(--chrome-warning);
-   --highlight: var(--chrome-highlight);
-   --line: var(--chrome-line);
-   --line-strong: var(--chrome-line-strong);
-}
-
-/* Control fills, derived again inside the bar because its colors differ. */
+/* Derived again inside the bar, because a theme can give the bar its own colors. */
 :root,
 .mobile-bottom-bar {
-   --fill: hsl(from var(--highlight) h s l / 0.035);
-   --fill-hover: hsl(from var(--highlight) h s l / 0.06);
-   --accent-fill: hsl(from var(--accent) h s l / 0.14);
-   --accent-line: hsl(from var(--accent) h s l / 0.45);
-   --focus-ring: 3px solid hsl(from var(--accent) h s l / 0.72);
+   --text-muted: light-dark(color-mix(in oklab, var(--text-dim) 93%, var(--surface)), color-mix(in oklab, var(--text-dim) 89%, var(--surface)));
+   --line: hsl(from var(--text-strong) h s l / 0.12);
+   --fill: hsl(from var(--text-strong) h s l / 0.05);
+   --fill-hover: hsl(from var(--text-strong) h s l / 0.09);
+   --fill-active: hsl(from var(--text-strong) h s l / 0.15);
+   --accent-fill: hsl(from var(--accent) h s l / 0.16);
 }
 
-/* Set while switching themes so registered colors interpolate instead of snapping.
-   The page gradient and unregistered chrome overrides still swap immediately. */
+:root {
+   --card-hover: color-mix(in srgb, var(--text-dim) 12%, var(--card));
+   --overlay-surface: light-dark(var(--surface), color-mix(in srgb, var(--text-dim) 7%, var(--surface)));
+   --backdrop: light-dark(hsl(from var(--text-strong) h s l / 0.4), hsl(0 0% 0% / 0.6));
+   --shadow: 0 24px 64px light-dark(hsl(from var(--text-strong) h s l / 0.2), hsl(0 0% 0% / 0.5));
+}
+
 html.theme-fade {
    transition:
-      --line 400ms ease,
-      --line-strong 400ms ease,
-      --text-dim 400ms ease,
-      --text-muted 400ms ease,
+      --page-canvas 400ms ease,
+      --surface 400ms ease,
+      --card 400ms ease,
       --text-strong 400ms ease,
+      --text-dim 400ms ease,
       --accent 400ms ease,
       --warning 400ms ease,
-      --danger 400ms ease,
-      --danger-bright 400ms ease,
-      --surface 400ms ease,
-      --highlight 400ms ease,
-      --overlay-surface 400ms ease,
-      --backdrop 400ms ease,
-      --backdrop-strong 400ms ease,
-      --frame-veil 400ms ease,
-      --class-surface 400ms ease,
-      --class-surface-raised 400ms ease,
-      --class-border 400ms ease,
-      --class-border-raised 400ms ease,
-      --class-surface-cancelled 400ms ease;
+      --danger 400ms ease;
 }

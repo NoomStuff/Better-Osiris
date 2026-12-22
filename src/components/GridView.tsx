@@ -1,4 +1,5 @@
-import { getGridCurrentTime } from "../lib/dayTimeline";
+import { getBreaktimeLabel, getDayTimeline, getGridCurrentTime, getSchoolHours, isActiveClass } from "../lib/dayTimeline";
+import { getBreakIcon } from "../lib/flavor";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { dayShortLabel, formatClock, fullDayLabel, timeLabel, getMinutesFromMidnight } from "../lib/date";
 import { useGridHoverGuide } from "../hooks/useGridHoverGuide";
@@ -37,6 +38,9 @@ const BASE_INTERVAL = zoomOptions[2].interval;
 const OVERLAP_PEEK = "22px";
 /** Day columns a phone shows at once. The extra 0.15 leaves a sliver of a neighbouring day as a hint that there is more. */
 const PHONE_WINDOW_DAYS = 3.15;
+
+/** Shorter breaks have no room for a label. */
+const LABELED_BREAK_MINUTES = 30;
 
 type GridStyle = CSSProperties & { "--grid-day-count": number; "--grid-window-days"?: number };
 
@@ -78,6 +82,39 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
       }
       previousZoomRef.current = zoomId;
    }, [zoomId]);
+
+   const getSpanStyle = (start: Date, end: Date): CSSProperties => {
+      const top = getOffsetPercent(getMinutesFromMidnight(start));
+      return { top: `${top}%`, height: `${getOffsetPercent(getMinutesFromMidnight(end)) - top}%` };
+   };
+
+   const renderSchoolHours = (classes: Day["classes"]) => {
+      const schoolHours = getSchoolHours(classes);
+      if (!schoolHours) return null;
+      const cancelled = classes.filter((item) => !isActiveClass(item));
+      const breaks = [...getDayTimeline(classes).breaksBefore].filter(
+         ([, { startDate, endDate }]) =>
+            endDate.getTime() - startDate.getTime() >= LABELED_BREAK_MINUTES * 60_000 &&
+            !cancelled.some((item) => item.startDate < endDate && item.endDate > startDate)
+      );
+      return (
+         <div aria-hidden="true">
+            <div className="grid-school-hours" data-past={schoolHours.endDate <= now} style={getSpanStyle(schoolHours.startDate, schoolHours.endDate)} />
+            {breaks.map(([nextClassId, segment]) => (
+               <div className="grid-break" key={segment.key} data-past={segment.endDate <= now} style={getSpanStyle(segment.startDate, segment.endDate)}>
+                  <i
+                     className={getBreakIcon(
+                        segment.startDate,
+                        segment.endDate,
+                        classes.findIndex((item) => item.id === nextClassId)
+                     )}
+                  />
+                  <span>{getBreaktimeLabel(segment)}</span>
+               </div>
+            ))}
+         </div>
+      );
+   };
 
    return (
       <div
@@ -163,6 +200,8 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                            />
                         ))}
 
+                        {renderSchoolHours(group.classes)}
+
                         {group.classes.map((schoolClass) => {
                            const start = getMinutesFromMidnight(schoolClass.startDate);
                            const end = getMinutesFromMidnight(schoolClass.endDate);
@@ -170,6 +209,7 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                            const top = getOffsetPercent(start);
                            const height = (duration / shownMinutes) * 100;
                            const width = `calc(${100 / schoolClass.overlapCount}% - 5px)`;
+                           const nowWithin = showNowLine ? (nowLineTop - top) / height : -1;
                            const left = `calc(${(100 / schoolClass.overlapCount) * schoolClass.overlapIndex}% + 2.5px)`;
                            const timeRange = `${timeLabel.format(schoolClass.startDate)}-${timeLabel.format(schoolClass.endDate)}`;
                            const classLabel = getClassLabel(schoolClass);
@@ -211,6 +251,9 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                                  title={schoolClass.title}
                                  aria-label={accessibleLabel}
                               >
+                                 {nowWithin > 0 && nowWithin < 1 ? (
+                                    <span className="grid-class__now" style={{ top: `calc(${nowWithin * 100}% + ${nowWithin * 5 - 2.5}px)` }} />
+                                 ) : null}
                                  <span className="grid-class__body">
                                     <strong>{classLabel}</strong>
                                     <span className="grid-class__meta">
@@ -220,7 +263,7 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                                        </span>
                                        {whereLabel ? (
                                           <span className="grid-class__where">
-                                             {room || whereLabel}
+                                             <span className="grid-class__room">{room || whereLabel}</span>
                                              {room && whereLabel !== room ? (
                                                 <span className="grid-class__building">
                                                    {DETAILS_SEPARATOR}

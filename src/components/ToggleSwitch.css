@@ -19,9 +19,9 @@
    position: relative;
    width: 3rem;
    height: 1.75rem;
-   border: 2px solid var(--line-strong);
+   border: 2px solid var(--line);
    border-radius: 9999px;
-   background: hsl(from var(--highlight) h s l / 0.045);
+   background: hsl(from var(--text-strong) h s l / 0.045);
    transition:
       border-color 220ms ease-out,
       background-color 220ms ease-out,
@@ -75,8 +75,8 @@
 }
 
 .toggle-switch:is(:hover, [data-keyboard-focus]):not(:disabled) .toggle-switch__track {
-   border-color: var(--line-strong);
-   background: hsl(from var(--highlight) h s l / 0.08);
+   border-color: var(--line);
+   background: hsl(from var(--text-strong) h s l / 0.08);
 }
 
 .toggle-switch[data-checked="true"]:is(:hover, [data-keyboard-focus]):not(:disabled) .toggle-switch__track {

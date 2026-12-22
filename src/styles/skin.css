@@ -1,0 +1,725 @@
+/* ---- Shared by round 3: Tidy, without a highlighted current class ---- */
+:root {
+   font-weight: 500;
+   --card-past: color-mix(in srgb, var(--text-dim) 5%, var(--surface));
+   --card-changed: light-dark(color-mix(in srgb, hsl(from var(--warning) h s 55%) 26%, var(--surface)), color-mix(in srgb, var(--warning) 20%, var(--surface)));
+}
+
+.app-content-frame {
+   border-color: transparent;
+   --frame-shadow: none;
+}
+.icon-button__surface {
+   border-color: transparent;
+   background: transparent;
+}
+.icon-button:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
+   border-color: transparent;
+   background: var(--fill-hover);
+}
+.icon-button:is(.icon-button--primary, .is-selected) .icon-button__surface,
+.icon-button.is-selected:is(:hover, [data-tooltip-open="true"]) .icon-button__surface {
+   border-color: transparent;
+   background: var(--accent-fill);
+   color: var(--accent);
+}
+.action-group {
+   border-color: transparent;
+   background: var(--fill);
+}
+.action-group__item {
+   font-size: 0.8125rem;
+   font-weight: 600;
+}
+.action-group--selector::before {
+   background: var(--fill-active);
+}
+.button__surface {
+   border-color: transparent;
+   background: var(--fill-hover);
+   font-weight: 650;
+}
+.button__control:is(:hover, [data-keyboard-focus]):not(:disabled) .button__surface {
+   border-color: transparent;
+   background: var(--fill-active);
+   box-shadow: none;
+}
+:is(.button--primary, .button[data-pressed="true"]) .button__surface,
+:is(.button--primary, .button[data-pressed="true"]) .button__control:is(:hover, [data-keyboard-focus]):not(:disabled) .button__surface {
+   border-color: transparent;
+   background: var(--accent-fill);
+   color: var(--accent);
+}
+.text-field,
+.number-field {
+   border-color: transparent;
+   background: var(--fill);
+}
+.overlay-panel__card,
+.next-up__handle,
+.next-up__card {
+   border-color: transparent;
+   backdrop-filter: none;
+}
+.settings-card {
+   border-color: transparent;
+   background: var(--fill);
+}
+.class-panel__status {
+   border-color: transparent;
+   background: hsl(from currentColor h s l / 0.14);
+}
+.app-toolbar__divider {
+   visibility: hidden;
+   width: 0.125rem;
+}
+.next-up__handle {
+   background: var(--card);
+}
+
+/* ---- Grid ---- */
+.grid-header,
+.grid-time-column {
+   background: transparent;
+}
+.grid-header,
+.grid-time-column,
+.grid-day-column {
+   border-color: transparent;
+}
+.grid-day-column[data-today="true"] {
+   background: none;
+}
+.grid-header__day-pill {
+   font-size: 1rem;
+}
+.grid-header__day[data-today="true"] .grid-header__day-pill {
+   background: var(--accent);
+   color: var(--surface);
+   box-shadow: none;
+}
+.grid-header__day[data-today="true"] strong {
+   color: inherit;
+}
+.grid-class {
+   border: 0;
+   background: var(--card);
+   box-shadow: none;
+}
+.grid-class:hover {
+   background: var(--card-hover);
+}
+.grid-class .class-status-marker {
+   background: none;
+}
+.grid-class .class-status-marker > i {
+   filter: none;
+   font-size: 0.8125rem;
+}
+.grid-class__room {
+   color: var(--text-strong);
+   font-weight: 700;
+}
+.grid-class[data-past="true"]:not(:hover, [data-keyboard-focus]) {
+   opacity: 1;
+   background: var(--card-past);
+}
+.grid-class[data-past="true"]:not(:hover, [data-keyboard-focus]) :is(strong, .grid-class__room) {
+   color: var(--text-dim);
+}
+.grid-class[data-past="true"]:not(:hover, [data-keyboard-focus]) :is(.grid-class__time, .grid-class__teacher, .grid-class__where, .grid-class__extra) {
+   color: var(--text-muted);
+}
+.grid-class:is(.status-added, .status-changed) {
+   background: var(--card-changed);
+}
+.grid-class:is(.status-added, .status-changed) :is(.grid-class__time, .grid-class__teacher, .grid-class__where) {
+   color: var(--text-strong);
+}
+.grid-class.status-cancelled {
+   background: var(--hatch), var(--surface);
+}
+.grid-now-line {
+   background: hsl(from var(--danger) h s l / 0.6);
+}
+.grid-now-line::before {
+   background: var(--danger);
+   box-shadow: none;
+}
+.grid-class__now {
+   position: absolute;
+   inset-inline: 0;
+   height: 2px;
+   /* Faint behind the text: a full line there reads as crossed out. */
+   background: linear-gradient(90deg, var(--line-on) 0.375rem, var(--line-off) 0.75rem 58%, var(--line-on) 84%);
+   --line-on: hsl(from var(--danger) h s l / 0.6);
+   --line-off: hsl(from var(--danger) h s l / 0.13);
+}
+
+/* ---- Agenda ---- */
+.day-group__header:hover {
+   background: none;
+}
+.day-group[data-today="true"] .day-group__daymark {
+   min-width: 0;
+   margin-left: 0.375rem;
+   padding: 0.375rem 0.75rem;
+   border-radius: 999px;
+   background: var(--accent);
+   box-shadow: none;
+}
+.day-group[data-today="true"] :is(.day-group__weekday, .day-group__date) {
+   color: var(--surface);
+}
+.agenda-class,
+.agenda-class:hover {
+   border-color: transparent;
+}
+.agenda-class__body p b {
+   color: var(--text-strong);
+   font-weight: 700;
+}
+.agenda-class.status-cancelled .agenda-class__body p b {
+   color: inherit;
+}
+.agenda-class:is(.status-added, .status-changed) .agenda-class__time > span:first-child {
+   color: var(--warning);
+}
+.agenda-class:is(.status-added, .status-changed) .agenda-class__body p {
+   color: var(--text-strong);
+}
+.agenda-class[data-past="true"]:not(:hover, [data-keyboard-focus]) {
+   opacity: 1;
+}
+.agenda-class[data-past="true"]:not(:hover, [data-keyboard-focus]) :is(strong, b) {
+   color: var(--text-dim);
+}
+.agenda-class[data-past="true"]:not(:hover, [data-keyboard-focus]) :is(p, small, .agenda-class__time > span) {
+   color: var(--text-muted);
+}
+
+/* The pill is shorter than the other headers, and a day has to keep its height or a restored scroll position is off. */
+@media (min-width: 481px) {
+   .day-group[data-today="true"] .day-group__daymark {
+      margin-block: 0.125rem;
+   }
+}
+
+@media (max-width: 480px) {
+   .mobile-bottom-bar,
+   .mobile-bottom-bar[data-docked="true"] {
+      border-color: transparent;
+   }
+   .grid-shell[data-paged] {
+      border-color: transparent;
+   }
+   .grid-class :is(.grid-class__time, .grid-class__teacher, .grid-class__where) {
+      font-size: 0.7rem;
+   }
+}
+/* ---- School hours (grid only): one block from the first class to the last ---- */
+:root {
+   --hours: color-mix(in srgb, var(--card) 45%, var(--surface));
+   --hours-past: color-mix(in srgb, var(--card) 22%, var(--surface));
+}
+.grid-school-hours {
+   position: absolute;
+   inset-inline: 0.15625rem;
+   border-radius: 0.875rem;
+   background: var(--hours);
+}
+.grid-school-hours[data-past="true"] {
+   background: var(--hours-past);
+}
+.grid-break {
+   position: absolute;
+   inset-inline: 0.25rem;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   gap: 0.5rem;
+   overflow: hidden;
+   color: var(--text-dim);
+   font-size: 0.8125rem;
+   font-weight: 600;
+   white-space: nowrap;
+}
+.grid-break i {
+   font-size: 0.75rem;
+}
+@media (max-width: 480px) {
+   .grid-school-hours,
+   .grid-break {
+      inset-inline: 0.0625rem;
+   }
+   .grid-school-hours {
+      border-radius: 0.6875rem;
+   }
+   .grid-break {
+      gap: 0.25rem;
+      font-size: 0.7rem;
+   }
+}
+
+/* ---- Keys: from Keycaps. Only things you can press get a lip, and pressing sinks them onto it. ---- */
+:root,
+.mobile-bottom-bar {
+   --lip: 3px;
+   --key: light-dark(color-mix(in srgb, white 78%, var(--surface)), color-mix(in srgb, var(--text-dim) 17%, var(--surface)));
+   --key-lip: light-dark(color-mix(in srgb, var(--text-dim) 42%, var(--surface)), color-mix(in srgb, black 48%, var(--key)));
+   --press: 90ms cubic-bezier(0.3, 0, 0.4, 1);
+   --release: 320ms cubic-bezier(0.3, 2.2, 0.5, 1);
+}
+.icon-button__surface,
+.icon-button--ghost .icon-button__surface,
+.button__surface {
+   border: 0;
+   padding-bottom: var(--lip);
+   background: var(--key);
+   box-shadow: inset 0 calc(var(--lip) * -1) 0 var(--key-lip);
+   transition:
+      transform var(--release),
+      box-shadow var(--release),
+      background-color 160ms ease-out,
+      color 160ms ease-out;
+}
+.icon-button:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface,
+.button__control:is(:hover, [data-keyboard-focus]):not(:disabled) .button__surface {
+   background: color-mix(in srgb, light-dark(var(--accent), var(--text-dim)) 10%, var(--key));
+   box-shadow: inset 0 calc(var(--lip) * -1) 0 var(--key-lip);
+   transform: translateY(-1px);
+   transition:
+      transform var(--release),
+      box-shadow var(--release),
+      background-color 0s;
+}
+.icon-button:is(:active, [data-shortcut-active="true"]):not(:disabled) .icon-button__surface,
+.button__control:active:not(:disabled) .button__surface {
+   transform: translateY(2px);
+   box-shadow: inset 0 -1px 0 var(--key-lip);
+   transition:
+      transform var(--press),
+      box-shadow var(--press);
+}
+:is(.icon-button.is-selected, .icon-button--primary) .icon-button__surface,
+.icon-button.is-selected:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"]) .icon-button__surface,
+:is(.button--primary, .button[data-pressed="true"]) .button__surface,
+:is(.button--primary, .button[data-pressed="true"]) .button__control:is(:hover, [data-keyboard-focus]):not(:disabled) .button__surface {
+   --key: var(--accent);
+   --key-lip: color-mix(in oklab, var(--accent) 68%, black);
+   background: var(--key);
+   color: var(--surface);
+}
+.button--danger .button__surface {
+   --key: color-mix(in srgb, var(--danger) 26%, var(--surface));
+}
+.button--warning .button__surface {
+   --key: color-mix(in srgb, var(--warning) 26%, var(--surface));
+}
+.action-group {
+   --action-inset: 3px;
+   border: 0;
+   background: var(--fill);
+}
+.action-group--selector::before {
+   border-radius: 0.4375rem;
+   background: var(--key);
+   box-shadow: inset 0 calc(var(--lip) * -1) 0 var(--key-lip);
+   transition: transform 300ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.action-group__item {
+   font-weight: 700;
+}
+.action-group__item[data-selected="true"] {
+   padding-bottom: 2px;
+}
+.action-group__item:is(:hover, [data-keyboard-focus]) {
+   background: transparent;
+}
+.settings-tabs::before {
+   background: var(--key);
+   box-shadow: inset 0 calc(var(--lip) * -1) 0 var(--key-lip);
+}
+.theme-picker__surface {
+   border: 0;
+   padding-bottom: calc(0.5rem + var(--lip));
+   background: var(--key);
+   transition:
+      transform var(--release),
+      box-shadow var(--release),
+      background-color 160ms ease-out;
+}
+.theme-picker__option .theme-picker__surface,
+.theme-picker__option:is(:hover, [data-keyboard-focus]) .theme-picker__surface {
+   box-shadow: inset 0 calc(var(--lip) * -1) 0 var(--key-lip);
+}
+.theme-picker__option:is(:hover, [data-keyboard-focus]) .theme-picker__surface {
+   background: color-mix(in srgb, light-dark(var(--accent), var(--text-dim)) 10%, var(--key));
+}
+.theme-picker__option:active .theme-picker__surface {
+   transform: translateY(2px);
+   box-shadow: inset 0 -1px 0 var(--key-lip);
+}
+.theme-picker__option[data-active="true"] .theme-picker__surface {
+   --key: color-mix(in srgb, var(--accent) 24%, var(--surface));
+   --key-lip: var(--accent);
+   background: var(--key);
+   box-shadow: inset 0 calc(var(--lip) * -1) 0 var(--key-lip);
+}
+.next-up__handle {
+   padding-bottom: calc(0.375rem + var(--lip));
+   box-shadow:
+      inset 0 calc(var(--lip) * -1) 0 var(--key-lip),
+      0 6px 16px hsl(0 0% 0% / 0.22);
+   background: var(--key);
+}
+
+.grid-class {
+   --class-lip: light-dark(color-mix(in srgb, var(--text-dim) 38%, var(--surface)), color-mix(in oklab, var(--card) 72%, black));
+   box-shadow: inset 0 calc(var(--lip) * -1) 0 var(--class-lip);
+   transition:
+      translate var(--release),
+      box-shadow var(--release),
+      background 200ms ease-out,
+      left 180ms var(--ease-out),
+      width 180ms var(--ease-out);
+}
+/* The lip grows and the text rises with it. Moving the card itself would pull its bottom edge out from under the pointer. */
+.grid-class:hover {
+   box-shadow: inset 0 calc((var(--lip) + 1px) * -1) 0 var(--class-lip);
+   transition:
+      translate var(--release),
+      box-shadow var(--release),
+      background 0s,
+      left 180ms var(--ease-out),
+      width 180ms var(--ease-out);
+}
+.grid-class:active {
+   scale: 1;
+   translate: 0 2px;
+   box-shadow: inset 0 -1px 0 var(--class-lip);
+   transition:
+      translate var(--press),
+      box-shadow var(--press);
+}
+.grid-class__body {
+   bottom: var(--lip);
+   transition: translate var(--release);
+}
+.grid-class:hover .grid-class__body {
+   translate: 0 -1px;
+}
+.grid-class .class-status-marker {
+   right: 0.25rem;
+   bottom: calc(var(--lip) + 0.125rem);
+}
+.grid-class[data-past="true"]:not(:hover, [data-keyboard-focus]),
+.grid-class.status-cancelled {
+   box-shadow: none;
+}
+@media (max-width: 480px) {
+   .grid-class .class-status-marker {
+      top: 0.125rem;
+      right: 0.125rem;
+      bottom: auto;
+   }
+}
+@media (prefers-reduced-motion: reduce) {
+   .grid-class,
+   .icon-button__surface,
+   .button__surface {
+      transition: none;
+   }
+}
+/* ---- 14 Key tray: school hours are a recess, and the classes are keys sitting in it ---- */
+:root {
+   --lip: 4px;
+   --hours: light-dark(color-mix(in srgb, var(--text-dim) 15%, var(--surface)), color-mix(in srgb, black 42%, var(--surface)));
+   --hours-past: light-dark(color-mix(in srgb, var(--text-dim) 8%, var(--surface)), color-mix(in srgb, black 22%, var(--surface)));
+   --card: light-dark(
+      color-mix(in srgb, white 60%, var(--surface)),
+      color-mix(in srgb, var(--accent) 15%, color-mix(in srgb, var(--text-dim) 5%, var(--surface)))
+   );
+   --card-hover: light-dark(color-mix(in srgb, var(--accent) 7%, var(--surface)), color-mix(in srgb, var(--text-dim) 14%, var(--card)));
+   --card-past: light-dark(color-mix(in srgb, var(--text-dim) 4%, var(--surface)), color-mix(in srgb, var(--text-dim) 5%, var(--surface)));
+   --card-changed: light-dark(color-mix(in srgb, hsl(from var(--warning) h s 55%) 34%, var(--surface)), color-mix(in srgb, var(--warning) 26%, var(--surface)));
+}
+.icon-button__surface,
+.button__surface,
+.theme-picker__surface,
+.action-group--selector::before {
+   --lip: 3px;
+}
+.action-group {
+   background: light-dark(var(--fill-hover), hsl(0 0% 0% / 0.32));
+}
+.grid-school-hours {
+   inset-inline: 0.125rem;
+   border-radius: 1rem;
+}
+.grid-class {
+   --key-inset: 0.1875rem;
+   /* Keeps the lip out of the height the container queries measure. */
+   padding-bottom: var(--lip);
+   border-radius: 0.75rem;
+   --class-lip: light-dark(color-mix(in srgb, var(--text-dim) 38%, var(--surface)), color-mix(in oklab, var(--card) 74%, black));
+}
+.grid-class:is(.status-added, .status-changed) {
+   --class-lip: light-dark(hsl(from var(--warning) h s 55%), color-mix(in oklab, var(--card-changed) 74%, black));
+}
+@media (max-width: 480px) {
+   .grid-class {
+      --key-inset: 0.0625rem;
+      border-radius: 0.5625rem;
+   }
+}
+
+/* The agenda gets the same keys. */
+.day-group__body-inner {
+   gap: 0.375rem;
+}
+.agenda-class {
+   --class-lip: light-dark(color-mix(in srgb, var(--text-dim) 38%, var(--surface)), color-mix(in oklab, var(--card) 42%, black));
+   padding-bottom: calc(0.625rem + var(--lip));
+   border: 0;
+   border-radius: 0.75rem;
+   background: var(--card);
+   box-shadow: inset 0 calc(var(--lip) * -1) 0 var(--class-lip);
+   transition:
+      translate var(--release),
+      box-shadow var(--release),
+      background 200ms ease-out;
+}
+.agenda-class:hover {
+   background: var(--card-hover);
+   box-shadow: inset 0 calc((var(--lip) + 1px) * -1) 0 var(--class-lip);
+   transition:
+      translate var(--release),
+      box-shadow var(--release),
+      background 0s;
+}
+.agenda-class:active {
+   scale: 1;
+   translate: 0 2px;
+   box-shadow: inset 0 -1px 0 var(--class-lip);
+   transition:
+      translate var(--press),
+      box-shadow var(--press);
+}
+.agenda-class:is(.status-added, .status-changed) {
+   background: var(--card-changed);
+   --class-lip: light-dark(hsl(from var(--warning) h s 55%), color-mix(in oklab, var(--card-changed) 42%, black));
+}
+/* Only what is still ahead is a key. Finished classes lie flat. */
+.agenda-class[data-past="true"]:not(:hover, [data-keyboard-focus], .status-cancelled) {
+   background: none;
+   box-shadow: none;
+}
+.agenda-class.status-cancelled {
+   background: repeating-linear-gradient(-45deg, hsl(from var(--danger) h s l / 0.08) 0 6px, transparent 6px 12px);
+   box-shadow: none;
+}
+
+/* The quieter grey is too faint on amber. */
+:is(.grid-class, .agenda-class):is(.status-added, .status-changed) {
+   --text-muted: var(--text-dim);
+}
+
+/* On a filled row the plain status and accent colors fall under 4.5:1 in light themes. */
+.agenda-class:is(.status-added, .status-changed) .agenda-class__time > span:first-child {
+   color: color-mix(in oklab, var(--warning) 50%, var(--text-strong));
+}
+.agenda-class:not(.status-added, .status-changed, .status-cancelled) .agenda-class__time > span:first-child {
+   color: light-dark(color-mix(in oklab, var(--accent) 60%, var(--text-strong)), var(--accent));
+}
+.agenda-class[data-past="true"]:not(:hover, [data-keyboard-focus], .status-cancelled) .agenda-class__time > span:first-child {
+   color: var(--text-dim);
+}
+
+/* ---- The frame is the keyboard's case. Each day is a lane cut into it, in a shade of the case itself, because some themes put a light case on a dark page. ---- */
+:root {
+   --page-background: linear-gradient(180deg, var(--page-canvas) 30%, color-mix(in oklab, var(--accent) 9%, var(--page-canvas))) var(--page-canvas);
+   --case-lip: light-dark(
+      color-mix(in oklab, var(--accent) 16%, color-mix(in oklab, var(--text-dim) 28%, var(--surface))),
+      hsl(from var(--surface) h s calc(l * 0.3))
+   );
+   --lane: light-dark(
+      color-mix(in oklab, var(--accent) 5%, color-mix(in oklab, var(--text-dim) 3%, var(--surface))),
+      hsl(from var(--surface) h s calc(l * 0.8))
+   );
+   --lane-today: light-dark(color-mix(in oklab, var(--accent) 6%, var(--lane)), color-mix(in oklab, var(--accent) 7%, var(--lane)));
+   --hours: light-dark(
+      color-mix(in oklab, var(--accent) 9%, color-mix(in oklab, var(--text-dim) 13%, var(--surface))),
+      hsl(from var(--surface) h s calc(l * 0.5))
+   );
+   --hours-past: light-dark(
+      color-mix(in oklab, var(--accent) 7%, color-mix(in oklab, var(--text-dim) 7%, var(--surface))),
+      hsl(from var(--surface) h s calc(l * 0.62))
+   );
+}
+.app-content-frame {
+   --frame-shadow: 0 5px 0 var(--case-lip);
+}
+.grid-day-column::before {
+   content: "";
+   position: absolute;
+   inset: 0 0.125rem 0.375rem;
+   border-radius: 1rem;
+   background: var(--lane);
+}
+.grid-day-column[data-today="true"]::before {
+   background: var(--lane-today);
+}
+.grid-line {
+   inset-inline: 0.125rem;
+}
+.grid-line:first-child {
+   display: none;
+}
+@media (max-width: 480px) {
+   .grid-day-column::before {
+      inset: 0 0.0625rem 0.25rem;
+      border-radius: 0.6875rem;
+   }
+   .grid-line {
+      inset-inline: 0.0625rem;
+   }
+}
+
+/* The agenda marks today with the same tint as its lane. The other days are lanes too, because classes in the color of the frame would vanish into it. */
+.app-content-frame--agenda {
+   border: 0;
+}
+.day-group {
+   background: var(--lane);
+}
+.day-group[data-today="true"] {
+   background: var(--lane-today);
+}
+
+/* ---- 4 Room first, on top of 14. Switched in the Dev settings. ---- */
+:root[data-room-first] {
+   .grid-class__meta {
+      display: contents;
+   }
+   .grid-class .grid-class__where {
+      order: -1;
+      display: flex;
+      align-items: baseline;
+      flex: none;
+      width: 100%;
+      line-height: 1.2;
+   }
+   .grid-class .grid-class__where::before {
+      content: none;
+   }
+   .grid-class .grid-class__room {
+      flex: 0 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 1.375rem;
+      letter-spacing: -0.02em;
+   }
+   .grid-class .grid-class__building {
+      flex: 1 1 0;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: pre;
+   }
+   .grid-class strong {
+      font-size: 0.875rem;
+      font-weight: 650;
+   }
+   .grid-class.status-cancelled strong,
+   .agenda-class.status-cancelled .agenda-class__body strong {
+      text-decoration: none;
+   }
+   :is(.grid-class.status-cancelled .grid-class__room, .agenda-class.status-cancelled .agenda-class__where strong) {
+      color: var(--text-dim);
+      text-decoration: line-through 2px hsl(from var(--danger) h s l / 0.7);
+   }
+
+   .agenda-class {
+      grid-template-columns: 5.5rem minmax(0, 1fr) auto auto;
+   }
+   .agenda-class__where {
+      display: grid;
+      justify-items: end;
+      max-width: 11rem;
+      line-height: 1.2;
+   }
+   .agenda-class__where > * {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+   }
+   .agenda-class__where strong {
+      color: var(--text-strong);
+      font-size: 1.375rem;
+      letter-spacing: -0.02em;
+   }
+   .agenda-class__where span {
+      color: var(--text-dim);
+      font-size: 0.8125rem;
+   }
+   .agenda-class[data-past="true"]:not(:hover, [data-keyboard-focus]) .agenda-class__where > * {
+      color: var(--text-muted);
+   }
+
+   @container grid-card (max-height: 88px) {
+      .grid-class .grid-class__room {
+         font-size: 1.0625rem;
+         line-height: 1.1;
+      }
+   }
+   @container grid-card (max-width: 130px) {
+      .grid-class .grid-class__building {
+         display: none;
+      }
+   }
+   @media (max-width: 480px) {
+      .grid-class .grid-class__room {
+         font-size: 1.0625rem;
+      }
+      .grid-class strong {
+         font-size: 0.8125rem;
+      }
+      .grid-class:is(.status-added, .status-changed, .status-cancelled) .grid-class__where {
+         padding-inline-end: 1rem;
+      }
+      .grid-class:is(.status-added, .status-changed, .status-cancelled) .grid-class__body strong {
+         padding-inline-end: 0;
+      }
+      .agenda-class {
+         grid-template-columns: 4rem minmax(0, 1fr) auto auto;
+         gap: 0.75rem;
+      }
+      .agenda-class__where {
+         max-width: 8rem;
+      }
+   }
+   @container grid-card (max-width: 64px) {
+      .grid-class .grid-class__room {
+         font-size: 0.8125rem;
+         letter-spacing: -0.03em;
+      }
+      .grid-class .grid-class__body {
+         padding-inline: 0.3125rem 0;
+      }
+   }
+}
+
+/* The theme colors fade by themselves, so a second fade on the cards would trail behind the page. */
+html.theme-fade :is(.grid-class, .agenda-class) {
+   transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+   :is(.grid-class, .agenda-class),
+   :is(.grid-class, .agenda-class):is(:hover, :active) {
+      transition: none;
+   }
+}

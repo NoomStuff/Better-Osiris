@@ -46,7 +46,7 @@
 }
 
 .settings-tabs__tab:is(:hover, [data-keyboard-focus]):not([aria-selected="true"]) {
-   background: hsl(from var(--highlight) h s l / 0.055);
+   background: hsl(from var(--text-strong) h s l / 0.055);
    color: var(--text-strong);
 }
 

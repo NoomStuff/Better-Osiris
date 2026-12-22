@@ -185,7 +185,7 @@
 }
 
 .agenda-class:hover {
-   border-color: var(--line-strong);
+   border-color: var(--line);
    background: var(--fill-hover);
    transition:
       opacity 220ms ease-out,
@@ -339,7 +339,7 @@
    align-self: stretch;
    width: 1px;
    min-height: 2.125rem;
-   background: var(--line-strong);
+   background: var(--line);
 }
 
 .empty-state__copy {

@@ -7,22 +7,11 @@ html[data-theme="abyss"],
       radial-gradient(ellipse at 18% -10%, hsl(176.9 63.3% 52% / 0.18), transparent 30%),
       radial-gradient(ellipse at 90% 92%, hsl(207.2 73% 29% / 0.28), transparent 40%),
       linear-gradient(160deg, hsl(200 73.9% 13.5%) 0%, hsl(203.2 75.6% 8%) 48%, hsl(208.2 81% 4.1%) 100%);
-
-   --line: hsl(181.2 59.5% 66.1% / 0.16);
-   --line-strong: hsl(from var(--accent) h s l / 0.34);
+   --surface: hsl(200.7 74.4% 7.6%);
+   --card: hsl(197 69.7% 12.9%);
    --text-strong: hsl(180 100% 96.9%);
    --text-dim: hsl(183.3 32.1% 78%);
-   --text-muted: hsl(186.2 22.9% 58.8%);
-
    --accent: hsl(174.1 68.8% 62.4%);
    --warning: hsl(42 100% 70%);
    --danger: hsl(351.8 100% 69.8%);
-   --danger-bright: hsl(351.6 100% 84.5%);
-
-   --surface: hsl(200.7 74.4% 7.6%);
-   --backdrop: hsl(207.7 86.7% 2.9% / 0.6);
-   --class-surface: hsl(197 69.7% 12.9% / 0.97);
-   --class-surface-raised: hsl(195.5 67.4% 16.9% / 0.99);
-   --class-surface-cancelled: hsl(335.7 43.5% 16.7% / 0.97);
-   --shadow: 0 28px 88px hsl(207.7 100% 2.5% / 0.68);
 }

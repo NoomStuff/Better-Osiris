@@ -458,6 +458,7 @@ test("overlapping and cancelled agenda classes do not invent a break or hide sta
 test("status rows expose readable text in both views across themes", async ({ page, browserName }) => {
    test.skip(browserName !== "chromium", "Computed contrast is deterministic in one browser.");
    test.setTimeout(90_000);
+   await page.emulateMedia({ reducedMotion: "reduce" });
    await page.route("**/api/roster/weeks?*", (route) => {
       const url = new URL(route.request().url());
       const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
@@ -471,6 +472,8 @@ test("status rows expose readable text in both views across themes", async ({ pa
    });
    await page.goto("/");
    await expect(page.locator(".grid-class.status-cancelled")).toBeVisible();
+   // Axe skips all text above a pseudo-element, and the classes are opaque, so the lanes behind them can go.
+   await page.addStyleTag({ content: ".grid-day-column::before { content: none !important }" });
    const themes = [...THEMES_BY_MODE.dark, ...THEMES_BY_MODE.light];
    for (const view of ["Grid view", "Agenda view"]) {
       await page.getByRole("button", { name: view, exact: true }).click();
@@ -479,8 +482,50 @@ test("status rows expose readable text in both views across themes", async ({ pa
          const scope = view === "Grid view" ? ".grid-class" : ".agenda-class";
          const results = await new AxeBuilder({ page }).include(scope).withRules(["color-contrast"]).analyze();
          expect(results.violations, `${theme.label} ${view} class text`).toEqual([]);
+         expect(results.passes, `${theme.label} ${view} class text was measured`).not.toEqual([]);
       }
    }
+});
+
+test("every grid class keeps its room in view", async ({ page }) => {
+   await page.addInitScript(() => localStorage.setItem("roster-devtools-dummy-data", "true"));
+   await page.goto("/");
+   await page.getByRole("button", { name: "Grid view", exact: true }).click();
+   for (const size of [
+      { width: 1100, height: 700 },
+      { width: 1100, height: 800 },
+      { width: 1920, height: 1000 },
+      { width: 393, height: 852 },
+   ]) {
+      await page.setViewportSize(size);
+      await expect(page.locator(".grid-class").first()).toBeVisible();
+      const withoutRoom = () =>
+         page.locator(".grid-class").evaluateAll((cards) =>
+            cards
+               .filter((card) => {
+                  const box = card.getBoundingClientRect();
+                  const room = card.querySelector(".grid-class__room")?.getBoundingClientRect();
+                  return !room || room.left >= box.right || room.bottom > box.bottom;
+               })
+               .map((card) => card.getAttribute("aria-label"))
+         );
+      await expect.poll(withoutRoom, `${size.width}x${size.height}`).toEqual([]);
+   }
+});
+
+test("an icon finishes its animation after the pointer leaves", async ({ page }) => {
+   await page.goto("/");
+   const settings = page.getByRole("button", { name: /settings/i }).first();
+   const icon = settings.locator("i");
+   const isAnimating = () => icon.evaluate((element) => element.getAnimations().length > 0);
+   // Slowed down, so the pointer leaves well before the end on any machine.
+   await page.addStyleTag({ content: ".icon-button i { animation-duration: 1500ms !important }" });
+   await settings.hover();
+   await expect.poll(isAnimating).toBe(true);
+   await page.mouse.move(2, 2);
+   expect(await settings.evaluate((element) => element.matches(":hover"))).toBe(false);
+   expect(await isAnimating()).toBe(true);
+   await expect.poll(isAnimating).toBe(false);
 });
 
 /** Firefox drops the initial about:blank from history, so back needs a real page to land on. */
