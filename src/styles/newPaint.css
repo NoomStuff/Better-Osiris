@@ -1,0 +1,307 @@
+/* The new look, layered over the old one so both can be compared on a real timetable.
+   Only paint belongs here: colors, fills, line colors and shadows. Nothing in this file may move,
+   resize or hide anything. A line only goes away where a fill or shadow marks the same edge. */
+html[data-paint="new"][data-theme="dark"],
+html[data-paint="new"] .theme-picker__swatch[data-theme="dark"] {
+   --page-canvas: hsl(222 38% 4.5%);
+   --page-background: var(--page-canvas);
+   --surface: hsl(220 30% 10%);
+   --frame-veil: 1;
+   --frame-line: transparent;
+   --highlight: hsl(217 100% 88%);
+   --line: hsl(217 70% 82% / 0.15);
+   --text-strong: hsl(220 60% 97%);
+   --text-dim: hsl(219 28% 77%);
+   --text-muted: hsl(219 20% 64%);
+   --accent: hsl(214 100% 76%);
+   --warning: hsl(36 95% 70%);
+   --danger: hsl(350 95% 73%);
+   --overlay-surface: hsl(220 32% 14%);
+   --chrome-surface: hsl(220 32% 14%);
+   --class-tone: hsl(217 80% 57%);
+   --class-tone-amount: 30%;
+   --backdrop: hsl(222 50% 2% / 0.64);
+   --shadow: 0 1.5rem 4rem hsl(222 60% 1% / 0.6), 0 0.25rem 1rem hsl(222 60% 1% / 0.45);
+}
+
+html[data-paint="new"][data-theme="light"],
+html[data-paint="new"] .theme-picker__swatch[data-theme="light"] {
+   --page-canvas: hsl(219 38% 89%);
+   --page-background: var(--page-canvas);
+   --surface: hsl(218 60% 99%);
+   --frame-veil: 1;
+   --frame-line: transparent;
+   --highlight: hsl(220 60% 36%);
+   --line: hsl(220 45% 25% / 0.17);
+   --line-strong: hsl(220 45% 25% / 0.34);
+   --text-strong: hsl(221 42% 15%);
+   --text-dim: hsl(220 22% 32%);
+   --text-muted: hsl(220 17% 40%);
+   --accent: hsl(216 82% 42%);
+   --warning: hsl(30 90% 33%);
+   --danger: hsl(349 66% 45%);
+   --overlay-surface: hsl(0 0% 100%);
+   --chrome-surface: hsl(0 0% 100%);
+   --shadow: 0 1.5rem 4rem hsl(220 45% 18% / 0.24), 0 0.25rem 1rem hsl(220 45% 18% / 0.14);
+}
+
+html[data-paint="new"][data-theme] {
+   --frame-shadow: none;
+   --frame-background: hsl(from var(--surface) h s l / var(--frame-veil));
+   --today: hsl(from var(--accent) h s l / 0.13);
+   --edge: transparent;
+   --class-surface-cancelled: color-mix(in oklab, var(--surface), var(--danger) 8%);
+}
+
+/* These panels are tinted and their classes are already a lighter paper, so those keep their own
+   color and get a small shadow. Everywhere else a class is the panel color mixed with the accent. */
+html[data-paint="new"]:is(
+      [data-theme="thaw"],
+      [data-theme="latte"],
+      [data-theme="ivy"],
+      [data-theme="dawn"],
+      [data-theme="flare"],
+      [data-theme="bloom"],
+      [data-theme="paper"]
+   ) {
+   --class-edge: 0 1px 4px hsl(from var(--text-strong) h s l / 0.28), 0 0 1px hsl(from var(--text-strong) h s l / 0.5);
+}
+
+html[data-paint="new"]:not(
+      [data-theme="thaw"],
+      [data-theme="latte"],
+      [data-theme="ivy"],
+      [data-theme="dawn"],
+      [data-theme="flare"],
+      [data-theme="bloom"],
+      [data-theme="paper"]
+   ) {
+   --class-surface: color-mix(in oklab, var(--surface), var(--class-tone, var(--accent)) var(--class-tone-amount, 22%));
+   --class-surface-raised: color-mix(in oklab, var(--class-surface), var(--accent) 16%);
+}
+
+/* Contrast is the theme for people who want the outlines. */
+html[data-paint="new"][data-theme="contrast"] {
+   --edge: var(--line);
+}
+
+html[data-paint="new"][data-theme],
+html[data-paint="new"] .mobile-bottom-bar[data-docked] {
+   --fill: hsl(from var(--highlight) h s l / 0.1);
+   --fill-hover: hsl(from var(--highlight) h s l / 0.16);
+   --accent-fill: hsl(from var(--accent) h s l / 0.28);
+}
+
+html[data-paint="new"] {
+   .app-content-frame {
+      border-color: var(--frame-line, var(--line));
+      background: var(--frame-background);
+      box-shadow: none;
+   }
+
+   /* Controls: the fill is the edge. Fields keep their line, so a line means "type here". */
+   .button__surface,
+   .icon-button .icon-button__surface,
+   .icon-button:is(.icon-button--primary, .is-selected) .icon-button__surface,
+   .action-group {
+      border-color: var(--edge);
+   }
+
+   .button:is(.button--primary, .button--danger, .button--warning) {
+      --btn-bg: hsl(from var(--btn-tone) h s l / 0.26);
+      --btn-bg-hover: hsl(from var(--btn-tone) h s l / 0.38);
+      --btn-tone: var(--accent);
+   }
+
+   .button[data-pressed="true"] {
+      --btn-text: var(--text-strong);
+   }
+
+   .settings-tabs__tab[aria-selected="true"] {
+      color: var(--text-strong);
+
+      i {
+         color: var(--accent);
+      }
+   }
+
+   .action-group__item:not([data-selected="true"]) {
+      color: color-mix(in oklab, var(--text-dim), var(--text-strong) 30%);
+   }
+
+   .button.button--danger {
+      --btn-tone: var(--danger);
+   }
+
+   .button.button--warning {
+      --btn-tone: var(--warning);
+   }
+
+   .button .button__control:is(:hover, [data-keyboard-focus]):not(:disabled) .button__surface,
+   .icon-button:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
+      border-color: transparent;
+   }
+
+   .icon-button--ghost .icon-button__surface {
+      background: var(--fill);
+   }
+
+   .settings-card {
+      border-color: transparent;
+      background-color: hsl(from var(--highlight) h s l / 0.06);
+   }
+
+   .settings-card :is(.settings-item__copy p, .slider__header span) {
+      color: color-mix(in oklab, var(--text-muted), var(--text-strong) 20%);
+   }
+
+   /* Today is the same flat tint in both views: the day's header, and its column in the grid. */
+   .grid-header__day[data-today="true"] {
+      background: var(--today);
+      color: var(--accent);
+   }
+
+   .grid-header__day[data-today="true"] .grid-header__day-pill {
+      background: none;
+      box-shadow: none;
+   }
+
+   .grid-day-column {
+      --column: var(--surface);
+   }
+
+   .grid-day-column[data-today="true"] {
+      --column: color-mix(in oklab, var(--surface), var(--accent) 5%);
+      background: hsl(from var(--accent) h s l / 0.05);
+   }
+
+   .day-group[data-today="true"] .day-group__header {
+      background: var(--today);
+   }
+
+   .day-group[data-today="true"] .day-group__meta {
+      color: var(--text-dim);
+   }
+
+   .day-group[data-today="true"] .day-group__header:hover {
+      background: hsl(from var(--accent) h s l / 0.2);
+   }
+
+   .day-group[data-today="true"] .day-group__daymark {
+      background: none;
+      box-shadow: none;
+   }
+
+   /* The ring has the column's own color, so touching or overlapping classes keep a gap between them. */
+   .grid-class {
+      border-color: var(--edge);
+      background: var(--class-surface);
+      background-clip: border-box;
+      box-shadow: var(--class-edge, 0 0 0 2px var(--column));
+   }
+
+   .grid-class:hover {
+      background: var(--class-surface-raised);
+   }
+
+   .grid-class:is(.status-added, .status-changed) {
+      border-left-color: var(--warning);
+   }
+
+   .grid-class.status-cancelled {
+      --hatch: repeating-linear-gradient(-45deg, hsl(from var(--danger) h s l / 0.08) 0 6px, transparent 6px 12px);
+      background:
+         var(--hatch) border-box,
+         var(--class-surface-cancelled);
+   }
+
+   /* Small text sits on a filled card now, so it steps up one shade to stay as readable. */
+   .grid-class.status-cancelled span {
+      color: var(--text-dim);
+   }
+
+   .grid-class .grid-class__extra {
+      color: color-mix(in oklab, var(--text-muted), var(--text-strong) 30%);
+   }
+
+   .grid-class[data-overlap="true"]:is(:hover, [data-keyboard-focus]) {
+      box-shadow: var(--class-edge, 0 0 0 2px var(--column)), var(--shadow);
+   }
+
+   .grid-class .class-status-marker {
+      background: var(--warning);
+      color: var(--surface);
+   }
+
+   .grid-class .class-status-marker[data-status="cancelled"] {
+      background: hsl(from var(--danger) h s l / 0.2);
+      color: var(--danger);
+   }
+
+   .grid-class .class-status-marker > i {
+      filter: none;
+   }
+
+   .agenda-class:hover {
+      border-color: transparent;
+   }
+
+   .agenda-breaktime__line {
+      background: var(--line);
+   }
+
+   .agenda-breaktime__label i {
+      color: inherit;
+   }
+
+   .agenda-current-indicator__progress {
+      box-shadow: none;
+   }
+
+   /* Floating things are opaque and one step lighter than the page, with a shadow under them. */
+   .overlay-panel__card,
+   .next-up__card,
+   .next-up__handle,
+   .pull-to-refresh {
+      border-color: var(--line);
+      background: var(--overlay-surface);
+      backdrop-filter: none;
+   }
+
+   .next-up__handle {
+      box-shadow: var(--shadow);
+   }
+
+   .next-up__roomchip {
+      border-color: transparent;
+      background: var(--accent-fill);
+   }
+
+   .class-panel__status {
+      border-color: transparent;
+      background: hsl(from currentColor h s l / 0.18);
+   }
+
+   .class-panel__label > i {
+      color: inherit;
+   }
+}
+
+@media (max-width: 480px) {
+   html[data-paint="new"] {
+      .mobile-bottom-bar[data-docked] {
+         border-color: transparent;
+         background: hsl(from var(--chrome-surface) h s l / 1);
+         backdrop-filter: none;
+      }
+
+      .grid-shell[data-paged] {
+         border-color: var(--frame-line, var(--line));
+      }
+
+      .app-content-frame--grid:has(> .grid-shell[data-paged]) {
+         border-color: transparent;
+         background: none;
+      }
+   }
+}

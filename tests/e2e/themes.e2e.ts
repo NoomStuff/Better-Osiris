@@ -7,7 +7,7 @@ test("a fresh theme follows the system color scheme", async ({ page }) => {
    await page.goto("/");
 
    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "hsl(216 71.4% 98.6%)");
+   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "hsl(219 38% 89%)");
 });
 
 test("the theme picker starts on the saved theme category and remembers the last browsed tab", async ({ page }) => {
@@ -116,3 +116,34 @@ for (const [mode, themes] of [
       }
    });
 }
+
+test("switching the look changes paint, moves nothing and survives a reload", async ({ page }) => {
+   await page.emulateMedia({ reducedMotion: "reduce" });
+   await page.goto("/");
+   await expect(page.locator(".grid-class").first()).toBeVisible();
+   const measure = () =>
+      page.locator("#app *").evaluateAll((elements) =>
+         elements.map((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return [element.getAttribute("class") ?? "", x, y, width, height].join(" ");
+         })
+      );
+   const layout = () => measure().then((lines) => lines.filter((line) => !line.startsWith("overlay-scrollbar")));
+   const background = () =>
+      page
+         .locator(".grid-class")
+         .first()
+         .evaluate((element) => getComputedStyle(element).backgroundColor);
+   const newLayout = await layout();
+   const newBackground = await background();
+
+   await openSettings(page, "Dev");
+   await page.getByRole("radiogroup", { name: "Look" }).getByRole("radio", { name: "Old", exact: true }).click();
+   await expect(page.locator("html")).toHaveAttribute("data-paint", "old");
+   await page.reload();
+   await expect(page.locator(".grid-class").first()).toBeVisible();
+
+   await expect(page.locator("html")).toHaveAttribute("data-paint", "old");
+   expect(await background()).not.toBe(newBackground);
+   expect(await layout()).toEqual(newLayout);
+});

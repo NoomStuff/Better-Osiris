@@ -469,6 +469,7 @@ test("status rows expose readable text in both views across themes", async ({ pa
       });
       return route.fulfill({ json: batch });
    });
+   await page.emulateMedia({ reducedMotion: "reduce" });
    await page.goto("/");
    await expect(page.locator(".grid-class.status-cancelled")).toBeVisible();
    const themes = [...THEMES_BY_MODE.dark, ...THEMES_BY_MODE.light];

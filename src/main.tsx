@@ -8,11 +8,13 @@ import { attachKeyboardFocus } from "./lib/keyboardFocus";
 import { notifyError } from "./lib/notyf";
 import { discardStaleOverlayHistoryEntry } from "./lib/overlayHistory";
 import { attachOverlayScrollbar } from "./lib/overlayScrollbar";
+import { applyDevPaint, getDevPaint } from "./lib/devPaint";
 import { applyTheme, getStoredTheme } from "./lib/theme";
 import "@fontsource-variable/quicksand/index.css";
 import "virtual:app-icons.css";
 import "./styles/global.css";
 import "./styles/themes/index.css";
+import "./styles/newPaint.css";
 
 window.addEventListener("error", (event) => {
    if (!isAppScriptError(event.filename, window.location.origin, window.location.href)) {
@@ -33,6 +35,7 @@ if (!rootElement) {
 }
 
 applyTheme(getStoredTheme());
+applyDevPaint(getDevPaint());
 attachKeyboardFocus();
 attachOverlayScrollbar(document.body);
 discardStaleOverlayHistoryEntry();

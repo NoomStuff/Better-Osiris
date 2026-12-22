@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { getClassReminderBody, getReminderMinutes } from "../lib/classReminders";
 import { getClassNotificationBodies, requestNotificationPermission } from "../lib/classNotifications";
 import { closeNotifications, deliverNotification } from "../lib/notificationDelivery";
 import { isDummyDataEnabled, setDummyDataEnabled } from "../lib/devDummyData";
+import { changeDevPaint, DEV_PAINTS, getDevPaint } from "../lib/devPaint";
 import { DEV_CLASS_STATUS_PREVIEW_MODES } from "../lib/devStatusPreview";
 import { formatClock } from "../lib/date";
 import { notifyError, notifySuccess, notifyWarning } from "../lib/notyf";
@@ -59,6 +61,7 @@ export function DevToolsSettings() {
    const { devPreview } = usePreferences();
    const { isEnabled, statusPreviewMode, timeOverride } = devPreview;
    const perceivedNow = useClock(60_000, isEnabled ? timeOverride : null);
+   const [paint, setPaint] = useState(getDevPaint);
    const isLive = timeOverride === null;
    const perceivedMinutes = perceivedNow.getHours() * 60 + perceivedNow.getMinutes();
 
@@ -87,6 +90,21 @@ export function DevToolsSettings() {
 
    return (
       <SettingsCard>
+         <SettingsItem
+            title="Look"
+            detail="Switch between the new look and the one that is live now."
+            control={
+               <ActionSelector
+                  label="Look"
+                  options={DEV_PAINTS}
+                  value={paint}
+                  onChange={(nextPaint) => {
+                     setPaint(nextPaint);
+                     changeDevPaint(nextPaint);
+                  }}
+               />
+            }
+         />
          <SettingsItem
             title="Dummy data"
             detail="Use made-up classes instead of your timetable. Reloads the page and needs no token or server."
