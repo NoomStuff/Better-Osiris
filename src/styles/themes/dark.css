@@ -2,10 +2,10 @@ html:not([data-theme]),
 html[data-theme="dark"],
 .theme-picker__swatch[data-theme="dark"] {
    color-scheme: dark;
-   --page-canvas: hsl(232 32% 4.5%);
-   --surface: hsl(232 26% 8.5%);
+   --page-canvas: hsl(232 48% 5%);
+   --surface: hsl(232 34% 9.5%);
    --text-strong: hsl(232 60% 97%);
-   --text-dim: hsl(230 22% 76%);
+   --text-dim: hsl(230 28% 74%);
    --accent: hsl(230 100% 80%);
    --warning: hsl(36 95% 72%);
    --danger: hsl(348 92% 75%);

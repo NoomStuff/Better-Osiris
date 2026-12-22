@@ -524,7 +524,7 @@ test("an icon finishes its animation after the pointer leaves", async ({ page })
    // Slowed down, so the pointer leaves well before the end on any machine.
    await page.addStyleTag({ content: ".icon-button i { animation-duration: 1500ms !important }" });
    await settings.hover();
-   await expect.poll(isAnimating).toBe(true);
+   await expect(settings).toHaveAttribute("data-icon-motion");
    await page.mouse.move(2, 2);
    expect(await settings.evaluate((element) => element.matches(":hover"))).toBe(false);
    expect(await isAnimating()).toBe(true);

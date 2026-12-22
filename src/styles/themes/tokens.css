@@ -56,18 +56,20 @@
 /* Derived again inside the bar, because a theme can give the bar its own colors. */
 :root,
 .mobile-bottom-bar {
-   --text-muted: light-dark(color-mix(in oklab, var(--text-dim) 93%, var(--surface)), color-mix(in oklab, var(--text-dim) 89%, var(--surface)));
+   --text-muted: light-dark(color-mix(in oklab, var(--text-dim) 82%, var(--surface)), color-mix(in oklab, var(--text-dim) 74%, var(--surface)));
    --line: hsl(from var(--text-strong) h s l / 0.12);
-   --fill: hsl(from var(--text-strong) h s l / 0.05);
-   --fill-hover: hsl(from var(--text-strong) h s l / 0.09);
+   --fill: hsl(from var(--accent) h s l / 0.07);
+   --fill-hover: hsl(from var(--accent) h s l / 0.12);
    --accent-fill: hsl(from var(--accent) h s l / 0.16);
 }
 
 :root {
    --card-hover: color-mix(in srgb, var(--text-dim) 12%, var(--card));
-   --overlay-surface: light-dark(var(--surface), color-mix(in srgb, var(--text-dim) 7%, var(--surface)));
+   --overlay-surface: light-dark(var(--surface), color-mix(in srgb, var(--accent) 8%, var(--surface)));
    --backdrop: light-dark(hsl(from var(--text-strong) h s l / 0.4), hsl(0 0% 0% / 0.6));
-   --shadow: 0 24px 64px light-dark(hsl(from var(--text-strong) h s l / 0.2), hsl(0 0% 0% / 0.5));
+   /* Everything that floats above the page shares this shadow. */
+   --shadow-color: light-dark(hsl(from var(--text-strong) h s l / 0.16), hsl(0 0% 0% / 0.5));
+   --shadow: 0 2px 6px var(--shadow-color), 0 12px 32px var(--shadow-color);
 }
 
 html.theme-fade {

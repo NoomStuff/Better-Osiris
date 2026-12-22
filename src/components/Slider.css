@@ -38,8 +38,7 @@
 }
 
 .slider__track {
-   background: color-mix(in srgb, var(--text-muted) 72%, transparent);
-   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-strong) 14%, transparent);
+   background: hsl(from var(--accent) h s l / 0.22);
 }
 
 .slider__fill {
@@ -91,6 +90,8 @@
    appearance: none;
    border: 0;
    background: transparent;
+   /* iOS Safari gives its own thumb a shadow, which shows as a square around this invisible one. */
+   box-shadow: none;
    cursor: grab;
 }
 
@@ -138,9 +139,9 @@
    left: var(--slider-end);
    width: 1rem;
    height: 1rem;
-   border: 4px solid color-mix(in srgb, var(--text-strong) 32%, transparent);
+   border: 4px solid var(--accent);
    border-radius: 9999px;
-   background: color-mix(in srgb, var(--surface) 84%, var(--text-strong));
+   background: var(--surface);
    box-shadow: 0 1px 4px hsl(0 0% 0% / 0.22);
    pointer-events: none;
    translate: -50% -50%;
@@ -148,7 +149,6 @@
    transition:
       left 320ms var(--spring),
       scale 220ms var(--bounce-overshoot),
-      border-color 180ms ease-out,
       box-shadow 180ms ease;
 }
 
@@ -160,7 +160,6 @@
 .slider__input--start:is(:hover, [data-keyboard-focus]) ~ .slider__thumb--start,
 .slider__input--end:is(:hover, [data-keyboard-focus]) ~ .slider__thumb--end {
    scale: 1.2;
-   border-color: hsl(from var(--accent) h s l / 0.55);
    box-shadow:
       0 1px 4px hsl(0 0% 0% / 0.22),
       0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
@@ -169,7 +168,6 @@
 .slider:not(.slider--range) .slider__input:active ~ .slider__thumb,
 .slider__input--start:active ~ .slider__thumb--start,
 .slider__input--end:active ~ .slider__thumb--end {
-   border-color: hsl(from var(--accent) h s l / 0.8);
    box-shadow:
       0 1px 4px hsl(0 0% 0% / 0.22),
       0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
