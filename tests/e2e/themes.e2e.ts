@@ -128,13 +128,21 @@ test("switching the look changes paint, moves nothing and survives a reload", as
             return [element.getAttribute("class") ?? "", x, y, width, height].join(" ");
          })
       );
-   const layout = () => measure().then((lines) => lines.filter((line) => !line.startsWith("overlay-scrollbar")));
+   const settledLayout = async () => {
+      let layout: string[] = [];
+      await expect(async () => {
+         const earlier = layout;
+         layout = (await measure()).filter((line) => !line.startsWith("overlay-scrollbar"));
+         expect(layout).toEqual(earlier);
+      }).toPass({ intervals: [300] });
+      return layout;
+   };
    const background = () =>
       page
          .locator(".grid-class")
          .first()
          .evaluate((element) => getComputedStyle(element).backgroundColor);
-   const newLayout = await layout();
+   const newLayout = await settledLayout();
    const newBackground = await background();
 
    await openSettings(page, "Dev");
@@ -145,5 +153,5 @@ test("switching the look changes paint, moves nothing and survives a reload", as
 
    await expect(page.locator("html")).toHaveAttribute("data-paint", "old");
    expect(await background()).not.toBe(newBackground);
-   expect(await layout()).toEqual(newLayout);
+   expect(await settledLayout()).toEqual(newLayout);
 });
