@@ -65,7 +65,7 @@
 
 :root {
    --card-hover: color-mix(in srgb, var(--text-dim) 12%, var(--card));
-   --overlay-surface: light-dark(var(--surface), color-mix(in srgb, var(--accent) 8%, var(--surface)));
+   --overlay-surface: light-dark(var(--surface), color-mix(in srgb, var(--accent) 6%, var(--surface)));
    --backdrop: light-dark(hsl(from var(--text-strong) h s l / 0.4), hsl(0 0% 0% / 0.6));
    /* Everything that floats above the page shares this shadow. */
    --shadow-color: light-dark(hsl(from var(--text-strong) h s l / 0.16), hsl(0 0% 0% / 0.5));

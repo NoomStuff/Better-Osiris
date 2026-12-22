@@ -1,8 +1,8 @@
 html[data-theme="light"],
 .theme-picker__swatch[data-theme="light"] {
    color-scheme: light;
-   --page-canvas: hsl(243 42% 92%);
-   --surface: hsl(240 60% 99%);
+   --page-canvas: hsl(243 30% 92%);
+   --surface: hsl(240 40% 99%);
    --text-strong: hsl(245 38% 18%);
    --text-dim: hsl(244 18% 35%);
    --accent: hsl(240 58% 52%);

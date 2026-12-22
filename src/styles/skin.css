@@ -1,14 +1,11 @@
 /* Classes are the only filled shapes in the timetable. The accent marks times, today and what is selected. */
 :root {
    font-weight: 500;
-   --card: light-dark(
-      color-mix(in srgb, var(--accent) 14%, var(--surface)),
-      color-mix(in srgb, hsl(from var(--accent) h calc(s * 0.6) 62%) 27%, var(--surface))
-   );
+   --tint: light-dark(hsl(from var(--accent) h calc(s * 0.75) l), hsl(from var(--accent) h calc(s * 0.48) 62%));
+   --card: light-dark(color-mix(in srgb, var(--tint) 14%, var(--surface)), color-mix(in srgb, var(--tint) 27%, var(--surface)));
    --card-hover: color-mix(in srgb, var(--accent) 10%, var(--card));
    --card-past: color-mix(in srgb, var(--card) 48%, var(--surface));
-   --card-changed: color-mix(in srgb, var(--warning) 16%, var(--surface));
-   --hours: color-mix(in srgb, var(--card) 20%, var(--surface));
+   --card-changed: color-mix(in srgb, var(--warning) 20%, var(--surface));
 }
 
 .app-content-frame,
@@ -95,10 +92,7 @@
 .icon-button.is-selected:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface,
 .button:is(.button--primary, [data-pressed="true"]) .button__surface,
 .theme-picker__option[data-active="true"] .theme-picker__surface {
-   --key: light-dark(
-      color-mix(in srgb, var(--accent) 24%, var(--surface)),
-      color-mix(in srgb, hsl(from var(--accent) h calc(s * 0.6) 62%) 42%, var(--surface))
-   );
+   --key: light-dark(color-mix(in srgb, var(--tint) 24%, var(--surface)), color-mix(in srgb, var(--tint) 42%, var(--surface)));
    color: var(--accent);
 }
 .theme-picker__option[data-active="true"] .theme-picker__surface {
@@ -128,14 +122,6 @@
 }
 .grid-header__day[data-today="true"] strong {
    color: inherit;
-}
-/* One quiet block from the first class to the last. */
-.grid-school-hours {
-   position: absolute;
-   inset-inline: 0;
-   margin: -2px 0;
-   border-radius: 0.875rem;
-   background: var(--hours);
 }
 .grid-class {
    border: 2px solid transparent;

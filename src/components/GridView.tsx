@@ -1,4 +1,4 @@
-import { getGridCurrentTime, getSchoolHours } from "../lib/dayTimeline";
+import { getGridCurrentTime } from "../lib/dayTimeline";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { dayShortLabel, formatClock, fullDayLabel, timeLabel, getMinutesFromMidnight } from "../lib/date";
 import { useGridHoverGuide } from "../hooks/useGridHoverGuide";
@@ -78,14 +78,6 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
       }
       previousZoomRef.current = zoomId;
    }, [zoomId]);
-
-   const renderSchoolHours = (classes: Day["classes"]) => {
-      const schoolHours = getSchoolHours(classes);
-      if (!schoolHours) return null;
-      const top = getOffsetPercent(getMinutesFromMidnight(schoolHours.startDate));
-      const height = getOffsetPercent(getMinutesFromMidnight(schoolHours.endDate)) - top;
-      return <div aria-hidden="true" className="grid-school-hours" style={{ top: `${top}%`, height: `calc(${height}% + 4px)` }} />;
-   };
 
    return (
       <div
@@ -170,8 +162,6 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                               aria-hidden="true"
                            />
                         ))}
-
-                        {renderSchoolHours(group.classes)}
 
                         {group.classes.map((schoolClass) => {
                            const start = getMinutesFromMidnight(schoolClass.startDate);
