@@ -27,6 +27,8 @@
    --card-radius: 0.875rem;
    --panel-radius: 1.25rem;
 
+   /* Buttons are keys: this lip along the bottom is how far a press sinks them. */
+   --key-depth: 2px;
    --bounce-overshoot: cubic-bezier(0.2, 3.2, 0.2, 1);
    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
    --spring: cubic-bezier(0.22, 1.7, 0.36, 1);

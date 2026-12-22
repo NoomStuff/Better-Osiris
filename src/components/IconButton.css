@@ -27,12 +27,16 @@
    display: grid;
    flex: 1;
    place-items: center;
-   border: 2px solid var(--line);
+   --key-line: var(--line);
+   border: 2px solid var(--key-line);
    border-radius: inherit;
+   padding-bottom: var(--key-depth);
    background: var(--fill);
+   box-shadow: inset 0 calc(-1 * var(--key-depth)) 0 var(--key-line);
    pointer-events: none;
    transition:
       transform 260ms var(--bounce-overshoot),
+      box-shadow 160ms ease-out,
       border-color 220ms ease-out,
       background-color 220ms ease-out,
       color 220ms ease-out;
@@ -43,7 +47,7 @@
 }
 
 .icon-button:is(.icon-button--primary, .is-selected) .icon-button__surface {
-   border-color: var(--accent-line);
+   --key-line: var(--accent-line);
    background: var(--accent-fill);
 }
 
@@ -53,11 +57,12 @@
 }
 
 .icon-button:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
-   border-color: var(--line-strong);
+   --key-line: var(--line-strong);
    background: var(--accent-fill);
    color: var(--text-strong);
    transition:
       transform 260ms var(--bounce-overshoot),
+      box-shadow 160ms ease-out,
       border-color 0s,
       background-color 0s,
       color 0s;
@@ -68,7 +73,9 @@
 }
 
 .icon-button:is(:active, [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
-   transform: scale(0.9);
+   transform: translateY(var(--key-depth));
+   box-shadow: inset 0 0 0 var(--key-line);
+   transition-duration: 80ms;
 }
 
 .icon-button[data-hover-effect="nudge-left"] {
