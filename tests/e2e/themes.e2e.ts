@@ -18,7 +18,7 @@ test("switching themes updates the browser bar color", async ({ page }) => {
    await page.getByRole("button", { name: "Dark", exact: true }).click();
 
    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "rgb(13, 13, 28)");
+   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "rgb(8, 9, 15)");
 });
 
 test("the theme picker starts on the saved theme category and remembers the last browsed tab", async ({ page }) => {

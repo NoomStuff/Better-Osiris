@@ -1,7 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { dayLabel, monthDayLabel, timeLabel, toDayKey } from "../lib/date";
 import { getClassDetailsLabel, getClassLabel } from "../lib/classFormat";
-import { isRoomFirst } from "../lib/devRoomFirst";
 import { getBreakIcon, getEmptyTodayMessage } from "../lib/flavor";
 import type { Day, Class } from "../types/weeks";
 import { getBreaktimeLabel, getCurrentAgendaSegment, getDayTimeline, getSegmentProgress, getTodayProgressAnchor, isActiveClass } from "../lib/dayTimeline";
@@ -171,9 +170,8 @@ export function AgendaView({ inert, days, expandedDays, animate, now, timeOverri
                         ) : (
                            group.classes.map((schoolClass, classIndex) => {
                               const classLabel = getClassLabel(schoolClass);
-                              const room = schoolClass.room.trim();
-                              const location = schoolClass.location.trim();
-                              const detailsLabel = isRoomFirst ? schoolClass.teacher.trim() : getClassDetailsLabel(schoolClass);
+                              const where = schoolClass.room.trim() || schoolClass.location.trim();
+                              const detailsLabel = getClassDetailsLabel(schoolClass);
                               const breakSegment = timeline.breaksBefore.get(schoolClass.id);
                               const breaktimeLabel = breakSegment ? getBreaktimeLabel(breakSegment) : null;
                               const breakIcon = breakSegment ? getBreakIcon(breakSegment.startDate, breakSegment.endDate, classIndex) : "";
@@ -209,24 +207,11 @@ export function AgendaView({ inert, days, expandedDays, animate, now, timeOverri
                                        <div className="agenda-class__body">
                                           <strong title={classLabel}>{classLabel}</strong>
                                           <p title={detailsLabel}>
-                                             {isRoomFirst ? (
-                                                detailsLabel
-                                             ) : (
-                                                <>
-                                                   <b>{room || location}</b>
-                                                   {detailsLabel.slice((room || location).length)}
-                                                </>
-                                             )}
+                                             <b>{where}</b>
+                                             {detailsLabel.slice(where.length)}
                                           </p>
                                           <small title={schoolClass.subject}>{schoolClass.subject}</small>
                                        </div>
-
-                                       {isRoomFirst && (room || location) ? (
-                                          <span className="agenda-class__where">
-                                             <strong>{room || location}</strong>
-                                             {room && location && room.toLowerCase() !== location.toLowerCase() ? <span>{location}</span> : null}
-                                          </span>
-                                       ) : null}
 
                                        <i className="fa-solid fa-angle-right agenda-class__icon" />
                                     </button>

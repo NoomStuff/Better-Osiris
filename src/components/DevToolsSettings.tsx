@@ -2,7 +2,6 @@ import { getClassReminderBody, getReminderMinutes } from "../lib/classReminders"
 import { getClassNotificationBodies, requestNotificationPermission } from "../lib/classNotifications";
 import { closeNotifications, deliverNotification } from "../lib/notificationDelivery";
 import { isDummyDataEnabled, setDummyDataEnabled } from "../lib/devDummyData";
-import { isRoomFirst, setRoomFirst } from "../lib/devRoomFirst";
 import { DEV_CLASS_STATUS_PREVIEW_MODES } from "../lib/devStatusPreview";
 import { formatClock } from "../lib/date";
 import { notifyError, notifySuccess, notifyWarning } from "../lib/notyf";
@@ -92,11 +91,6 @@ export function DevToolsSettings() {
             title="Dummy data"
             detail="Use made-up classes instead of your timetable. Reloads the page and needs no token or server."
             control={<ToggleSwitch checked={isDummyDataEnabled} label="Dummy data" onCheckedChange={setDummyDataEnabled} />}
-         />
-         <SettingsItem
-            title="Room first"
-            detail="Make the room the biggest text on a class. Reloads the page."
-            control={<ToggleSwitch checked={isRoomFirst} label="Room first" onCheckedChange={setRoomFirst} />}
          />
          <SettingsItem
             title="Devtools"

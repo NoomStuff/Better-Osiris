@@ -60,7 +60,6 @@
    --line: hsl(from var(--text-strong) h s l / 0.12);
    --fill: hsl(from var(--text-strong) h s l / 0.05);
    --fill-hover: hsl(from var(--text-strong) h s l / 0.09);
-   --fill-active: hsl(from var(--text-strong) h s l / 0.15);
    --accent-fill: hsl(from var(--accent) h s l / 0.16);
 }
 

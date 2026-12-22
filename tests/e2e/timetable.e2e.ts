@@ -306,7 +306,9 @@ test("phone grid cards keep the title largest and never slice a detail line", as
 });
 
 test("core timetable and dialog surfaces pass automated accessibility checks", async ({ page }) => {
+   await page.emulateMedia({ reducedMotion: "reduce" });
    await page.goto("/");
+   await expect(page.locator(".grid-class").first()).toBeVisible();
    const timetableResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
    expect(timetableResults.violations).toEqual([]);
 
@@ -472,15 +474,16 @@ test("status rows expose readable text in both views across themes", async ({ pa
    });
    await page.goto("/");
    await expect(page.locator(".grid-class.status-cancelled")).toBeVisible();
-   // Axe skips all text above a pseudo-element, and the classes are opaque, so the lanes behind them can go.
-   await page.addStyleTag({ content: ".grid-day-column::before { content: none !important }" });
    const themes = [...THEMES_BY_MODE.dark, ...THEMES_BY_MODE.light];
    for (const view of ["Grid view", "Agenda view"]) {
       await page.getByRole("button", { name: view, exact: true }).click();
       for (const theme of themes) {
          await page.evaluate((id) => document.documentElement.setAttribute("data-theme", id), theme.id);
          const scope = view === "Grid view" ? ".grid-class" : ".agenda-class";
-         const results = await new AxeBuilder({ page }).include(scope).withRules(["color-contrast"]).analyze();
+         const measure = () => new AxeBuilder({ page }).include(scope).withRules(["color-contrast"]).analyze();
+         let results = await measure();
+         // Axe leaves text out when it cannot resolve the background, and that must not count as readable.
+         for (let attempt = 0; results.passes.length === 0 && attempt < 3; attempt++) results = await measure();
          expect(results.violations, `${theme.label} ${view} class text`).toEqual([]);
          expect(results.passes, `${theme.label} ${view} class text was measured`).not.toEqual([]);
       }

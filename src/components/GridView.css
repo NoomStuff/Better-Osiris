@@ -189,9 +189,8 @@
 
 .grid-class {
    position: absolute;
-   --key-inset: 0px;
-   left: calc(var(--card-left) + var(--key-inset));
-   width: calc(var(--card-width) - 2 * var(--key-inset));
+   left: var(--card-left);
+   width: var(--card-width);
    z-index: 4;
    border-radius: var(--control-radius);
    border: 2px solid var(--line);
@@ -551,8 +550,8 @@
    leaves a strip of each showing, so the pointer can move straight on to them. */
 .grid-class[data-overlap="true"][data-keyboard-focus] {
    z-index: 7;
-   left: calc(2.5px + var(--key-inset) + var(--peek-start));
-   width: calc(100% - 5px - 2 * var(--key-inset) - var(--peek-start) - var(--peek-end));
+   left: calc(2.5px + var(--peek-start));
+   width: calc(100% - 5px - var(--peek-start) - var(--peek-end));
    background: linear-gradient(var(--card-hover), var(--card-hover)), var(--surface);
 }
 
@@ -563,8 +562,8 @@
 @media (hover: hover) {
    .grid-class[data-overlap="true"]:hover {
       z-index: 7;
-      left: calc(2.5px + var(--key-inset) + var(--peek-start));
-      width: calc(100% - 5px - 2 * var(--key-inset) - var(--peek-start) - var(--peek-end));
+      left: calc(2.5px + var(--peek-start));
+      width: calc(100% - 5px - var(--peek-start) - var(--peek-end));
       background: linear-gradient(var(--card-hover), var(--card-hover)), var(--surface);
    }
 
