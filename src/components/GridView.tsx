@@ -220,7 +220,7 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                                        </span>
                                        {whereLabel ? (
                                           <span className="grid-class__where">
-                                             {room || whereLabel}
+                                             <span className="grid-class__room">{room || whereLabel}</span>
                                              {room && whereLabel !== room ? (
                                                 <span className="grid-class__building">
                                                    {DETAILS_SEPARATOR}

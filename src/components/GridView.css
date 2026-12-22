@@ -38,7 +38,7 @@
 }
 
 .grid-header__day[data-today="true"] .grid-header__day-pill {
-   background: hsl(from var(--accent) h s l / 0.15);
+   background: hsl(from var(--accent) h s l / 0.12);
    color: var(--accent);
    box-shadow: inset 0 0 0 1px hsl(from var(--accent) h s l / 0.18);
 }
@@ -193,21 +193,19 @@
    width: var(--card-width);
    z-index: 4;
    border-radius: var(--control-radius);
-   border: 2px solid var(--line);
-   border-left: 3px solid hsl(from var(--accent) h s l / 0.72);
+   border: 2px solid transparent;
    padding: 0;
    text-align: left;
    cursor: pointer;
    overflow: hidden;
    min-height: 1.75rem;
    container: grid-card / size;
-   background: var(--card);
-   background-clip: padding-box;
-   box-shadow: inset 0 1px 0 hsl(from var(--text-strong) h s l / 0.035);
+   background: var(--card) border-box;
+   /* Text on a filled card needs a little more contrast than on the page. */
+   --text-muted: color-mix(in oklab, var(--text-dim) 91%, var(--card));
    transition:
       scale 220ms var(--bounce-overshoot),
       background 220ms ease-out,
-      opacity 220ms ease-out,
       left 180ms var(--ease-out),
       width 180ms var(--ease-out);
 }
@@ -215,12 +213,10 @@
 .grid-class:hover {
    z-index: 6;
    border-color: var(--line-strong);
-   border-left-color: var(--accent);
-   background: var(--card-hover);
+   background: var(--card-hover) border-box;
    transition:
       scale 220ms var(--bounce-overshoot),
       background 0s,
-      opacity 220ms ease-out,
       left 180ms var(--ease-out),
       width 180ms var(--ease-out);
 }
@@ -230,7 +226,9 @@
 }
 
 .grid-class:is(.status-added, .status-changed) {
-   border-left-color: var(--warning);
+   --card: color-mix(in srgb, var(--warning) 20%, var(--surface));
+   --card-hover: color-mix(in srgb, var(--warning) 28%, var(--surface));
+   --text-muted: var(--text-dim);
 }
 
 /* A card shows only the lines that fit whole. The column wraps, so a line that does not fit moves
@@ -268,6 +266,19 @@
    color: var(--text-dim);
    font-size: 0.75rem;
    line-height: 1.3;
+}
+
+.grid-class:not(.status-cancelled, [data-past="true"]) .grid-class__time {
+   color: color-mix(in oklab, var(--accent) 86%, var(--text-strong));
+}
+
+.grid-class:is(.status-added, .status-changed):not([data-past="true"]) .grid-class__time {
+   color: color-mix(in oklab, var(--warning) 68%, var(--text-strong));
+}
+
+.grid-class__room {
+   color: var(--text-strong);
+   font-weight: 700;
 }
 
 .grid-class .grid-class__extra {
@@ -519,8 +530,20 @@
 }
 
 /* Finished classes step back a little so what is still ahead reads first. Hover restores them. */
-.grid-class[data-past="true"]:not(:hover, [data-keyboard-focus]) {
-   opacity: 0.72;
+.grid-class[data-past="true"]:not(:hover, [data-keyboard-focus], .status-cancelled) {
+   background: color-mix(in srgb, var(--card) 60%, var(--surface)) border-box;
+
+   strong,
+   .grid-class__room {
+      color: var(--text-dim);
+   }
+
+   .grid-class__time,
+   .grid-class__teacher,
+   .grid-class__where,
+   .grid-class__extra {
+      color: var(--text-muted);
+   }
 }
 
 /* Today's column carries a faint tint that fades out toward the end of the day. */
@@ -531,10 +554,8 @@
 /* A cancelled class keeps its slot but reads as struck: hatched, muted, title crossed out. */
 .grid-class.status-cancelled {
    --hatch: repeating-linear-gradient(-45deg, hsl(from var(--danger) h s l / 0.08) 0 6px, transparent 6px 12px);
-   border-color: hsl(from var(--danger) h s l / 0.18);
-   border-left-color: hsl(from var(--danger) h s l / 0.6);
-   background: var(--hatch), hsl(from var(--surface) h s l / 0.6);
-   box-shadow: none;
+   border-color: hsl(from var(--danger) h s l / 0.24);
+   background: var(--hatch), var(--surface);
 }
 
 .grid-class.status-cancelled strong {
@@ -552,7 +573,8 @@
    z-index: 7;
    left: calc(2.5px + var(--peek-start));
    width: calc(100% - 5px - var(--peek-start) - var(--peek-end));
-   background: linear-gradient(var(--card-hover), var(--card-hover)), var(--surface);
+   background: var(--card-hover) border-box;
+   box-shadow: var(--shadow);
 }
 
 .grid-class.status-cancelled[data-overlap="true"][data-keyboard-focus] {
@@ -564,7 +586,7 @@
       z-index: 7;
       left: calc(2.5px + var(--peek-start));
       width: calc(100% - 5px - var(--peek-start) - var(--peek-end));
-      background: linear-gradient(var(--card-hover), var(--card-hover)), var(--surface);
+      box-shadow: var(--shadow);
    }
 
    .grid-class.status-cancelled[data-overlap="true"]:hover {

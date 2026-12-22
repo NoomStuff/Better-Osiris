@@ -170,7 +170,8 @@ export function AgendaView({ inert, days, expandedDays, animate, now, timeOverri
                         ) : (
                            group.classes.map((schoolClass, classIndex) => {
                               const classLabel = getClassLabel(schoolClass);
-                              const teacherLocationLabel = getClassDetailsLabel(schoolClass);
+                              const where = schoolClass.room.trim() || schoolClass.location.trim();
+                              const detailsLabel = getClassDetailsLabel(schoolClass);
                               const breakSegment = timeline.breaksBefore.get(schoolClass.id);
                               const breaktimeLabel = breakSegment ? getBreaktimeLabel(breakSegment) : null;
                               const breakIcon = breakSegment ? getBreakIcon(breakSegment.startDate, breakSegment.endDate, classIndex) : "";
@@ -205,7 +206,10 @@ export function AgendaView({ inert, days, expandedDays, animate, now, timeOverri
 
                                        <div className="agenda-class__body">
                                           <strong title={classLabel}>{classLabel}</strong>
-                                          <p title={teacherLocationLabel}>{teacherLocationLabel}</p>
+                                          <p title={detailsLabel}>
+                                             <b>{where}</b>
+                                             {detailsLabel.slice(where.length)}
+                                          </p>
                                           <small title={schoolClass.subject}>{schoolClass.subject}</small>
                                        </div>
 

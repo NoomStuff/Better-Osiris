@@ -480,9 +480,39 @@ test("status rows expose readable text in both views across themes", async ({ pa
       for (const theme of themes) {
          await page.evaluate((id) => document.documentElement.setAttribute("data-theme", id), theme.id);
          const scope = view === "Grid view" ? ".grid-class" : ".agenda-class";
-         const results = await new AxeBuilder({ page }).include(scope).withRules(["color-contrast"]).analyze();
+         const measure = () => new AxeBuilder({ page }).include(scope).withRules(["color-contrast"]).analyze();
+         let results = await measure();
+         // Axe leaves text out when it cannot resolve the background, and that must not count as readable.
+         for (let attempt = 0; results.passes.length === 0 && attempt < 3; attempt++) results = await measure();
          expect(results.violations, `${theme.label} ${view} class text`).toEqual([]);
+         expect(results.passes, `${theme.label} ${view} class text was measured`).not.toEqual([]);
       }
+   }
+});
+
+test("every grid class keeps its room in view", async ({ page }) => {
+   await page.addInitScript(() => localStorage.setItem("roster-devtools-dummy-data", "true"));
+   await page.goto("/");
+   await page.getByRole("button", { name: "Grid view", exact: true }).click();
+   for (const size of [
+      { width: 1100, height: 700 },
+      { width: 1100, height: 800 },
+      { width: 1920, height: 1000 },
+      { width: 393, height: 852 },
+   ]) {
+      await page.setViewportSize(size);
+      await expect(page.locator(".grid-class").first()).toBeVisible();
+      const withoutRoom = () =>
+         page.locator(".grid-class").evaluateAll((cards) =>
+            cards
+               .filter((card) => {
+                  const box = card.getBoundingClientRect();
+                  const room = card.querySelector(".grid-class__room")?.getBoundingClientRect();
+                  return !room || room.left >= box.right || room.bottom > box.bottom;
+               })
+               .map((card) => card.getAttribute("aria-label"))
+         );
+      await expect.poll(withoutRoom, `${size.width}x${size.height}`).toEqual([]);
    }
 });
 

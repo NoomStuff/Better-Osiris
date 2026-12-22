@@ -23,9 +23,9 @@ export function getClassLabel(schoolClass: Class): string {
    return schoolClass.title || schoolClass.subject;
 }
 
-/** "Teacher · Room · Location", the detail line under the class label in the agenda view. */
+/** "Room · Location · Teacher", the same order the grid uses. */
 export function getClassDetailsLabel(schoolClass: Class): string {
-   return [schoolClass.teacher, getClassLocationLabel(schoolClass)].filter(Boolean).join(DETAILS_SEPARATOR);
+   return [getClassLocationLabel(schoolClass), schoolClass.teacher.trim()].filter(Boolean).join(DETAILS_SEPARATOR);
 }
 
 export function normalizeClassField(value: string) {
