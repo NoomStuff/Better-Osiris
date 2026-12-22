@@ -61,15 +61,17 @@
    --fill: hsl(from var(--accent) h s l / 0.07);
    --fill-hover: hsl(from var(--accent) h s l / 0.12);
    --accent-fill: hsl(from var(--accent) h s l / 0.16);
+   --selected-ring: inset 0 0 0 2px hsl(from var(--accent) h s l / 0.6);
+   --overlay-surface: light-dark(var(--surface), color-mix(in srgb, var(--text-dim) 10%, var(--surface)));
 }
 
 :root {
    --card-hover: color-mix(in srgb, var(--text-dim) 12%, var(--card));
-   --overlay-surface: light-dark(var(--surface), color-mix(in srgb, var(--accent) 6%, var(--surface)));
    --backdrop: light-dark(hsl(from var(--text-strong) h s l / 0.4), hsl(0 0% 0% / 0.6));
-   /* Everything that floats above the page shares this shadow. */
+   /* Everything that floats above the page shares this edge and shadow. A shadow alone disappears on a dark page. */
+   --edge: light-dark(hsl(from var(--text-strong) h s l / 0.1), hsl(from var(--text-strong) h s l / 0.16));
    --shadow-color: light-dark(hsl(from var(--text-strong) h s l / 0.16), hsl(0 0% 0% / 0.5));
-   --shadow: 0 2px 6px var(--shadow-color), 0 12px 32px var(--shadow-color);
+   --shadow: 0 0 0 1px var(--edge), 0 2px 6px var(--shadow-color), 0 12px 32px var(--shadow-color);
 }
 
 html.theme-fade {

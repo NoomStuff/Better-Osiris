@@ -38,19 +38,21 @@
    backdrop-filter: none;
 }
 .next-up__handle {
-   background: light-dark(var(--surface), color-mix(in srgb, var(--text-dim) 9%, var(--card)));
+   background: var(--overlay-surface);
    backdrop-filter: none;
    box-shadow: var(--shadow);
 }
-.control-tooltip,
-.control-tooltip::after {
+.control-tooltip {
    border-color: transparent;
+}
+.control-tooltip::after {
+   border-color: var(--edge);
 }
 
 /* ---- Buttons are keys: a lip along the bottom, and a press sinks them onto it. ---- */
 :root,
 .mobile-bottom-bar {
-   --key: light-dark(color-mix(in srgb, white 70%, var(--surface)), color-mix(in srgb, var(--accent) 20%, var(--surface)));
+   --key: light-dark(color-mix(in srgb, white 70%, var(--surface)), color-mix(in srgb, var(--text-dim) 15%, var(--overlay-surface)));
    --press: 90ms cubic-bezier(0.3, 0, 0.4, 1);
    --release: 320ms cubic-bezier(0.3, 2.2, 0.5, 1);
 }
@@ -59,10 +61,12 @@
 .button__surface,
 .theme-picker__surface {
    --key-lip: color-mix(in oklab, var(--key) 72%, light-dark(var(--text-dim), black));
+   --key-edge: inset 0 -2px 0 var(--key-lip);
+   --key-pressed: inset 0 0 0 var(--key-lip);
    border: 0;
    padding-bottom: 2px;
    background: var(--key);
-   box-shadow: inset 0 -2px 0 var(--key-lip);
+   box-shadow: var(--key-edge);
    transition:
       transform var(--release),
       box-shadow var(--release),
@@ -76,14 +80,14 @@
 .button__control:is(:hover, [data-keyboard-focus]):not(:disabled) .button__surface,
 .theme-picker__option:is(:hover, [data-keyboard-focus]) .theme-picker__surface {
    background: color-mix(in srgb, light-dark(var(--accent), var(--text-dim)) 9%, var(--key));
-   box-shadow: inset 0 -2px 0 var(--key-lip);
+   box-shadow: var(--key-edge);
    transform: none;
 }
 .icon-button:is(:active, [data-shortcut-active="true"]):not(:disabled) .icon-button__surface,
 .button__control:active:not(:disabled) .button__surface,
 .theme-picker__option:active .theme-picker__surface {
    transform: translateY(2px);
-   box-shadow: inset 0 0 0 var(--key-lip);
+   box-shadow: var(--key-pressed);
    transition:
       transform var(--press),
       box-shadow var(--press);
@@ -95,9 +99,22 @@
    --key: light-dark(color-mix(in srgb, var(--tint) 24%, var(--surface)), color-mix(in srgb, var(--tint) 42%, var(--surface)));
    color: var(--accent);
 }
+.icon-button.is-selected .icon-button__surface,
+.button[data-pressed="true"] .button__surface,
+.theme-picker__option[data-active="true"] .theme-picker__surface {
+   --key-edge: var(--selected-ring);
+   --key-pressed: var(--selected-ring);
+}
 .theme-picker__option[data-active="true"] .theme-picker__surface {
    background: var(--key);
-   box-shadow: inset 0 -2px 0 var(--key-lip);
+   box-shadow: var(--selected-ring);
+}
+.action-group--selector::before,
+.settings-tabs::before {
+   box-shadow: var(--selected-ring);
+}
+.weekbar__label {
+   color: var(--text-dim);
 }
 .button--danger .button__surface {
    --key: color-mix(in srgb, var(--danger) 18%, var(--surface));
@@ -108,10 +125,11 @@
 
 /* ---- Grid ---- */
 .grid-header,
-.grid-time-column,
-.grid-day-column {
-   border-color: transparent;
+.grid-time-column {
    background: none;
+}
+.grid-day-column {
+   border-color: hsl(from var(--line) h s l / 0.08);
 }
 .grid-day-column[data-today="true"] {
    background: none;
@@ -133,6 +151,10 @@
 .grid-class:hover {
    border-color: transparent;
    background: var(--card-hover);
+}
+/* Only a class that widens over its neighbours floats. */
+.grid-class[data-overlap="true"]:is(:hover, [data-keyboard-focus]) {
+   box-shadow: var(--shadow);
 }
 .grid-class__room {
    color: var(--text-strong);
@@ -223,9 +245,11 @@
    .grid-shell[data-paged] {
       border-color: transparent;
    }
-   .mobile-bottom-bar {
+   .mobile-bottom-bar,
+   .mobile-bottom-bar[data-docked="true"] {
       background: var(--overlay-surface);
       box-shadow:
+         0 0 0 1px var(--edge),
          0 -2px 6px var(--shadow-color),
          0 -12px 32px var(--shadow-color);
    }
