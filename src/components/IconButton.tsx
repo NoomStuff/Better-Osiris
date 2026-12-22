@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, MouseEvent } from "react";
 import { useControlTooltip } from "../hooks/useControlTooltip";
+import { iconMotion } from "../lib/iconMotion";
 import { TooltipContent, type TooltipPlacement } from "./Tooltip";
 import "./IconButton.css";
 
@@ -45,6 +46,7 @@ export function IconButton({
       <button
          {...buttonProps}
          {...control}
+         {...iconMotion}
          className={classes}
          type={type}
          aria-label={label}

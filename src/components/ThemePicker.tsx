@@ -1,5 +1,6 @@
 import { useCallback, useState, type CSSProperties } from "react";
 import { usePreferences } from "../hooks/preferences";
+import { iconMotion } from "../lib/iconMotion";
 import { THEMES_BY_MODE, type ThemeMode } from "../styles/themes/registry";
 import { ActionSelector, type ActionOption } from "./ActionGroup";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
@@ -51,6 +52,7 @@ export function ThemePicker({ mode, onModeChange }: ThemePickerProps) {
 
                   return (
                      <button
+                        {...iconMotion}
                         type="button"
                         key={themeOption.id}
                         className="theme-picker__option"

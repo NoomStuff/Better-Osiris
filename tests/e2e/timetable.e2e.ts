@@ -306,7 +306,9 @@ test("phone grid cards keep the title largest and never slice a detail line", as
 });
 
 test("core timetable and dialog surfaces pass automated accessibility checks", async ({ page }) => {
+   await page.emulateMedia({ reducedMotion: "reduce" });
    await page.goto("/");
+   await expect(page.locator(".grid-class").first()).toBeVisible();
    const timetableResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
    expect(timetableResults.violations).toEqual([]);
 
@@ -458,6 +460,7 @@ test("overlapping and cancelled agenda classes do not invent a break or hide sta
 test("status rows expose readable text in both views across themes", async ({ page, browserName }) => {
    test.skip(browserName !== "chromium", "Computed contrast is deterministic in one browser.");
    test.setTimeout(90_000);
+   await page.emulateMedia({ reducedMotion: "reduce" });
    await page.route("**/api/roster/weeks?*", (route) => {
       const url = new URL(route.request().url());
       const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
@@ -481,6 +484,21 @@ test("status rows expose readable text in both views across themes", async ({ pa
          expect(results.violations, `${theme.label} ${view} class text`).toEqual([]);
       }
    }
+});
+
+test("an icon finishes its animation after the pointer leaves", async ({ page }) => {
+   await page.goto("/");
+   const settings = page.getByRole("button", { name: /settings/i }).first();
+   const icon = settings.locator("i");
+   const isAnimating = () => icon.evaluate((element) => element.getAnimations().length > 0);
+   // Slowed down, so the pointer leaves well before the end on any machine.
+   await page.addStyleTag({ content: ".icon-button i { animation-duration: 1500ms !important }" });
+   await settings.hover();
+   await expect(settings).toHaveAttribute("data-icon-motion");
+   await page.mouse.move(2, 2);
+   expect(await settings.evaluate((element) => element.matches(":hover"))).toBe(false);
+   expect(await isAnimating()).toBe(true);
+   await expect.poll(isAnimating).toBe(false);
 });
 
 /** Firefox drops the initial about:blank from history, so back needs a real page to land on. */

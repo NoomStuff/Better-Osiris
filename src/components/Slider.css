@@ -91,6 +91,8 @@
    appearance: none;
    border: 0;
    background: transparent;
+   /* iOS Safari gives its own thumb a shadow, which shows as a square around this invisible one. */
+   box-shadow: none;
    cursor: grab;
 }
 
@@ -99,6 +101,8 @@
    height: 1.5rem;
    border: 0;
    background: transparent;
+   /* iOS Safari gives its own thumb a shadow, which shows as a square around this invisible one. */
+   box-shadow: none;
    cursor: grab;
 }
 
