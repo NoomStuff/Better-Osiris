@@ -1,6 +1,7 @@
 import { getClassReminderBody, getReminderMinutes } from "../lib/classReminders";
 import { getClassNotificationBodies, requestNotificationPermission } from "../lib/classNotifications";
 import { closeNotifications, deliverNotification } from "../lib/notificationDelivery";
+import { isDummyDataEnabled, setDummyDataEnabled } from "../lib/devDummyData";
 import { DEV_CLASS_STATUS_PREVIEW_MODES } from "../lib/devStatusPreview";
 import { formatClock } from "../lib/date";
 import { notifyError, notifySuccess, notifyWarning } from "../lib/notyf";
@@ -86,6 +87,11 @@ export function DevToolsSettings() {
 
    return (
       <SettingsCard>
+         <SettingsItem
+            title="Dummy data"
+            detail="Use made-up classes instead of your timetable. Reloads the page and needs no token or server."
+            control={<ToggleSwitch checked={isDummyDataEnabled} label="Dummy data" onCheckedChange={setDummyDataEnabled} />}
+         />
          <SettingsItem
             title="Devtools"
             detail="Fake the clock and class changes, and send test notifications. Production builds leave this tab out."

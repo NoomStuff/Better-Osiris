@@ -1,12 +1,21 @@
+import { isDummyDataEnabled } from "../lib/devDummyData";
+
+// Spelled out here because the bundler only drops the import below when the flag is in the same file.
+const HAS_DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS;
 const DEFAULT_TIMEOUT_MS = 20_000;
 
-export async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
+export async function fetchWithTimeout(path: string, init: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
+   if (HAS_DEV_TOOLS && isDummyDataEnabled) {
+      const { dummyFetch } = await import("./dummyApi");
+      return dummyFetch(path, init.method);
+   }
+
    const timeoutController = new AbortController();
    const timeoutId = window.setTimeout(() => timeoutController.abort(new DOMException("The request timed out.", "TimeoutError")), timeoutMs);
    const combined = combineSignals(init.signal, timeoutController.signal);
 
    try {
-      return await fetch(input, { ...init, signal: combined.signal });
+      return await fetch(path, { ...init, signal: combined.signal });
    } finally {
       window.clearTimeout(timeoutId);
       combined.cleanup();
