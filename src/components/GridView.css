@@ -483,7 +483,7 @@
 }
 
 /* Finished classes step back a little so what is still ahead reads first. Hover restores them. */
-.grid-class[data-past="true"]:not(:hover, :focus-visible) {
+.grid-class[data-past="true"]:not(:hover, [data-keyboard-focus]) {
    opacity: 0.72;
 }
 
@@ -512,14 +512,14 @@
 
 /* Side-by-side classes are narrow by necessity. Pointing at one widens it over its neighbours and
    leaves a strip of each showing, so the pointer can move straight on to them. */
-.grid-class[data-overlap="true"]:focus-visible {
+.grid-class[data-overlap="true"][data-keyboard-focus] {
    z-index: 7;
    left: calc(2.5px + var(--peek-start));
    width: calc(100% - 5px - var(--peek-start) - var(--peek-end));
    background: linear-gradient(var(--class-surface-raised), var(--class-surface-raised)), var(--surface);
 }
 
-.grid-class.status-cancelled[data-overlap="true"]:focus-visible {
+.grid-class.status-cancelled[data-overlap="true"][data-keyboard-focus] {
    background: var(--hatch), var(--surface);
 }
 

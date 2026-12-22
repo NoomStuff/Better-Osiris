@@ -41,11 +41,11 @@
       transform 180ms var(--bounce-overshoot);
 }
 
-.settings-tabs__tab:focus-visible {
+.settings-tabs__tab[data-keyboard-focus] {
    outline-offset: -3px;
 }
 
-.settings-tabs__tab:is(:hover, :focus-visible):not([aria-selected="true"]) {
+.settings-tabs__tab:is(:hover, [data-keyboard-focus]):not([aria-selected="true"]) {
    background: hsl(from var(--highlight) h s l / 0.055);
    color: var(--text-strong);
 }

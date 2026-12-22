@@ -52,7 +52,7 @@
    opacity: 0.4;
 }
 
-.icon-button:is(:hover, :focus-visible, [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
+.icon-button:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
    border-color: var(--line-strong);
    background: var(--accent-fill);
    color: var(--text-strong);

@@ -12,8 +12,8 @@
       background-color 220ms ease-out;
 }
 
-.number-field:focus-within {
-   border-color: var(--line-strong);
+.number-field:has(.number-field__input:focus) {
+   border-color: hsl(from var(--accent) h s l / 0.72);
 }
 
 .number-field__step,
@@ -69,7 +69,7 @@
    font-weight: 500;
 }
 
-.number-field button:is(:hover, :focus-visible):not(:disabled) {
+.number-field button:is(:hover, [data-keyboard-focus]):not(:disabled) {
    background: hsl(from var(--accent) h s l / 0.1);
    color: var(--text-strong);
 }
@@ -85,6 +85,10 @@
 
 .number-field__number[data-direction="down"] {
    --number-enter-y: -3px;
+}
+
+.number-field__input:focus {
+   outline: none;
 }
 
 .number-field__input {

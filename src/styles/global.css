@@ -191,7 +191,11 @@ button {
    }
 }
 
-:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+:focus {
+   outline: none;
+}
+
+[data-keyboard-focus] {
    outline: var(--focus-ring);
    outline-offset: 3px;
 }

@@ -35,7 +35,7 @@
 }
 
 .theme-picker__option:hover .theme-picker__surface,
-.theme-picker__option:focus-visible .theme-picker__surface {
+.theme-picker__option[data-keyboard-focus] .theme-picker__surface {
    border-color: var(--line-strong);
    background: var(--fill-hover);
    box-shadow: 0 5px 12px hsl(0 0% 0% / 0.14);
@@ -106,7 +106,7 @@
    --theme-icon-animation: theme-icon-toss 760ms cubic-bezier(0.2, 0.8, 0.3, 1.12);
 }
 
-.theme-picker__option:is(:hover, :focus-visible) .theme-picker__swatch i {
+.theme-picker__option:is(:hover, [data-keyboard-focus]) .theme-picker__swatch i {
    animation: var(--theme-icon-animation);
 }
 
@@ -480,10 +480,10 @@
 
 @media (prefers-reduced-motion: reduce) {
    .theme-picker--animate .theme-picker__option,
-   .theme-picker__option:is(:hover, :focus-visible) .theme-picker__swatch i {
+   .theme-picker__option:is(:hover, [data-keyboard-focus]) .theme-picker__swatch i {
       animation: none;
    }
-   .theme-picker__option:is(:hover, :focus-visible, :active) .theme-picker__surface {
+   .theme-picker__option:is(:hover, [data-keyboard-focus], :active) .theme-picker__surface {
       transform: none;
    }
 }

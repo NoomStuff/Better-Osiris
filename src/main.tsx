@@ -4,6 +4,7 @@ import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PreferencesProvider } from "./hooks/PreferencesProvider";
 import { isAppScriptError } from "./lib/errorSource";
+import { attachKeyboardFocus } from "./lib/keyboardFocus";
 import { notifyError } from "./lib/notyf";
 import { discardStaleOverlayHistoryEntry } from "./lib/overlayHistory";
 import { attachOverlayScrollbar } from "./lib/overlayScrollbar";
@@ -32,6 +33,7 @@ if (!rootElement) {
 }
 
 applyTheme(getStoredTheme());
+attachKeyboardFocus();
 attachOverlayScrollbar(document.body);
 discardStaleOverlayHistoryEntry();
 

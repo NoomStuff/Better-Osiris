@@ -208,7 +208,7 @@
 }
 
 /* Finished classes step back a little so what is still ahead reads first. Hover restores them. */
-.agenda-class[data-past="true"]:not(:hover, :focus-visible) {
+.agenda-class[data-past="true"]:not(:hover, [data-keyboard-focus]) {
    opacity: 0.72;
 }
 

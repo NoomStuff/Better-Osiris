@@ -12,7 +12,8 @@
 }
 
 .text-field:focus {
-   border-color: var(--accent-line);
+   outline: none;
+   border-color: hsl(from var(--accent) h s l / 0.72);
    background: var(--fill-hover);
 }
 

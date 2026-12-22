@@ -74,12 +74,12 @@
    transform: scale(1);
 }
 
-.toggle-switch:is(:hover, :focus-visible):not(:disabled) .toggle-switch__track {
+.toggle-switch:is(:hover, [data-keyboard-focus]):not(:disabled) .toggle-switch__track {
    border-color: var(--line-strong);
    background: hsl(from var(--highlight) h s l / 0.08);
 }
 
-.toggle-switch[data-checked="true"]:is(:hover, :focus-visible):not(:disabled) .toggle-switch__track {
+.toggle-switch[data-checked="true"]:is(:hover, [data-keyboard-focus]):not(:disabled) .toggle-switch__track {
    border-color: hsl(from var(--accent) h s l / 0.82);
    background: hsl(from var(--accent) h s l / 0.27);
 }

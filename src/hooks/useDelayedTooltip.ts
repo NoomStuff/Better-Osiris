@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { hasKeyboardFocus } from "../lib/keyboardFocus";
 
 const TOOLTIP_DELAY_MS = 500;
 const TOOLTIP_WARM_WINDOW_MS = 500;
@@ -92,7 +93,7 @@ export function useDelayedTooltip({ disabled = false }: { disabled?: boolean | u
 
    const showTooltipForFocus = useCallback(
       (target: HTMLElement) => {
-         if (target.matches(":focus-visible")) {
+         if (hasKeyboardFocus(target)) {
             showTooltip();
          }
       },

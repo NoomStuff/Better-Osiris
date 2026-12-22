@@ -69,7 +69,7 @@
       color 220ms ease-out;
 }
 
-.button__control:is(:hover, :focus-visible):not(:disabled) .button__surface {
+.button__control:is(:hover, [data-keyboard-focus]):not(:disabled) .button__surface {
    border-color: var(--btn-line-hover);
    background: var(--btn-bg-hover);
    box-shadow: 0 5px 12px hsl(0 0% 0% / 0.14);

@@ -31,10 +31,8 @@ export function useKeyboardShortcuts(shortcuts: readonly KeyboardShortcut[], ena
          return;
       }
 
-      // Chromium re-evaluates :focus-visible on keyboard input, so after any keypress a
-      // button that was merely clicked would suddenly paint a focus ring. Track
-      // pointer-focused elements and release them when a shortcut is handled; elements
-      // focused through keyboard navigation keep their ring.
+      // A clicked control keeps focus and would go on catching arrow keys meant for the
+      // weeks, so using a shortcut releases it. Focus from keyboard navigation stays.
       let pointerFocused: HTMLElement | null = null;
       let repeatTimeout: number | undefined;
       let repeatedShortcut: { id: string; key: string } | null = null;

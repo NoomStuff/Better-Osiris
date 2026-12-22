@@ -70,7 +70,7 @@
    cursor: pointer;
 }
 
-.slider__input:focus-visible {
+.slider__input[data-keyboard-focus] {
    outline: none;
 }
 
@@ -156,9 +156,9 @@
    left: var(--slider-start);
 }
 
-.slider:not(.slider--range) .slider__input:is(:hover, :focus-visible) ~ .slider__thumb,
-.slider__input--start:is(:hover, :focus-visible) ~ .slider__thumb--start,
-.slider__input--end:is(:hover, :focus-visible) ~ .slider__thumb--end {
+.slider:not(.slider--range) .slider__input:is(:hover, [data-keyboard-focus]) ~ .slider__thumb,
+.slider__input--start:is(:hover, [data-keyboard-focus]) ~ .slider__thumb--start,
+.slider__input--end:is(:hover, [data-keyboard-focus]) ~ .slider__thumb--end {
    scale: 1.2;
    border-color: hsl(from var(--accent) h s l / 0.55);
    box-shadow:
