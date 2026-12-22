@@ -2,12 +2,12 @@ html:not([data-theme]),
 html[data-theme="dark"],
 .theme-picker__swatch[data-theme="dark"] {
    color-scheme: dark;
-   --page-canvas: hsl(232 36% 5%);
-   --page-background: radial-gradient(circle at 50% 0, hsl(230 60% 45% / 0.16), transparent 36%), var(--page-canvas);
-   --surface: hsl(232 26% 9.5%);
-   --text-strong: hsl(232 60% 97%);
-   --text-dim: hsl(230 28% 74%);
-   --accent: hsl(230 100% 80%);
+   --page-canvas: hsl(224 36% 5%);
+   --page-background: radial-gradient(circle at 50% 0, hsl(220 65% 45% / 0.16), transparent 36%), var(--page-canvas);
+   --surface: hsl(220 32% 9.5%);
+   --text-strong: hsl(222 60% 97%);
+   --text-dim: hsl(218 28% 73%);
+   --accent: hsl(218 100% 78%);
    --warning: hsl(36 95% 72%);
    --danger: hsl(348 92% 75%);
 }

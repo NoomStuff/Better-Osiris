@@ -48,6 +48,7 @@
 
 .icon-button:is(.icon-button--primary, .is-selected) .icon-button__surface {
    --key-line: var(--accent-line);
+   --key-line-hover: var(--accent-line);
    background: var(--accent-fill);
 }
 
@@ -57,7 +58,7 @@
 }
 
 .icon-button:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
-   --key-line: var(--line-strong);
+   --key-line: var(--key-line-hover, var(--line-strong));
    background: var(--accent-fill);
    color: var(--text-strong);
    transition:

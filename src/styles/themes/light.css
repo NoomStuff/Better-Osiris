@@ -1,12 +1,12 @@
 html[data-theme="light"],
 .theme-picker__swatch[data-theme="light"] {
    color-scheme: light;
-   --page-canvas: hsl(243 30% 92%);
-   --page-background: radial-gradient(circle at 50% 0, hsl(240 60% 60% / 0.1), transparent 36%), var(--page-canvas);
-   --surface: hsl(240 40% 99%);
-   --text-strong: hsl(245 38% 18%);
-   --text-dim: hsl(244 18% 35%);
-   --accent: hsl(240 58% 52%);
+   --page-canvas: hsl(224 34% 92%);
+   --page-background: radial-gradient(circle at 50% 0, hsl(220 65% 58% / 0.1), transparent 36%), var(--page-canvas);
+   --surface: hsl(222 40% 99%);
+   --text-strong: hsl(225 38% 17%);
+   --text-dim: hsl(223 18% 34%);
+   --accent: hsl(222 72% 47%);
    --warning: hsl(30 85% 33%);
    --danger: hsl(348 62% 45%);
 }
