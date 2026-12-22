@@ -317,6 +317,38 @@
    }
 }
 
+/* Too short for a line each, so the time and the room share one and the building gives way. */
+@container grid-card (min-width: 130px) and (max-height: 66px) {
+   .grid-class__meta {
+      display: flex;
+      flex: none;
+      width: 100%;
+      min-width: 0;
+      overflow: hidden;
+   }
+
+   .grid-class__meta :is(.grid-class__time, .grid-class__where) {
+      width: auto;
+   }
+
+   .grid-class:is(.status-added, .status-changed, .status-cancelled) .grid-class__time {
+      padding-inline-end: 0;
+   }
+
+   .grid-class__meta .grid-class__where {
+      flex: 0 1 auto;
+   }
+
+   .grid-class__meta .grid-class__where::before {
+      content: "·";
+      margin-inline: 0.28em;
+   }
+
+   .grid-class__building {
+      display: none;
+   }
+}
+
 @media (max-width: 900px) {
    .grid-shell {
       --time-column: 3.25rem;
@@ -454,6 +486,10 @@
       .grid-class__meta .grid-class__where::before {
          content: "·";
          margin-inline: 0.28em;
+      }
+
+      .grid-class__building {
+         display: none;
       }
    }
 

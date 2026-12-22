@@ -14,6 +14,8 @@ interface AppToolbarProps {
    onExpandAllAgenda: () => void;
    onCollapseAllAgenda: () => void;
    onOpenSettings: () => void;
+   onOpenWeeksAhead: () => void;
+   canOpenWeeksAhead: boolean;
 }
 
 const zoomOptions: ActionOption<GridZoom>[] = [
@@ -33,6 +35,8 @@ export const AppToolbar = memo(function AppToolbar({
    onExpandAllAgenda,
    onCollapseAllAgenda,
    onOpenSettings,
+   onOpenWeeksAhead,
+   canOpenWeeksAhead,
 }: AppToolbarProps) {
    return (
       <header className="app-toolbar">
@@ -96,6 +100,16 @@ export const AppToolbar = memo(function AppToolbar({
             </div>
 
             <span className="app-toolbar__divider" aria-hidden="true" />
+
+            <IconButton
+               icon="fa-regular fa-calendar"
+               label="Weeks and search"
+               shortcut={APP_SHORTCUT_LABELS.weeksAhead}
+               activationId="weeks-ahead"
+               tooltipPlacement="bottom"
+               onClick={onOpenWeeksAhead}
+               disabled={!canOpenWeeksAhead}
+            />
 
             <IconButton
                icon="fa-solid fa-gear"

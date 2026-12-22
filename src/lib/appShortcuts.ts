@@ -1,7 +1,7 @@
 import type { KeyboardShortcut } from "../hooks/useKeyboardShortcuts";
 
 export type AppShortcutId =
-   "previousWeek" | "nextWeek" | "currentWeek" | "agendaView" | "gridView" | "settings" | "previousToolbarAction" | "nextToolbarAction";
+   "previousWeek" | "nextWeek" | "currentWeek" | "agendaView" | "gridView" | "settings" | "weeksAhead" | "previousToolbarAction" | "nextToolbarAction";
 
 type AppShortcutDefinition = Pick<KeyboardShortcut, "ctrlKey" | "key" | "shiftKey">;
 
@@ -12,6 +12,7 @@ export const APP_SHORTCUTS: Record<AppShortcutId, AppShortcutDefinition> = {
    agendaView: { key: "a" },
    gridView: { key: "g" },
    settings: { key: "i" },
+   weeksAhead: { key: "f" },
    previousToolbarAction: { ctrlKey: true, key: "ArrowLeft" },
    nextToolbarAction: { ctrlKey: true, key: "ArrowRight" },
 };
@@ -23,6 +24,7 @@ export const APP_SHORTCUT_LABELS: Record<AppShortcutId, string> = {
    agendaView: "A",
    gridView: "G",
    settings: "I",
+   weeksAhead: "F",
    previousToolbarAction: formatShortcut(APP_SHORTCUTS.previousToolbarAction),
    nextToolbarAction: formatShortcut(APP_SHORTCUTS.nextToolbarAction),
 };

@@ -2,7 +2,7 @@ import { getGridCurrentTime } from "../lib/dayTimeline";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { dayShortLabel, formatClock, fullDayLabel, timeLabel, getMinutesFromMidnight } from "../lib/date";
 import { useGridHoverGuide } from "../hooks/useGridHoverGuide";
-import { getClassLabel, getClassLocationLabel } from "../lib/classFormat";
+import { DETAILS_SEPARATOR, getClassLabel, getClassLocationLabel } from "../lib/classFormat";
 import type { GridHourRange } from "../lib/gridHours";
 import type { Day, GridZoom, Class } from "../types/weeks";
 import "./GridView.css";
@@ -175,6 +175,7 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                            const classLabel = getClassLabel(schoolClass);
                            const extraLabel = schoolClass.subject !== classLabel ? schoolClass.subject : "";
                            const teacher = schoolClass.teacher.trim();
+                           const room = schoolClass.room.trim();
                            const whereLabel = getClassLocationLabel(schoolClass);
 
                            const accessibleLabel = [
@@ -217,7 +218,17 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                                           {timeLabel.format(schoolClass.startDate)}
                                           <span className="grid-class__end">-{timeLabel.format(schoolClass.endDate)}</span>
                                        </span>
-                                       {whereLabel ? <span className="grid-class__where">{whereLabel}</span> : null}
+                                       {whereLabel ? (
+                                          <span className="grid-class__where">
+                                             {room || whereLabel}
+                                             {room && whereLabel !== room ? (
+                                                <span className="grid-class__building">
+                                                   {DETAILS_SEPARATOR}
+                                                   {schoolClass.location.trim()}
+                                                </span>
+                                             ) : null}
+                                          </span>
+                                       ) : null}
                                     </span>
                                     {teacher ? <span className="grid-class__teacher">{teacher}</span> : null}
                                     {extraLabel ? <small className="grid-class__extra">{extraLabel}</small> : null}

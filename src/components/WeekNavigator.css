@@ -72,7 +72,7 @@
 }
 
 /* Beside the app name the title keeps one width, so the arrows never move while stepping through weeks. */
-@media (min-width: 960px) {
+@media (min-width: 1080px) {
    .weekbar {
       grid-area: 1 / 2;
       grid-template-columns: auto 17rem auto;

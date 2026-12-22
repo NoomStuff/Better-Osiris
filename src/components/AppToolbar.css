@@ -66,8 +66,14 @@
    }
 }
 
+@media (max-width: 360px) {
+   .app-toolbar__actions {
+      gap: 0.25rem;
+   }
+}
+
 /* The name and the tools become the outer columns of the one-line bar, around the week. */
-@media (min-width: 960px) {
+@media (min-width: 1080px) {
    .app-toolbar {
       display: contents;
    }

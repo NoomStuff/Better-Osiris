@@ -8,7 +8,7 @@ import { HiddenDaysWarning, HiddenGridHoursWarning, SyncWarning } from "./compon
 import { WeekContentState } from "./components/WeekContentState";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { WeekNavigator } from "./components/WeekNavigator";
-import { WeekDatePicker } from "./components/WeekDatePicker";
+import { WeeksAhead } from "./components/WeeksAhead";
 import { NextUpCard } from "./components/NextUpCard";
 import { PullToRefresh } from "./components/PullToRefresh";
 import { useAppKeyboardShortcuts } from "./hooks/useAppKeyboardShortcuts";
@@ -27,8 +27,9 @@ import { applyDevClassStatusPreview } from "./lib/devStatusPreview";
 import { useGridZoom } from "./hooks/useGridZoom";
 import { useWeekNavigation } from "./hooks/useWeekNavigation";
 import { useClock } from "./hooks/useClock";
+import { useLiveTab } from "./hooks/useLiveTab";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
-import { dayLabel, getLocalWeekStartIso, getIsoWeekday, parseIsoDateToLocal, toDayKey } from "./lib/date";
+import { dayLabel, getIsoWeekday, parseIsoDateToLocal, toDayKey } from "./lib/date";
 import { getDisplayedWeekdays, getHiddenDaysWithClasses, getWeekdaysWithClasses } from "./lib/weekLayout";
 import { countClassesOutsideGridHours, getRequiredGridHours, getSmartGridHours, mergeGridHourRanges } from "./lib/gridHours";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -122,6 +123,7 @@ export default function App() {
       () => (statusPreviewMode === "none" ? knownWeeks : knownWeeks.flatMap((week) => applyDevClassStatusPreview(week, statusPreviewMode) ?? [])),
       [knownWeeks, statusPreviewMode]
    );
+   useLiveTab(nextUpWeeks, timeOverride);
    const errorDetail = useMemo(() => {
       if (!error) {
          return "";
@@ -244,6 +246,7 @@ export default function App() {
       setOverlay({ kind: "settings" });
    }, []);
 
+   const openWeeksAhead = useCallback(() => setOverlay({ kind: "week" }), []);
    const closeOverlay = useCallback(() => setOverlay(null), []);
 
    useAppKeyboardShortcuts({
@@ -262,6 +265,7 @@ export default function App() {
       expandAllAgenda: expandAllDays,
       collapseAllAgenda: collapseAllDays,
       openSettings,
+      openWeeksAhead,
       goToWeek,
    });
 
@@ -291,6 +295,8 @@ export default function App() {
                onExpandAllAgenda={expandAllDays}
                onCollapseAllAgenda={collapseAllDays}
                onOpenSettings={openSettings}
+               onOpenWeeksAhead={openWeeksAhead}
+               canOpenWeeksAhead={rosterTimeZone.isKnown}
             />
 
             <WeekNavigator
@@ -302,8 +308,6 @@ export default function App() {
                onCurrentWeek={goHome}
                canGoPrevious={canGoPrevious}
                canGoNext={canGoNext}
-               canChooseWeek={rosterTimeZone.isKnown}
-               onChooseWeek={() => setOverlay({ kind: "week" })}
             />
          </div>
 
@@ -397,14 +401,19 @@ export default function App() {
          </main>
 
          {overlay?.kind === "week" && rosterTimeZone.isKnown ? (
-            <WeekDatePicker
-               anchor={getLocalWeekStartIso(new Date())}
+            <WeeksAhead
+               weeks={nextUpWeeks}
+               shownWeekdays={shownWeekdays}
                selectedOffset={weekOffset}
-               isWeekNavigable={isWeekNavigable}
+               now={perceivedNow}
                onClose={closeOverlay}
                onSelect={(offset) => {
                   setOverlay(null);
                   selectWeek(offset, offset < weekOffset ? "previous" : "next");
+               }}
+               onSelectClass={({ schoolClass, weekOffset: foundWeek }) => {
+                  goToWeek(foundWeek, foundWeek < weekOffset ? "previous" : "next");
+                  selectClass(schoolClass);
                }}
             />
          ) : null}

@@ -181,8 +181,8 @@
 }
 
 /* Wide screens put the bar on one line: name left, the week centred between its arrows, tools right.
-   Below 960px the three no longer fit side by side. */
-@media (min-width: 960px) {
+   Below 1080px the three no longer fit side by side. */
+@media (min-width: 1080px) {
    #app {
       --bar-height: 3.25rem;
    }
