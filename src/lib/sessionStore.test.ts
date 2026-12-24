@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { checkSessionAfterAuthError, getSessionSnapshot, refreshSession, saveSessionToken, SESSION_EPOCH_KEY } from "./sessionStore";
-import { isoWeekNumber, shiftCalendarDate } from "../../shared/calendar";
+import { createWeek } from "../../tests/support/roster";
 
 const originalFetch = globalThis.fetch;
 const pending: ((response: Response) => void)[] = [];
@@ -9,7 +9,6 @@ const pending: ((response: Response) => void)[] = [];
 function respond(contextId: string) {
    const resolve = pending.shift();
    assert.ok(resolve, "Expected a settings request");
-   const start = "2026-06-15";
    resolve(
       Response.json({
          hasBearerToken: true,
@@ -21,7 +20,7 @@ function respond(contextId: string) {
             limit: 5,
             timeZone: "Europe/Amsterdam",
             fetchedAt: Date.now(),
-            weeks: [{ week: { offset: 0, start, end: shiftCalendarDate(start, 6), number: isoWeekNumber(start) }, classes: [] }],
+            weeks: [createWeek()],
          },
       })
    );
@@ -29,23 +28,11 @@ function respond(contextId: string) {
 
 void describe("session request ordering", () => {
    beforeEach(() => {
-      const values = new Map<string, string>();
-      const storage = {
-         getItem: (key: string) => values.get(key) ?? null,
-         setItem: (key: string, value: string) => {
-            values.set(key, value);
-         },
-         removeItem: (key: string) => {
-            values.delete(key);
-         },
-      };
-      (globalThis as { window?: unknown }).window = { localStorage: storage, sessionStorage: storage, setTimeout, clearTimeout };
       globalThis.fetch = () => new Promise<Response>((resolve) => pending.push(resolve));
    });
    afterEach(() => {
       globalThis.fetch = originalFetch;
       pending.length = 0;
-      delete (globalThis as { window?: unknown }).window;
    });
 
    void it("ignores a settings read superseded by a newer check", async () => {

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { describe, it } from "node:test";
 import {
    getClassFetchTimes,
    getFreshIncomingWeeks,
@@ -11,51 +11,14 @@ import {
    type StoredWeek,
 } from "./weekPersistence";
 import { reconcileWeeks, applySessionClassDiffs, type SessionClassDiffsByWeek } from "./classDiffs";
-import { isoWeekNumber, shiftCalendarDate } from "../../shared/calendar";
+import { classAt, createWeek, TODAY } from "../../tests/support/roster";
+import { shiftCalendarDate } from "../../shared/calendar";
 import type { Week } from "../types/weeks";
 
-class MemoryStorage {
-   private items = new Map<string, string>();
-   getItem(key: string) {
-      return this.items.get(key) ?? null;
-   }
-   setItem(key: string, value: string) {
-      this.items.set(key, value);
-   }
-   removeItem(key: string) {
-      this.items.delete(key);
-   }
-}
-function installStorage() {
-   const localStorage = new MemoryStorage();
-   (globalThis as { window?: unknown }).window = { localStorage, sessionStorage: new MemoryStorage() };
-   return localStorage;
-}
-function week(start: string): Week {
-   return { week: { offset: 0, number: isoWeekNumber(start), start, end: shiftCalendarDate(start, 6) }, classes: [] };
-}
 void describe("overlapping response freshness", () => {
    void it("retains freshness after a moved class disappears, including after cache reload", () => {
-      installStorage();
-      const source = week("2026-06-15");
-      source.classes = [
-         {
-            id: "moved",
-            title: "Test",
-            subject: "",
-            teacher: "",
-            room: "",
-            location: "",
-            description: "",
-            start: "2026-06-16T09:00:00",
-            end: "2026-06-16T10:00:00",
-            status: "scheduled",
-         },
-      ];
-      const destination = week("2026-07-27");
-      const original = source.classes[0];
-      assert.ok(original);
-      destination.classes = [{ ...original, start: "2026-07-28T09:00:00", end: "2026-07-28T10:00:00" }];
+      const source = createWeek([classAt("moved", TODAY, "09:00-10:00")]);
+      const destination = createWeek([classAt("moved", "2026-07-28", "09:00-10:00")], "2026-07-27");
       let raw = new Map([[source.week.start, source]]);
       let changes: SessionClassDiffsByWeek = new Map();
       const stored = new Map<string, StoredWeek>([[source.week.start, { data: source, fetchedAt: 1000, checkedAt: 1000, changedAt: 1000 }]]);
@@ -88,33 +51,20 @@ void describe("overlapping response freshness", () => {
       const loaded = new Map(cache.weeks.map((item) => [item.data.week.start, item]));
       assert.deepEqual(getFreshIncomingWeeks([source], 3500, loaded), []);
       assert.deepEqual(getFreshIncomingWeeks([source], 5000, loaded), [source]);
-      delete (globalThis as { window?: unknown }).window;
    });
    void it("keeps newer weeks while accepting untouched weeks from a delayed batch", () => {
-      const current = week("2026-06-15");
-      const next = week("2026-06-22");
+      const current = createWeek();
+      const next = createWeek([], "2026-06-22");
       const stored = new Map([[current.week.start, { data: current, fetchedAt: 200, checkedAt: 300, changedAt: 200 }]]);
       assert.deepEqual(getFreshIncomingWeeks([current, next], 100, stored), [next]);
       assert.deepEqual(getFreshIncomingWeeks([current], 200, stored), [current]);
       assert.deepEqual(getFreshIncomingWeeks([current], 400, stored), [current]);
    });
    void it("does not move a class back when its older source week arrives late", () => {
-      const source = week("2026-06-15");
-      const destination = week("2026-06-22");
-      const movedClass = {
-         id: "moved",
-         title: "Programming",
-         subject: "",
-         teacher: "",
-         room: "A1",
-         location: "",
-         description: "",
-         start: "2026-06-23T09:00:00",
-         end: "2026-06-23T10:00:00",
-         status: "scheduled" as const,
-      };
-      destination.classes = [movedClass];
-      const oldSource = { ...source, classes: [{ ...movedClass, start: "2026-06-16T09:00:00", end: "2026-06-16T10:00:00" }] };
+      const movedClass = classAt("moved", "2026-06-23", "09:00-10:00");
+      const source = createWeek();
+      const destination = createWeek([movedClass], "2026-06-22");
+      const oldSource = createWeek([classAt("moved", TODAY, "09:00-10:00")]);
       const stored = new Map([
          [source.week.start, { data: source, fetchedAt: 100, checkedAt: 100, changedAt: 300 }],
          [destination.week.start, { data: destination, fetchedAt: 300, checkedAt: 300, changedAt: 300 }],
@@ -128,27 +78,22 @@ void describe("overlapping response freshness", () => {
    });
 });
 void describe("date and account scoped persistence", () => {
-   afterEach(() => {
-      delete (globalThis as { window?: unknown }).window;
-   });
    void it("retains future weeks and all three timestamps across hydration", () => {
-      installStorage();
       const cache = {
          contextId: "A",
          timeZone: "Europe/Amsterdam",
-         weeks: [0, 7, 14].map((days) => ({ data: week(shiftCalendarDate("2026-06-15", days)), fetchedAt: 100, checkedAt: 200, changedAt: 50 })),
+         weeks: [0, 7, 14].map((days) => ({ data: createWeek([], shiftCalendarDate("2026-06-15", days)), fetchedAt: 100, checkedAt: 200, changedAt: 50 })),
       };
       storeWeekCache(cache, "2026-06-15");
       assert.deepEqual(readWeekCache(), cache);
    });
    void it("bounds saved weeks and retains current and previous weeks", () => {
-      installStorage();
       storeWeekCache(
          {
             contextId: "A",
             timeZone: "Europe/Amsterdam",
             weeks: Array.from({ length: 52 }, (_, index) => ({
-               data: week(shiftCalendarDate("2026-06-08", index * 7)),
+               data: createWeek([], shiftCalendarDate("2026-06-08", index * 7)),
                fetchedAt: index + 1,
                checkedAt: index + 1,
                changedAt: index + 1,
@@ -162,32 +107,18 @@ void describe("date and account scoped persistence", () => {
       assert.ok(stored.weeks.some((row) => row.data.week.start === "2026-06-08"));
    });
    void it("discards corrupt cached data", () => {
-      const storage = installStorage();
-      storage.setItem(WEEK_CACHE_KEY, '{"contextId":"A","timeZone":"Europe/Amsterdam","weeks":[{}]}');
+      window.localStorage.setItem(WEEK_CACHE_KEY, '{"contextId":"A","timeZone":"Europe/Amsterdam","weeks":[{}]}');
       assert.equal(readWeekCache(), null);
-      assert.equal(storage.getItem(WEEK_CACHE_KEY), null);
+      assert.equal(window.localStorage.getItem(WEEK_CACHE_KEY), null);
    });
    void it("restores removals only in their original account, zone and dated week", () => {
-      installStorage();
-      const old = week("2026-06-15");
-      old.classes.push({
-         id: "one",
-         title: "Programming",
-         subject: "",
-         start: "2026-06-16T09:00:00",
-         end: "2026-06-16T10:00:00",
-         room: "A1",
-         teacher: "",
-         location: "",
-         description: "",
-         status: "scheduled",
-      });
-      const empty = week("2026-06-15");
+      const old = createWeek([classAt("removed", TODAY, "09:00-10:00")]);
+      const empty = createWeek();
       const result = reconcileWeeks(new Map([[old.week.start, old]]), [empty], new Map());
       storeSessionClassDiffs(result.changes, "A", "Europe/Amsterdam");
       const restored = readSessionClassDiffs("A", "Europe/Amsterdam");
       assert.equal(applySessionClassDiffs(empty, restored).classes[0]?.status, "cancelled");
-      assert.equal(applySessionClassDiffs(week("2026-06-22"), restored).classes.length, 0);
+      assert.equal(applySessionClassDiffs(createWeek([], "2026-06-22"), restored).classes.length, 0);
       assert.equal(readSessionClassDiffs("B", "Europe/Amsterdam").size, 0);
       assert.equal(readSessionClassDiffs("A", "Asia/Tokyo").size, 0);
    });

@@ -4,7 +4,7 @@ import { shiftCalendarDate } from "../../shared/calendar";
 import type { Week } from "../types/weeks";
 import { readBrowserStorage, removeBrowserStorage, writeBrowserStorage } from "./browserStorage";
 import type { SessionClassDiffsByWeek } from "./classDiffs";
-import { closeNotifications, NOTIFICATION_DELIVERY_LEDGER_KEY } from "./notificationDelivery";
+import { closeNotifications, DELIVERY_LEDGER_KEY } from "./notificationDelivery";
 
 export const WEEK_CACHE_KEY = "roster-weeks-v3";
 const SESSION_CLASS_DIFFS_KEY = "roster-session-class-diffs-v3";
@@ -14,7 +14,7 @@ export function clearWeekBrowserCache() {
    void closeNotifications(() => true);
    removeBrowserStorage("localStorage", WEEK_CACHE_KEY);
    removeBrowserStorage("sessionStorage", SESSION_CLASS_DIFFS_KEY);
-   removeBrowserStorage("localStorage", NOTIFICATION_DELIVERY_LEDGER_KEY);
+   removeBrowserStorage("localStorage", DELIVERY_LEDGER_KEY);
 }
 
 export interface StoredWeek {

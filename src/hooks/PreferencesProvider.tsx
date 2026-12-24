@@ -1,11 +1,11 @@
-import { useEffect, useMemo, type ReactNode } from "react";
-import { PreferencesContext, type PhoneGridDays, type Preferences } from "./preferences";
+import { useEffect, type ReactNode } from "react";
+import { PreferencesContext, type PhoneGridDays } from "./preferences";
 import { useDevPreview } from "./useDevPreview";
 import { enumCodec, usePersistentState, type StorageCodec } from "./usePersistentState";
 import type { AgendaFoldingMode } from "../lib/agendaPolicy";
 import type { IsoWeekday } from "../lib/date";
 import { DEFAULT_GRID_HOURS, GRID_HOUR_MAX, GRID_HOUR_MIN, normalizeGridHourRange, type GridHourRange } from "../lib/gridHours";
-import { applyTheme, getDeviceThemeMode, isThemeId, THEME_STORAGE_KEY } from "../lib/theme";
+import { applyTheme, resolveTheme, THEME_STORAGE_KEY } from "../lib/theme";
 import { DEFAULT_SHOWN_WEEKDAYS, ISO_WEEKDAYS } from "../lib/weekLayout";
 import type { ThemeId } from "../styles/themes/registry";
 import type { ViewMode } from "../types/weeks";
@@ -13,7 +13,7 @@ import type { ViewMode } from "../types/weeks";
 const viewModeCodec = enumCodec<ViewMode>(["agenda", "grid"], () => (window.matchMedia("(max-width: 480px)").matches ? "agenda" : "grid"));
 const agendaFoldingCodec = enumCodec<AgendaFoldingMode>(["single", "smart", "all"], "smart");
 const phoneGridDaysCodec = enumCodec<PhoneGridDays>(["squish", "slide"], "slide");
-const themeCodec: StorageCodec<ThemeId> = { read: (stored) => (isThemeId(stored) ? stored : getDeviceThemeMode()), write: (theme) => theme };
+const themeCodec: StorageCodec<ThemeId> = { read: resolveTheme, write: (theme) => theme };
 
 const shownWeekdaysCodec: StorageCodec<IsoWeekday[]> = {
    read: (stored) => {
@@ -43,37 +43,25 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
    const [phoneGridDays, setPhoneGridDays] = usePersistentState("roster-phone-grid-days", phoneGridDaysCodec);
    const devPreview = useDevPreview();
    useEffect(() => applyTheme(theme, { animate: true }), [theme]);
-   const value = useMemo<Preferences>(
-      () => ({
-         agendaFoldingMode,
-         phoneGridDays,
-         devPreview,
-         gridHours,
-         setAgendaFoldingMode,
-         setPhoneGridDays,
-         setGridHours,
-         setShownWeekdays,
-         setTheme,
-         setViewMode,
-         shownWeekdays,
-         theme,
-         viewMode,
-      }),
-      [
-         agendaFoldingMode,
-         phoneGridDays,
-         devPreview,
-         gridHours,
-         setAgendaFoldingMode,
-         setPhoneGridDays,
-         setGridHours,
-         setShownWeekdays,
-         setTheme,
-         setViewMode,
-         shownWeekdays,
-         theme,
-         viewMode,
-      ]
+   return (
+      <PreferencesContext.Provider
+         value={{
+            agendaFoldingMode,
+            phoneGridDays,
+            devPreview,
+            gridHours,
+            setAgendaFoldingMode,
+            setPhoneGridDays,
+            setGridHours,
+            setShownWeekdays,
+            setTheme,
+            setViewMode,
+            shownWeekdays,
+            theme,
+            viewMode,
+         }}
+      >
+         {children}
+      </PreferencesContext.Provider>
    );
-   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }

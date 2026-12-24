@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
-import { useWeekSwipeNavigation, type SwipeDirection, type SwipeHandlers } from "../hooks/useWeekSwipeNavigation";
-import { getClassNotificationPermission } from "../lib/classNotifications";
+import { useHorizontalSwipe, type SwipeDirection, type SwipeHandlers } from "../hooks/useHorizontalSwipe";
+import { getAlertPermission } from "../lib/notificationDelivery";
 import { needsTokenAttention, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import type { IsoWeekday } from "../lib/date";
 import type { GridHourRange } from "../lib/gridHours";
@@ -29,18 +29,16 @@ interface SettingsDialogProps {
    tokenValidationStatus: OsirisTokenValidationStatus;
 }
 
-const HAS_DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS;
-
 type SettingsTabId = "timetable" | "theme" | "alerts" | "access" | "dev";
 
-const HAS_ALERTS = getClassNotificationPermission() !== "unsupported";
+const HAS_ALERTS = getAlertPermission() !== "unsupported";
 
 const SETTINGS_TABS: readonly SettingsTab<SettingsTabId>[] = [
    { id: "timetable", label: "Timetable", icon: "fa-solid fa-calendar-days" },
    { id: "theme", label: "Theme", icon: "fa-solid fa-palette" },
    ...(HAS_ALERTS ? [{ id: "alerts", label: "Alerts", icon: "fa-solid fa-bell" } as const] : []),
    { id: "access", label: "Access", icon: "fa-solid fa-key" },
-   ...(HAS_DEV_TOOLS ? [{ id: "dev", label: "Dev", icon: "fa-solid fa-flask" } as const] : []),
+   ...(import.meta.env.VITE_DEV_TOOLS ? [{ id: "dev", label: "Dev", icon: "fa-solid fa-flask" } as const] : []),
 ];
 
 export function SettingsDialog({
@@ -99,7 +97,7 @@ export function SettingsDialog({
       };
    }, [activeTab, changeTab]);
    const swipeRegion = useMemo(() => ({ current: contentNode }), [contentNode]);
-   useWeekSwipeNavigation(swipeRegion, isOpen && !isClosing, tabSwipe);
+   useHorizontalSwipe(swipeRegion, isOpen && !isClosing, tabSwipe);
 
    if (!isOpen && !isClosing) {
       return null;
@@ -148,7 +146,7 @@ export function SettingsDialog({
                   />
                </SettingsTabPanel>
 
-               {HAS_DEV_TOOLS ? (
+               {import.meta.env.VITE_DEV_TOOLS ? (
                   <SettingsTabPanel id="dev" activeId={activeTab}>
                      <DevToolsSettings />
                   </SettingsTabPanel>

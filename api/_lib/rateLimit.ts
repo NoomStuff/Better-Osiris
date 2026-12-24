@@ -1,8 +1,7 @@
 import type { IncomingMessage } from "node:http";
 import { ApiError } from "./errors.js";
-import { getCredentialContext } from "./credentialContext.js";
-import { resolveOsirisBearerToken } from "./osirisTokenSettingsService.js";
-import { getEnvValue } from "./env.js";
+import { getCredentialContext, type Credential } from "./credentials.js";
+import { getEnvValue } from "./osirisConfig.js";
 
 interface RateLimitEntry {
    count: number;
@@ -40,9 +39,7 @@ export function clearRateLimitEntries() {
 }
 
 function getClientAddress(req: IncomingMessage) {
-   const socket: unknown = Reflect.get(req, "socket");
-   const remoteAddress =
-      socket && typeof socket === "object" && "remoteAddress" in socket && typeof socket.remoteAddress === "string" ? socket.remoteAddress : undefined;
+   const { remoteAddress } = req.socket;
 
    if (!trustsForwardedAddresses()) {
       return remoteAddress ?? "unknown";
@@ -60,7 +57,7 @@ function getClientAddress(req: IncomingMessage) {
 }
 
 function trustsForwardedAddresses() {
-   const isVercel = process.env["VERCEL"] === "1" || Boolean(process.env["VERCEL_ENV"]?.trim());
+   const isVercel = getEnvValue("VERCEL") === "1" || Boolean(getEnvValue("VERCEL_ENV"));
    return isVercel || getEnvValue("TRUST_PROXY") === "true";
 }
 
@@ -81,14 +78,15 @@ function trimEntries(now: number) {
 }
 
 /** A shared school address gets an abuse ceiling; each credential has its own normal allowance. */
-export function enforceRosterRateLimit(req: IncomingMessage) {
+export function enforceRosterRateLimit(req: IncomingMessage, { token }: Credential) {
    enforceRateLimit(req, "roster-ip", 6000, 60_000);
-   const context = getCredentialContext(resolveOsirisBearerToken(req.headers.cookie).token);
+   const context = getCredentialContext(token);
    if (context) enforceRateLimit(req, "roster-session", 120, 60_000, context);
 }
-export function enforceTokenRateLimit(req: IncomingMessage) {
+
+export function enforceTokenRateLimit(req: IncomingMessage, { token }: Credential) {
    enforceRateLimit(req, "token-mutation-ip", 1000, 15 * 60_000);
-   const context = getCredentialContext(resolveOsirisBearerToken(req.headers.cookie).token);
+   const context = getCredentialContext(token);
    // Anonymous callers have no per-credential bucket, and every mutation validates their token
    // against live OSIRIS; without a tighter bucket the shared address cap is the only brake.
    if (context) enforceRateLimit(req, "token-mutation-session", 20, 15 * 60_000, context);

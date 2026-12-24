@@ -8,59 +8,47 @@ const WEEK_CACHE_TTL_MS = 60_000;
 const MAX_CACHE_ENTRIES = 100;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 15_000;
-const weekCache = new Map<string, { data: OsirisRosterResponse; expiresAt: number }>();
-const inFlightRequests = new Map<string, Promise<OsirisRosterResponse>>();
+
+interface FetchedRoster {
+   roster: OsirisRosterResponse;
+   /** When OSIRIS answered, which a cache hit must keep reporting. */
+   fetchedAt: number;
+}
+
+const weekCache = new Map<string, FetchedRoster>();
+const inFlightRequests = new Map<string, Promise<FetchedRoster>>();
 
 export function clearOsirisRosterCache() {
    weekCache.clear();
    inFlightRequests.clear();
 }
 
-function getCacheKey(rosterUrl: string, offset: number, limit: number, bearerToken: string) {
-   return `${rosterUrl}:${hashToken(bearerToken)}:${offset}:${limit}`;
-}
-
-export async function fetchOsirisRosterWeeks(offset: number, limit = 1, tokenOverride?: string | null): Promise<OsirisRosterResponse> {
-   const bearerToken = normalizeToken(tokenOverride);
-
-   if (!bearerToken) {
-      // The cache is keyed by token hash, so a missing credential never justifies evicting other callers' entries.
+export async function fetchOsirisRosterWeeks(offset: number, limit: number, token: string | null): Promise<FetchedRoster> {
+   if (!token) {
       throw new ApiError("Bearer token is missing. Set one in the app before using live OSIRIS data.", {
          code: "AUTH_REQUIRED",
          status: 401,
       });
    }
 
-   const safeLimit = Math.max(1, limit);
    const rosterUrl = getOsirisRosterUrl();
-   const cacheKey = getCacheKey(rosterUrl, offset, safeLimit, bearerToken);
-
-   const cachedWeek = weekCache.get(cacheKey);
-   if (cachedWeek && cachedWeek.expiresAt > Date.now()) {
-      weekCache.delete(cacheKey);
-      weekCache.set(cacheKey, cachedWeek);
-      return cachedWeek.data;
-   }
-   if (cachedWeek) {
-      weekCache.delete(cacheKey);
-   }
+   const cacheKey = `${rosterUrl}:${hashToken(token)}:${offset}:${limit}`;
+   const cached = weekCache.get(cacheKey);
+   if (cached && !isExpired(cached)) return cached;
 
    const inFlight = inFlightRequests.get(cacheKey);
-   if (inFlight) {
-      return inFlight;
-   }
+   if (inFlight) return inFlight;
 
-   const request = fetchOsirisRosterWeeksFromEndpoint(rosterUrl, offset, safeLimit, bearerToken)
-      .then((data) => {
-         data.fetchedAt = Date.now();
+   const request = requestRoster(rosterUrl, offset, limit, token)
+      .then((roster) => {
+         const fetched = { roster, fetchedAt: Date.now() };
          // A cleared cache must stay empty even if an older request finishes later.
-         if (inFlightRequests.get(cacheKey) !== request) return data;
-         weekCache.set(cacheKey, {
-            data,
-            expiresAt: Date.now() + WEEK_CACHE_TTL_MS,
-         });
-         trimWeekCache();
-         return data;
+         if (inFlightRequests.get(cacheKey) === request) {
+            weekCache.delete(cacheKey);
+            weekCache.set(cacheKey, fetched);
+            trimWeekCache();
+         }
+         return fetched;
       })
       .finally(() => {
          if (inFlightRequests.get(cacheKey) === request) inFlightRequests.delete(cacheKey);
@@ -70,11 +58,7 @@ export async function fetchOsirisRosterWeeks(offset: number, limit = 1, tokenOve
    return request;
 }
 
-async function fetchOsirisRosterWeeksFromEndpoint(rosterUrl: string, offset: number, limit: number, bearerToken: string): Promise<OsirisRosterResponse> {
-   if (offset < 0) {
-      throw new Error("OSIRIS does not expose previous roster weeks.");
-   }
-
+async function requestRoster(rosterUrl: string, offset: number, limit: number, token: string): Promise<OsirisRosterResponse> {
    const searchParams = new URLSearchParams({
       limit: String(limit),
       offset: String(offset),
@@ -82,7 +66,7 @@ async function fetchOsirisRosterWeeksFromEndpoint(rosterUrl: string, offset: num
 
    const response = await fetch(`${rosterUrl}?${searchParams.toString()}`, {
       headers: {
-         Authorization: bearerToken,
+         Authorization: token,
          Accept: "application/json",
       },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -176,32 +160,18 @@ function responseTooLargeError() {
    });
 }
 
-function trimWeekCache() {
-   const now = Date.now();
-   weekCache.forEach((entry, key) => {
-      if (entry.expiresAt <= now) {
-         weekCache.delete(key);
-      }
-   });
+function isExpired({ fetchedAt }: FetchedRoster) {
+   return fetchedAt + WEEK_CACHE_TTL_MS <= Date.now();
+}
 
-   while (weekCache.size > MAX_CACHE_ENTRIES) {
-      const oldestKey = weekCache.keys().next().value;
-      if (!oldestKey) {
-         break;
-      }
-      weekCache.delete(oldestKey);
+/** Entries sit in fetch order, so the oldest come first. */
+function trimWeekCache() {
+   for (const [key, entry] of weekCache) {
+      if (weekCache.size <= MAX_CACHE_ENTRIES && !isExpired(entry)) break;
+      weekCache.delete(key);
    }
 }
 
 function hashToken(token: string): string {
    return crypto.createHash("sha256").update(token).digest("base64url").slice(0, 24);
-}
-
-function normalizeToken(token: string | null | undefined): string | undefined {
-   const trimmed = token?.trim();
-   if (trimmed) {
-      return trimmed;
-   }
-
-   return undefined;
 }

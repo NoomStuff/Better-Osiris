@@ -21,14 +21,14 @@ import { useDockedMobileBar } from "./hooks/useDockedMobileBar";
 import { booleanCodec, usePersistentState } from "./hooks/usePersistentState";
 import { useWeekDays } from "./hooks/useWeekDays";
 import { useWeekScrollRestoration } from "./hooks/useWeekScrollRestoration";
-import { useWeekSwipeNavigation, type SwipeHandlers } from "./hooks/useWeekSwipeNavigation";
-import type { DayPager } from "./hooks/useDayPager";
+import { useWeekSwipe } from "./hooks/useWeekSwipe";
 import { applyDevClassStatusPreview } from "./lib/devStatusPreview";
 import { useGridZoom } from "./hooks/useGridZoom";
 import { useWeekNavigation } from "./hooks/useWeekNavigation";
 import { useClock } from "./hooks/useClock";
 import { useLiveTab } from "./hooks/useLiveTab";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
+import { collectNextUpEntries } from "./lib/nextUp";
 import { dayLabel, getIsoWeekday, parseIsoDateToLocal, toDayKey } from "./lib/date";
 import { getDisplayedWeekdays, getHiddenDaysWithClasses, getWeekdaysWithClasses } from "./lib/weekLayout";
 import { countClassesOutsideGridHours, getRequiredGridHours, getSmartGridHours, mergeGridHourRanges } from "./lib/gridHours";
@@ -42,9 +42,6 @@ type AppOverlay = { kind: "class"; id: string } | { kind: "settings" } | { kind:
 const GRID_ZOOM_SCALE = { hour: 1, half: 2, quarter: 4 } as const satisfies Record<GridZoom, number>;
 const HOUR_ROW_MIN_PX = 52;
 
-/** How far the view follows a swipe that will change week, relative to the finger. */
-const FRAME_DRAG_RESISTANCE = 0.45;
-
 export default function App() {
    const { agendaFoldingMode, phoneGridDays, devPreview, gridHours, setGridHours, setShownWeekdays, setViewMode, shownWeekdays, viewMode } = usePreferences();
    const appContentRef = useRef<HTMLElement>(null);
@@ -56,8 +53,7 @@ export default function App() {
    const clearClassSelection = useCallback(() => setOverlay((current) => (current?.kind === "class" ? null : current)), []);
    const [bearerTokenInput, setBearerTokenInput] = useState("");
    const [nextUpOpen, setNextUpOpen] = usePersistentState("roster-next-up-open", booleanCodec);
-   const timeOverride = devPreview.isEnabled ? devPreview.timeOverride : null;
-   const statusPreviewMode = devPreview.isEnabled ? devPreview.statusPreviewMode : "none";
+   const { timeOverride, statusPreviewMode } = devPreview;
    const perceivedNow = useClock(60_000, timeOverride);
    const isOnline = useOnlineStatus();
    const rosterTimeZone = useRosterTimeZone();
@@ -119,11 +115,12 @@ export default function App() {
    const displayedData = useMemo(() => applyDevClassStatusPreview(data, statusPreviewMode), [data, statusPreviewMode]);
    // Grid rows are the same hours every week, so the grid keeps its scroll position across weeks.
    useWeekScrollRestoration(viewMode === "grid" ? "grid" : `agenda-${weekOffset}`, displayedData !== null);
-   const nextUpWeeks = useMemo(
+   const previewedWeeks = useMemo(
       () => (statusPreviewMode === "none" ? knownWeeks : knownWeeks.flatMap((week) => applyDevClassStatusPreview(week, statusPreviewMode) ?? [])),
       [knownWeeks, statusPreviewMode]
    );
-   useLiveTab(nextUpWeeks, timeOverride);
+   const nextUpEntries = useMemo(() => collectNextUpEntries(previewedWeeks), [previewedWeeks]);
+   useLiveTab(nextUpEntries, timeOverride);
    const errorDetail = useMemo(() => {
       if (!error) {
          return "";
@@ -192,40 +189,18 @@ export default function App() {
       // The next-up card can point at a class outside the week being viewed, so fall back to every cached week.
       return (
          displayedData?.classes.find((schoolClass) => schoolClass.id === selectedClassId) ??
-         nextUpWeeks.flatMap((week) => week.classes).find((schoolClass) => schoolClass.id === selectedClassId) ??
+         previewedWeeks.flatMap((week) => week.classes).find((schoolClass) => schoolClass.id === selectedClassId) ??
          null
       );
-   }, [displayedData, nextUpWeeks, selectedClassId]);
+   }, [displayedData, previewedWeeks, selectedClassId]);
 
    const selectClass = useCallback((schoolClass: Class) => {
       setOverlay({ kind: "class", id: schoolClass.id });
    }, []);
 
    const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
-   const gridPagerRef = useRef<DayPager | null>(null);
    const gridDayRef = useRef<number | null>(null);
-   const swipeHandlers = useMemo<SwipeHandlers>(() => {
-      const moveFrame = (offset: number, animate: boolean) => {
-         const frame = appContentRef.current?.querySelector<HTMLElement>(".app-content-frame");
-         if (!frame) return;
-         const from = frame.style.translate;
-         frame.style.translate = offset ? `${offset}px 0` : "";
-         if (animate && from) frame.animate([{ translate: from }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.3, 1.3, 0.5, 1)" });
-      };
-      return {
-         drag: (deltaX) => moveFrame((gridPagerRef.current?.drag(deltaX) ?? deltaX) * FRAME_DRAG_RESISTANCE, false),
-         release: (direction, velocity) => {
-            if (gridPagerRef.current?.release(direction, velocity)) {
-               moveFrame(0, true);
-               return true;
-            }
-            const moved = direction === "next" ? goNextWeek() : direction === "previous" ? goPreviousWeek() : false;
-            if (!moved) moveFrame(0, true);
-            return moved;
-         },
-      };
-   }, [goNextWeek, goPreviousWeek]);
-   useWeekSwipeNavigation(appContentRef, !hasOpenOverlay, swipeHandlers);
+   const gridPagerRef = useWeekSwipe(appContentRef, !hasOpenOverlay, goPreviousWeek, goNextWeek);
 
    const handleWeekTransitionEnd = useCallback(
       (event: AnimationEvent<HTMLElement>) => {
@@ -333,7 +308,7 @@ export default function App() {
 
             {/* Floating free of both views: the strip anchors to the content frame's top edge without occupying layout space. */}
             {rosterTimeZone.isKnown ? (
-               <NextUpCard weeks={nextUpWeeks} timeOverride={timeOverride} isOpen={nextUpOpen} onChangeOpen={setNextUpOpen} onSelectClass={selectClass} />
+               <NextUpCard entries={nextUpEntries} timeOverride={timeOverride} isOpen={nextUpOpen} onChangeOpen={setNextUpOpen} onSelectClass={selectClass} />
             ) : null}
 
             <section
@@ -402,7 +377,7 @@ export default function App() {
 
          {overlay?.kind === "week" && rosterTimeZone.isKnown ? (
             <WeeksAhead
-               weeks={nextUpWeeks}
+               weeks={previewedWeeks}
                shownWeekdays={shownWeekdays}
                selectedOffset={weekOffset}
                now={perceivedNow}

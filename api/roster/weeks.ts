@@ -1,28 +1,13 @@
-import { observeApiRequest } from "../_lib/observability.js";
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { getRequestUrl, sendJson, sendMethodNotAllowed } from "../_lib/http.js";
-import { getRosterWeeksRoute } from "../_lib/apiRoutes.js";
+import { createApiHandler } from "../_lib/http.js";
 import { enforceRosterRateLimit } from "../_lib/rateLimit.js";
-import { toApiError, toApiErrorPayload, errorHeaders } from "../_lib/errors.js";
+import { loadWeekBatch, parseWeeksRange } from "../_lib/weeksService.js";
+import { resolveCredential } from "../_lib/credentials.js";
 
-export default async function handler(req: IncomingMessage, res: ServerResponse) {
-   observeApiRequest(req, res, "/api/roster/weeks");
-   if (req.method !== "GET") {
-      sendMethodNotAllowed(res, ["GET"]);
-      return;
-   }
-
-   try {
-      const url = getRequestUrl(req);
-      enforceRosterRateLimit(req);
-      const response = await getRosterWeeksRoute({
-         offset: url.searchParams.get("offset"),
-         limit: url.searchParams.get("limit"),
-         cookieHeader: req.headers.cookie,
-      });
-      sendJson(res, response.statusCode, response.payload, response.headers ? { headers: response.headers } : undefined);
-   } catch (error) {
-      const apiError = toApiError(error, "The roster request could not be completed.");
-      sendJson(res, apiError.status, toApiErrorPayload(apiError), { headers: errorHeaders(apiError) });
-   }
-}
+export default createApiHandler("/api/roster/weeks", "The roster could not be loaded.", {
+   GET: async (req) => {
+      const credential = resolveCredential(req.headers.cookie);
+      enforceRosterRateLimit(req, credential);
+      const { offset, limit } = parseWeeksRange(new URL(req.url ?? "/", "http://localhost").searchParams);
+      return { payload: await loadWeekBatch(offset, limit, credential) };
+   },
+});

@@ -1,40 +1,16 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
-import { DEFAULT_THEME, getStoredTheme } from "./theme.js";
+import { it } from "node:test";
+import { resolveTheme } from "./theme";
 
-function installStorage(items: Record<string, string> = {}, prefersLight = false) {
-   (globalThis as { window?: unknown }).window = {
-      localStorage: { getItem: (key: string) => items[key] ?? null },
-      matchMedia: () => ({ matches: prefersLight }),
-   };
-}
+const setDeviceMode = (mode: "light" | "dark") => {
+   window.matchMedia = ((query: string) => ({ matches: query === `(prefers-color-scheme: ${mode})` })) as typeof window.matchMedia;
+};
 
-afterEach(() => {
-   delete (globalThis as { window?: unknown }).window;
-});
-
-void describe("getStoredTheme", () => {
-   void it("falls back to the default without usable storage", () => {
-      assert.equal(getStoredTheme(), DEFAULT_THEME);
-   });
-
-   void it("falls back to the default for an unknown stored id", () => {
-      installStorage({ "roster-theme": "neon" });
-      assert.equal(getStoredTheme(), DEFAULT_THEME);
-   });
-
-   void it("uses the light primary for a fresh light system", () => {
-      installStorage({}, true);
-      assert.equal(getStoredTheme(), "light");
-   });
-
-   void it("uses the dark primary for a fresh dark system", () => {
-      installStorage({}, false);
-      assert.equal(getStoredTheme(), "dark");
-   });
-
-   void it("keeps a saved theme over the system preference", () => {
-      installStorage({ "roster-theme": "frost" }, true);
-      assert.equal(getStoredTheme(), "frost");
-   });
+void it("follows the device until a known theme is saved", () => {
+   for (const mode of ["light", "dark"] as const) {
+      setDeviceMode(mode);
+      assert.equal(resolveTheme(null), mode);
+      assert.equal(resolveTheme("removed-theme"), mode);
+      assert.equal(resolveTheme("frost"), "frost");
+   }
 });

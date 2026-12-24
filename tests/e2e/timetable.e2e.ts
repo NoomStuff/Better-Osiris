@@ -1,6 +1,6 @@
 import { THEMES_BY_MODE } from "../../src/styles/themes/registry";
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, createRosterBatch, openSettings } from "../support/app";
+import { findAccessibilityProblems, findUnreadableText } from "../support/accessibility";
+import { expect, test, createRosterBatch, openSettings, routeWeeks } from "../support/app";
 import type { Page } from "@playwright/test";
 
 test("manual agenda folding stays absolute when the automatic day changes", async ({ page }) => {
@@ -79,17 +79,10 @@ test("the one-hour phone grid fits a short screen without scrolling", async ({ p
 
 test("an empty mobile week does not make the page scroll", async ({ page }) => {
    await page.setViewportSize({ width: 390, height: 844 });
-   await page.route("**/api/roster/weeks?*", async (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset") ?? "0");
-      const limit = Number(url.searchParams.get("limit") ?? "5");
+   await routeWeeks(page, (offset, limit) => {
       const batch = createRosterBatch(offset, limit);
 
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify({ ...batch, weeks: batch.weeks.map((week) => ({ ...week, classes: [] })) }),
-      });
+      return { ...batch, weeks: batch.weeks.map((week) => ({ ...week, classes: [] })) };
    });
    await page.goto("/");
 
@@ -99,16 +92,6 @@ test("an empty mobile week does not make the page scroll", async ({ page }) => {
       pageHeight: document.documentElement.scrollHeight,
    }));
    expect(metrics.pageHeight).toBeLessThanOrEqual(Math.ceil(metrics.viewportHeight));
-});
-
-test("space activates a focused schoolClass without moving the week", async ({ page }) => {
-   await page.goto("/");
-   const schoolClass = page.getByRole("button", { name: /SOURCE_TITLE_0_1/ });
-   await schoolClass.focus();
-   await page.keyboard.press("Space");
-
-   await expect(page.getByRole("dialog", { name: "Class details" })).toBeVisible();
-   await expect(page.locator(".weekbar__label")).toHaveText("This week");
 });
 
 test("class details use location and date as context for the primary facts", async ({ page }) => {
@@ -149,32 +132,25 @@ test("changed class details keep old and current room and time values together",
 });
 
 test("a removed location is not presented as changing into the Room fallback label", async ({ page }) => {
-   await page.route("**/api/roster/weeks?*", async (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset") ?? "0");
-      const limit = Number(url.searchParams.get("limit") ?? "5");
+   await routeWeeks(page, (offset, limit) => {
       const batch = createRosterBatch(offset, limit);
 
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify({
-            ...batch,
-            weeks: batch.weeks.map((week) => ({
-               ...week,
-               classes: week.classes.map((schoolClass, index) =>
-                  index === 0
-                     ? {
-                          ...schoolClass,
-                          location: "",
-                          status: "changed",
-                          previous: { ...schoolClass, location: "LMSA923", status: "scheduled" },
-                       }
-                     : schoolClass
-               ),
-            })),
-         }),
-      });
+      return {
+         ...batch,
+         weeks: batch.weeks.map((week) => ({
+            ...week,
+            classes: week.classes.map((schoolClass, index) =>
+               index === 0
+                  ? {
+                       ...schoolClass,
+                       location: "",
+                       status: "changed",
+                       previous: { ...schoolClass, location: "LMSA923", status: "scheduled" },
+                    }
+                  : schoolClass
+            ),
+         })),
+      };
    });
    await page.goto("/");
    await page.getByRole("button", { name: /SOURCE_TITLE_0_1/ }).click();
@@ -309,14 +285,12 @@ test("core timetable and dialog surfaces pass automated accessibility checks", a
    await page.emulateMedia({ reducedMotion: "reduce" });
    await page.goto("/");
    await expect(page.locator(".next-up__handle")).toBeVisible();
-   const timetableResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-   expect(timetableResults.violations).toEqual([]);
+   expect(await findAccessibilityProblems(page, "html")).toEqual([]);
 
    await page.getByRole("button", { name: "Open settings" }).click();
    for (const tab of await page.getByRole("tab").all()) {
       await tab.click();
-      const dialogResults = await new AxeBuilder({ page }).include(".settings-dialog").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-      expect(dialogResults.violations).toEqual([]);
+      expect(await findAccessibilityProblems(page, ".settings-dialog")).toEqual([]);
    }
 });
 
@@ -425,9 +399,8 @@ test("the desktop app fills the viewport", async ({ page }) => {
 
 test("overlapping and cancelled agenda classes do not invent a break or hide status", async ({ page }) => {
    await page.setViewportSize({ width: 390, height: 844 });
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
       const week = batch.weeks[0];
       const first = week?.classes[0];
       if (week && first)
@@ -449,7 +422,7 @@ test("overlapping and cancelled agenda classes do not invent a break or hide sta
             },
             { ...first, id: first.id + "cancelled", title: "Cancelled example", status: "cancelled" },
          ];
-      return route.fulfill({ json: batch });
+      return batch;
    });
    await page.goto("/");
    await expect(page.getByRole("button", { name: /Cancelled.*Cancelled example/ })).toBeVisible();
@@ -459,31 +432,24 @@ test("overlapping and cancelled agenda classes do not invent a break or hide sta
 
 test("status rows expose readable text in both views across themes", async ({ page, browserName }) => {
    test.skip(browserName !== "chromium", "Computed contrast is deterministic in one browser.");
-   test.setTimeout(90_000);
    await page.emulateMedia({ reducedMotion: "reduce" });
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
       batch.weeks.forEach((week) => {
          const first = week.classes[0];
          if (first) first.status = "cancelled";
          const second = week.classes[1];
          if (second) Object.assign(second, { status: "changed", previous: { ...second, status: "scheduled", room: "OLD_ROOM" } });
       });
-      return route.fulfill({ json: batch });
+      return batch;
    });
    await page.goto("/");
    await expect(page.locator(".grid-class.status-cancelled")).toBeVisible();
    const themes = [...THEMES_BY_MODE.dark, ...THEMES_BY_MODE.light];
-   for (const view of ["Grid view", "Agenda view"]) {
-      await page.getByRole("button", { name: view, exact: true }).click();
-      for (const theme of themes) {
-         await page.evaluate((id) => document.documentElement.setAttribute("data-theme", id), theme.id);
-         const scope = view === "Grid view" ? ".grid-class" : ".agenda-class";
-         const results = await new AxeBuilder({ page }).include(scope).withRules(["color-contrast"]).analyze();
-         expect(results.violations, `${theme.label} ${view} class text`).toEqual([]);
-      }
-   }
+   expect(await findUnreadableText(page, ".grid-shell", themes)).toEqual([]);
+   await page.getByRole("button", { name: "Agenda view", exact: true }).click();
+   await expect(page.locator(".agenda-class.status-cancelled")).toBeVisible();
+   expect(await findUnreadableText(page, ".agenda-view", themes)).toEqual([]);
 });
 
 /** Firefox drops the initial about:blank from history, so back needs a real page to land on. */

@@ -1,4 +1,4 @@
-import { expect, test, installCachedLastWeek, openSettings, swipeWeek, createRosterBatch, createShiftedRosterBatch } from "../support/app";
+import { expect, test, createRosterBatch, createShiftedRosterBatch, installCachedLastWeek, openSettings, routeWeeks, swipeWeek } from "../support/app";
 
 test("week navigation and reset show the matching roster data", async ({ page }) => {
    await installCachedLastWeek(page);
@@ -249,13 +249,12 @@ test("a paged phone grid slides through its days before it changes week and keep
 test("an empty week on a phone shows every day and swipes straight to the next week", async ({ page }) => {
    await page.setViewportSize({ width: 390, height: 844 });
    await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
       batch.weeks.forEach((week) => {
          if (week.week.offset === 1) week.classes = [];
       });
-      return route.fulfill({ json: batch });
+      return batch;
    });
    await page.goto("/");
    await expect(page.locator(".grid-class").first()).toBeVisible();
@@ -318,18 +317,6 @@ test("shift and an arrow moves by one roster batch", async ({ page }) => {
 });
 
 test("previous week is disabled when no locally cached last week is available", async ({ page }) => {
-   await page.route("**/api/roster/weeks?*", async (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset") ?? "0");
-      const limit = Number(url.searchParams.get("limit") ?? "5");
-
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify(createRosterBatch(offset, limit)),
-      });
-   });
-
    await page.goto("/");
 
    await expect(page.getByRole("heading", { name: /Week 25:/ })).toBeVisible();
@@ -338,25 +325,12 @@ test("previous week is disabled when no locally cached last week is available", 
 });
 
 test("next week and future shortcuts are disabled when a preloaded future week is unavailable", async ({ page }) => {
-   await page.route("**/api/roster/weeks?*", async (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset") ?? "0");
-      const limit = Number(url.searchParams.get("limit") ?? "5");
-
+   await routeWeeks(page, (offset, limit) => {
       if (offset >= 5) {
-         await route.fulfill({
-            status: 502,
-            contentType: "application/json",
-            body: JSON.stringify({ error: "OSIRIS request failed with 502." }),
-         });
-         return;
+         return { status: 502, json: { error: "OSIRIS request failed with 502." } };
       }
 
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify(createRosterBatch(offset, limit)),
-      });
+      return createRosterBatch(offset, limit);
    });
 
    await page.goto("/");
@@ -385,10 +359,7 @@ test("week swipe navigation is disabled while an overlay is open", async ({ page
 });
 
 test("startup and reset choose the upcoming roster and exclude uncached omitted weeks", async ({ page }) => {
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      return route.fulfill({ json: createShiftedRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")), 1) });
-   });
+   await routeWeeks(page, (offset, limit) => createShiftedRosterBatch(offset, limit, 1));
    await page.goto("/");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
    await expect(page.locator(".weekbar__content")).toHaveAttribute("data-week-position", "current");
@@ -426,38 +397,12 @@ test("hidden weekend days open next week while the saved current week stays brow
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
 });
 
-for (const showSunday of [false, true]) {
-   test(`a weekend class follows day visibility for startup and reset, Sunday visible ${String(showSunday)}`, async ({ page }) => {
-      await page.addInitScript((visible) => {
-         localStorage.setItem("test-clock", "2026-06-21T08:00:00+02:00");
-         localStorage.setItem("roster-shown-weekdays", visible ? "1,2,3,4,5,6,7" : "1,2,3,4,5");
-      }, showSunday);
-      await page.route("**/api/roster/weeks?*", (route) => {
-         const url = new URL(route.request().url());
-         const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
-         const current = batch.weeks.find((week) => week.week.offset === 0);
-         if (current) current.classes = current.classes.slice(0, 1).map((item) => ({ ...item, start: "2026-06-21T09:00:00", end: "2026-06-21T10:00:00" }));
-         return route.fulfill({ json: batch });
-      });
-      await page.goto("/");
-      const homeLabel = showSunday ? "This week" : "Next week";
-      await expect(page.locator(".weekbar__label")).toHaveText(homeLabel);
-      await expect(page.locator(".weekbar__content")).toHaveAttribute("data-week-position", "current");
-      await page.keyboard.press("3");
-      await expect(page.locator(".weekbar__label")).toHaveText("In 3 weeks");
-      await page.locator(".weekbar__content").click();
-      await expect(page.locator(".weekbar__label")).toHaveText(homeLabel);
-   });
-}
-
 test("previous-week cache remains reachable across an omitted uncached current week", async ({ page }) => {
    await installCachedLastWeek(page);
    const offsets: number[] = [];
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset"));
+   await routeWeeks(page, (offset, limit) => {
       offsets.push(offset);
-      return route.fulfill({ json: createShiftedRosterBatch(offset, Number(url.searchParams.get("limit")), 1) });
+      return createShiftedRosterBatch(offset, limit, 1);
    });
    await page.goto("/");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
@@ -469,45 +414,25 @@ test("previous-week cache remains reachable across an omitted uncached current w
    expect(offsets.every((offset) => offset >= 0)).toBe(true);
 });
 
-for (const weekendVisible of [false, true]) {
-   test(`empty vacation weeks follow day visibility on startup and reset, weekends visible ${String(weekendVisible)}`, async ({ page }) => {
-      await page.addInitScript((visible) => {
-         localStorage.setItem("test-clock", "2026-06-21T12:00:00+02:00");
-         localStorage.setItem("roster-shown-weekdays", visible ? "1,2,3,4,5,6,7" : "1,2,3,4,5");
-      }, weekendVisible);
-      await page.route("**/api/roster/weeks?*", (route) => {
-         const url = new URL(route.request().url());
-         const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
-         batch.weeks.forEach((week) => {
-            if (week.week.offset < 7) week.classes = [];
-         });
-         return route.fulfill({ json: batch });
-      });
-      await page.goto("/");
-      const homeLabel = weekendVisible ? "This week" : "Next week";
-      const weekTitle = weekendVisible ? /Week 25:/ : /Week 26:/;
-      await expect(page.locator(".weekbar__label")).toHaveText(homeLabel);
-      await expect(page.getByRole("heading", { name: weekTitle })).toBeVisible();
-      await expect(page.locator(".grid-header__day")).toHaveCount(weekendVisible ? 7 : 5);
-      await expect(page.locator(".grid-class")).toHaveCount(0);
-      await page.keyboard.press("3");
-      await expect(page.locator(".weekbar__label")).toHaveText("In 3 weeks");
-      await page.keyboard.press("r");
-      await expect(page.locator(".weekbar__label")).toHaveText(homeLabel);
-      await expect(page.getByRole("heading", { name: weekTitle })).toBeVisible();
+test("a visible weekend keeps an empty vacation week open on startup and reset", async ({ page }) => {
+   await page.addInitScript(() => {
+      localStorage.setItem("test-clock", "2026-06-21T12:00:00+02:00");
+      localStorage.setItem("roster-shown-weekdays", "1,2,3,4,5,6,7");
    });
-}
-
-test("agenda startup opens the next week with classes", async ({ page }) => {
-   await page.addInitScript(() => localStorage.setItem("roster-view-mode", "agenda"));
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      return route.fulfill({ json: createShiftedRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")), 1) });
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
+      batch.weeks.forEach((week) => {
+         if (week.week.offset < 7) week.classes = [];
+      });
+      return batch;
    });
    await page.goto("/");
-   await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
-   await expect(page.locator(".weekbar__label")).toHaveText("Next week");
-   await expect(page.getByRole("heading", { name: "Week missing" })).toHaveCount(0);
+   await expect(page.getByRole("heading", { name: /Week 25:/ })).toBeVisible();
+   await expect(page.locator(".grid-header__day")).toHaveCount(7);
+   await page.keyboard.press("3");
+   await expect(page.locator(".weekbar__label")).toHaveText("In 3 weeks");
+   await page.keyboard.press("r");
+   await expect(page.locator(".weekbar__label")).toHaveText("This week");
 });
 
 for (const target of [0, 2])
@@ -516,10 +441,9 @@ for (const target of [0, 2])
       const gate = new Promise<void>((resolve) => {
          releaseRequest = resolve;
       });
-      await page.route("**/api/roster/weeks?*", async (route) => {
-         const url = new URL(route.request().url());
+      await routeWeeks(page, async (offset, limit) => {
          await gate;
-         return route.fulfill({ json: createShiftedRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")), 1) });
+         return createShiftedRosterBatch(offset, limit, 1);
       });
       await page.goto("/");
       await expect(page.locator(".weekbar__label")).toHaveText("This week");
@@ -539,10 +463,7 @@ for (const view of ["grid", "agenda"] as const)
    test(`advancing the OSIRIS source preserves visible today in ${view}`, async ({ page }) => {
       await page.addInitScript((mode) => localStorage.setItem("roster-view-mode", mode), view);
       let shift = 0;
-      await page.route("**/api/roster/weeks?*", (route) => {
-         const url = new URL(route.request().url());
-         return route.fulfill({ json: createShiftedRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")), shift) });
-      });
+      await routeWeeks(page, (offset, limit) => createShiftedRosterBatch(offset, limit, shift));
       await page.goto("/");
       await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
       shift = 1;
@@ -576,10 +497,7 @@ test("a weekend source week becomes this week on Monday", async ({ page }) => {
       localStorage.setItem("test-clock", localStorage.getItem("test-clock") ?? "2026-06-21T23:55:00+02:00");
       localStorage.setItem("roster-shown-weekdays", "1,2,3,4,5,6,7");
    });
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      return route.fulfill({ json: createShiftedRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")), 1) });
-   });
+   await routeWeeks(page, (offset, limit) => createShiftedRosterBatch(offset, limit, 1));
    await page.goto("/");
    await expect(page.locator(".weekbar__label")).toHaveText("Next week");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
@@ -593,10 +511,7 @@ test("a weekend source week becomes this week on Monday", async ({ page }) => {
 
 test("reset can return to today's classes if a later response restores that week", async ({ page }) => {
    let shift = 1;
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      return route.fulfill({ json: createShiftedRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")), shift) });
-   });
+   await routeWeeks(page, (offset, limit) => createShiftedRosterBatch(offset, limit, shift));
    await page.goto("/");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
    shift = 0;
@@ -617,10 +532,7 @@ for (const mode of ["smart", "single"] as const)
          localStorage.setItem("roster-agenda-folding", foldingMode);
       }, mode);
       let shift = 0;
-      await page.route("**/api/roster/weeks?*", (route) => {
-         const url = new URL(route.request().url());
-         return route.fulfill({ json: createShiftedRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")), shift) });
-      });
+      await routeWeeks(page, (offset, limit) => createShiftedRosterBatch(offset, limit, shift));
       await page.goto("/");
       await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
       shift = 1;

@@ -126,7 +126,7 @@ function parseWeekMeta(value: unknown, path: string): WeekMeta {
    return meta;
 }
 
-export function parseClass(value: unknown, path = "schoolClass"): Class {
+export function parseClass(value: unknown, path = "class"): Class {
    const record = readRecord(value, path);
    const previous = record["previous"];
    const status = readClassStatus(record["status"], `${path}.status`);
@@ -159,7 +159,7 @@ function parseClassSnapshot(record: Record<string, unknown>, path: string): Clas
       status: readSourceStatus(record["status"], `${path}.status`),
    };
    if (snapshot.end <= snapshot.start) {
-      throw invalid(path, "a schoolClass with an end after its start");
+      throw invalid(path, "a class with an end after its start");
    }
    return snapshot;
 }
@@ -168,7 +168,7 @@ function readClassStatus(value: unknown, path: string): ClassStatus {
    if (value === "scheduled" || value === "added" || value === "changed" || value === "cancelled") {
       return value;
    }
-   throw invalid(path, "a known schoolClass status");
+   throw invalid(path, "a known class status");
 }
 
 function readSourceStatus(value: unknown, path: string): "scheduled" | "cancelled" {

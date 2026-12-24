@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { isSecureCookieSecret } from "./osirisConfig.js";
+import { isSecureCookieSecret } from "../api/_lib/osirisConfig.js";
 
 const COOKIE_SECRET_ASSIGNMENT = /^(\s*COOKIE_SECRET\s*=\s*)(.*)$/m;
 

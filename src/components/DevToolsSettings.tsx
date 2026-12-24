@@ -1,9 +1,10 @@
 import { getClassReminderBody, getReminderMinutes } from "../lib/classReminders";
-import { getClassNotificationBodies, requestNotificationPermission } from "../lib/classNotifications";
-import { closeNotifications, deliverNotification } from "../lib/notificationDelivery";
+import { formatDiffGroup } from "../lib/classNotifications";
+import { closeNotifications, deliverNotification, requestAlertPermission } from "../lib/notificationDelivery";
 import { isDummyDataEnabled, setDummyDataEnabled } from "../lib/devDummyData";
 import { DEV_CLASS_STATUS_PREVIEW_MODES } from "../lib/devStatusPreview";
 import { formatClock } from "../lib/date";
+import { randomId } from "../lib/randomId";
 import { notifyError, notifySuccess, notifyWarning } from "../lib/notyf";
 import type { SessionClassDiff } from "../lib/classDiffs";
 import type { ClassSnapshot } from "../types/weeks";
@@ -58,7 +59,7 @@ type NotificationTest = (typeof NOTIFICATION_TEST_GROUPS)[number]["types"][numbe
 export function DevToolsSettings() {
    const { devPreview } = usePreferences();
    const { isEnabled, statusPreviewMode, timeOverride } = devPreview;
-   const perceivedNow = useClock(60_000, isEnabled ? timeOverride : null);
+   const perceivedNow = useClock(60_000, timeOverride);
    const isLive = timeOverride === null;
    const perceivedMinutes = perceivedNow.getHours() * 60 + perceivedNow.getMinutes();
 
@@ -210,7 +211,7 @@ function formatDateInputValue(date: Date) {
 }
 
 async function testPushNotification(type: NotificationTest, perceivedNow: Date) {
-   const permission = await requestNotificationPermission();
+   const permission = await requestAlertPermission();
    if (permission !== "granted") {
       notifyWarning(
          permission === "denied"
@@ -246,10 +247,10 @@ async function testPushNotification(type: NotificationTest, perceivedNow: Date) 
               perceivedNow.getTime()
            ),
         ]
-      : getClassNotificationBodies(diffs);
+      : [formatDiffGroup(diffs)];
    if (type === "twice" || type === "reverted") {
       bodies.push(
-         ...getClassNotificationBodies([
+         formatDiffGroup([
             {
                ...sample,
                previousClass: { ...sample.schoolClass, status: "scheduled" },
@@ -260,7 +261,7 @@ async function testPushNotification(type: NotificationTest, perceivedNow: Date) 
    }
    try {
       for (const body of bodies) {
-         const tag = `devtools-${type}:${crypto.randomUUID()}`;
+         const tag = `devtools-${type}:${randomId()}`;
          const expiresAt = type === "expires" ? Date.now() + 5_000 : undefined;
          if (await deliverNotification(body, tag, () => true, expiresAt)) {
             if (expiresAt !== undefined) setTimeout(() => void closeNotifications((notification) => notification.tag === tag), 5_000);

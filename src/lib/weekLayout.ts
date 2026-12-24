@@ -32,74 +32,34 @@ export function getWeekdaysWithClasses(weeks: readonly Week[]): IsoWeekday[] {
    return ISO_WEEKDAYS.filter((weekday) => weekdays.has(weekday));
 }
 
+/** Resolves class times and gives overlapping classes their own column. Sorted by start time. */
 export function getPositionedClasses(classes: Class[]): PositionedClass[] {
    const positioned = classes
-      .map<PositionedClass | null>((schoolClass) => {
+      .map<PositionedClass>((schoolClass) => {
          const startDate = parseLocalDateTime(schoolClass.start);
-         const endDate = parseLocalDateTime(schoolClass.end);
-         const startTime = startDate.getTime();
-         const endTime = endDate.getTime();
-
-         if (Number.isNaN(startTime) || Number.isNaN(endTime) || endTime <= startTime) {
-            return null;
-         }
-
-         return {
-            ...schoolClass,
-            startDate,
-            endDate,
-            dayKey: toDayKey(startDate),
-            overlapIndex: 0,
-            overlapCount: 1,
-         };
+         return { ...schoolClass, startDate, endDate: parseLocalDateTime(schoolClass.end), dayKey: toDayKey(startDate), overlapIndex: 0, overlapCount: 1 };
       })
-      .filter((schoolClass): schoolClass is PositionedClass => schoolClass !== null);
+      .sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
 
-   const byDay = new Map<string, PositionedClass[]>();
-   positioned.forEach((schoolClass) => {
-      const list = byDay.get(schoolClass.dayKey) ?? [];
-      list.push(schoolClass);
-      byDay.set(schoolClass.dayKey, list);
-   });
-
-   byDay.forEach((classesForDay) => {
-      classesForDay.sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
-      const columnsEnd: number[] = [];
-      let cluster: PositionedClass[] = [];
-
-      const finalizeCluster = () => {
-         if (cluster.length === 0) return;
-
-         const overlapCount = Math.max(...cluster.map((item) => item.overlapIndex)) + 1;
-         cluster.forEach((item) => {
-            item.overlapCount = overlapCount;
-         });
-         cluster = [];
-      };
-
-      classesForDay.forEach((schoolClass) => {
-         const start = schoolClass.startDate.getTime();
-         const end = schoolClass.endDate.getTime();
-
-         const overlapsExistingClass = columnsEnd.some((value) => value > start);
-         if (!overlapsExistingClass) {
-            finalizeCluster();
-         }
-
-         let assignedIndex = columnsEnd.findIndex((value) => value <= start);
-         if (assignedIndex === -1) {
-            assignedIndex = columnsEnd.length;
-            columnsEnd.push(end);
-         } else {
-            columnsEnd[assignedIndex] = end;
-         }
-
-         schoolClass.overlapIndex = assignedIndex;
-         cluster.push(schoolClass);
+   // A class never crosses midnight, so a cluster of overlapping classes always stays inside one day.
+   let cluster: PositionedClass[] = [];
+   let columnEnds: Date[] = [];
+   const closeCluster = () => {
+      cluster.forEach((item) => {
+         item.overlapCount = columnEnds.length;
       });
+      cluster = [];
+      columnEnds = [];
+   };
 
-      finalizeCluster();
+   positioned.forEach((item) => {
+      if (columnEnds.every((end) => end <= item.startDate)) closeCluster();
+      const freeColumn = columnEnds.findIndex((end) => end <= item.startDate);
+      item.overlapIndex = freeColumn === -1 ? columnEnds.length : freeColumn;
+      columnEnds[item.overlapIndex] = item.endDate;
+      cluster.push(item);
    });
+   closeCluster();
 
    return positioned;
 }
@@ -107,10 +67,6 @@ export function getPositionedClasses(classes: Class[]): PositionedClass[] {
 export function getDays(week: WeekMeta, classes: PositionedClass[]): Day[] {
    return ISO_WEEKDAYS.map((weekday) => {
       const key = shiftCalendarDate(week.start, weekday - 1);
-      return {
-         key,
-         date: parseIsoDateToLocal(key),
-         classes: classes.filter((schoolClass) => schoolClass.dayKey === key).sort((a, b) => a.startDate.getTime() - b.startDate.getTime()),
-      };
+      return { key, date: parseIsoDateToLocal(key), classes: classes.filter((schoolClass) => schoolClass.dayKey === key) };
    });
 }

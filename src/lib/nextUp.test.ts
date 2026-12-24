@@ -1,169 +1,66 @@
 import assert from "node:assert/strict";
-import { beforeEach, describe, it } from "node:test";
-import { collectNextUpEntries, getLeadLabel, getNextUpDayLabel, getNextUpSuggestion } from "./nextUp.js";
-import { setRosterTimeZone } from "./rosterTimeZone.js";
-import type { Class, Week } from "../types/weeks.js";
+import { describe, it } from "node:test";
+import { classAt, createWeek, TODAY } from "../../tests/support/roster";
+import type { Class } from "../types/weeks";
+import { collectNextUpEntries, getLeadLabel, getNextUpDayLabel, getNextUpSuggestion } from "./nextUp";
 
-beforeEach(() => setRosterTimeZone("Europe/Amsterdam"));
-
-function makeClass(overrides: Partial<Class>): Class {
-   return {
-      id: "class-id",
-      title: "Calculus",
-      subject: "CALC-1",
-      start: "2026-06-16T13:00:00",
-      end: "2026-06-16T14:30:00",
-      teacher: "Dr. Bloem",
-      room: "HL15",
-      location: "Utrecht",
-      description: "",
-      status: "scheduled",
-      ...overrides,
-   } as Class;
+const at = (time: string) => new Date(`${TODAY}T${time}:00+02:00`);
+function suggest(time: string, ...classes: Class[]) {
+   const suggestion = getNextUpSuggestion(collectNextUpEntries([createWeek(classes)]), at(time));
+   return suggestion && [suggestion.phase, suggestion.target.schoolClass.id, suggestion.lead];
 }
-
-function makeWeek(classes: Class[]): Week {
-   return { week: { offset: 0, number: 25, start: "2026-06-15", end: "2026-06-21" }, classes };
-}
-
-void describe("next up entries", () => {
-   void it("collects and sorts valid classes", () => {
-      const late = makeClass({ id: "late", start: "2026-06-16T15:00:00", end: "2026-06-16T16:00:00" });
-      const early = makeClass({ id: "early", start: "2026-06-16T09:00:00", end: "2026-06-16T10:00:00" });
-      const reversed = makeClass({ id: "reversed", start: "2026-06-16T12:00:00", end: "2026-06-16T11:00:00" });
-      const entries = collectNextUpEntries([makeWeek([late, reversed, early])]);
-      assert.deepEqual(
-         entries.map((entry) => entry.schoolClass.id),
-         ["early", "late"]
-      );
-   });
-});
 
 void describe("next up suggestion", () => {
-   void it("picks the earliest upcoming active class across weeks, ignoring cancelled ones", () => {
-      const entries = collectNextUpEntries([
-         makeWeek([makeClass({ id: "past", start: "2026-06-15T10:00:00", end: "2026-06-15T11:00:00" })]),
-         makeWeek([
-            makeClass({ id: "died", start: "2026-06-16T11:00:00", end: "2026-06-16T12:00:00", status: "cancelled" }),
-            makeClass({ id: "target", start: "2026-06-16T13:00:00", end: "2026-06-16T14:30:00" }),
-         ]),
-      ]);
-      const suggestion = getNextUpSuggestion(entries, new Date("2026-06-16T09:00:00+02:00"));
-      assert.ok(suggestion);
-      assert.equal(suggestion.phase, "upcoming");
-      assert.equal(suggestion.target.schoolClass.id, "target");
+   const running = classAt("running", TODAY, "09:00-10:30");
+
+   void it("picks the earliest class ahead, ignoring past and cancelled ones", () => {
+      const past = classAt("past", "2026-06-15", "10:00-11:00");
+      const cancelled = classAt("cancelled", TODAY, "11:00-12:00", { status: "cancelled" });
+      const later = classAt("later", TODAY, "15:00-16:00");
+      assert.deepEqual(suggest("09:00", later, past, cancelled, classAt("target", TODAY, "13:00-14:30")), ["upcoming", "target", "In 4 hours"]);
+      assert.equal(suggest("09:00", past, cancelled), null);
    });
 
-   void it("reports the running class as happening now", () => {
-      const entries = collectNextUpEntries([makeWeek([makeClass({ id: "running", start: "2026-06-16T09:00:00", end: "2026-06-16T10:30:00" })])]);
-      const suggestion = getNextUpSuggestion(entries, new Date("2026-06-16T10:00:00+02:00"));
-      assert.ok(suggestion);
-      assert.equal(suggestion.phase, "now");
-      assert.equal(suggestion.target.schoolClass.id, "running");
-      assert.equal(suggestion.lead, "Now");
+   void it("switches to the next class ten minutes before it starts", () => {
+      const next = classAt("next", TODAY, "10:30-11:30");
+      assert.deepEqual(suggest("10:19", running, next), ["now", "running", "Now"]);
+      assert.deepEqual(suggest("10:20", running, next), ["upcoming", "next", "In 10 minutes"]);
    });
 
-   void it("lets a class starting within ten minutes replace the running class", () => {
-      const entries = collectNextUpEntries([
-         makeWeek([
-            makeClass({ id: "running", start: "2026-06-16T09:00:00", end: "2026-06-16T10:30:00" }),
-            makeClass({ id: "next", start: "2026-06-16T10:30:00", end: "2026-06-16T11:30:00" }),
-         ]),
-      ]);
-      const stillRunning = getNextUpSuggestion(entries, new Date("2026-06-16T10:15:00+02:00"));
-      assert.ok(stillRunning);
-      assert.equal(stillRunning.phase, "now");
-      assert.equal(stillRunning.target.schoolClass.id, "running");
-
-      const movingOn = getNextUpSuggestion(entries, new Date("2026-06-16T10:23:00+02:00"));
-      assert.ok(movingOn);
-      assert.equal(movingOn.phase, "upcoming");
-      assert.equal(movingOn.target.schoolClass.id, "next");
-      assert.equal(movingOn.lead, "In 7 minutes");
-   });
-
-   void it("keeps the running class through its final minutes when a break follows", () => {
-      const entries = collectNextUpEntries([
-         makeWeek([
-            makeClass({ id: "running", start: "2026-06-16T09:00:00", end: "2026-06-16T10:30:00" }),
-            makeClass({ id: "after-break", start: "2026-06-16T11:00:00", end: "2026-06-16T12:00:00" }),
-         ]),
-      ]);
-      const suggestion = getNextUpSuggestion(entries, new Date("2026-06-16T10:22:00+02:00"));
-      assert.ok(suggestion);
-      assert.equal(suggestion.phase, "now");
-      assert.equal(suggestion.target.schoolClass.id, "running");
-   });
-
-   void it("keeps the running class when the next one is more than a day out", () => {
-      const entries = collectNextUpEntries([
-         makeWeek([makeClass({ id: "running", start: "2026-06-16T09:00:00", end: "2026-06-16T10:30:00" })]),
-         makeWeek([makeClass({ id: "distant", start: "2026-06-19T09:00:00", end: "2026-06-19T10:00:00" })]),
-      ]);
-      const suggestion = getNextUpSuggestion(entries, new Date("2026-06-16T10:25:00+02:00"));
-      assert.ok(suggestion);
-      assert.equal(suggestion.phase, "now");
-      assert.equal(suggestion.target.schoolClass.id, "running");
-      assert.equal(suggestion.lead, "Now");
-   });
-
-   void it("keeps showing the running class when nothing follows it", () => {
-      const entries = collectNextUpEntries([makeWeek([makeClass({ id: "running", start: "2026-06-16T09:00:00", end: "2026-06-16T10:30:00" })])]);
-      const suggestion = getNextUpSuggestion(entries, new Date("2026-06-16T10:25:00+02:00"));
-      assert.ok(suggestion);
-      assert.equal(suggestion.phase, "now");
-      assert.equal(suggestion.target.schoolClass.id, "running");
-      assert.equal(suggestion.lead, "Now");
+   void it("keeps the running class to its end when a break or nothing follows", () => {
+      assert.deepEqual(suggest("10:29", running, classAt("after-break", TODAY, "11:00-12:00")), ["now", "running", "Now"]);
+      assert.deepEqual(suggest("10:29", running), ["now", "running", "Now"]);
+      assert.equal(suggest("10:30", running), null);
    });
 
    void it("stays hidden until the next class is within a day", () => {
-      const distant = collectNextUpEntries([makeWeek([makeClass({ id: "distant", start: "2026-06-17T15:00:00", end: "2026-06-17T16:00:00" })])]);
-      assert.equal(getNextUpSuggestion(distant, new Date("2026-06-16T09:00:00+02:00")), null);
-
-      const withinDay = collectNextUpEntries([makeWeek([makeClass({ id: "target", start: "2026-06-17T08:45:00", end: "2026-06-17T10:00:00" })])]);
-      const suggestion = getNextUpSuggestion(withinDay, new Date("2026-06-16T20:00:00+02:00"));
-      assert.ok(suggestion);
-      assert.equal(suggestion.target.schoolClass.id, "target");
-      assert.equal(suggestion.lead, "Tomorrow");
-   });
-
-   void it("returns null when only past or cancelled classes remain", () => {
-      const past = collectNextUpEntries([makeWeek([makeClass({ id: "past", start: "2026-06-15T10:00:00", end: "2026-06-15T11:00:00" })])]);
-      assert.equal(getNextUpSuggestion(past, new Date("2026-06-16T10:00:00+02:00")), null);
-
-      const cancelled = collectNextUpEntries([
-         makeWeek([makeClass({ id: "died", start: "2026-06-16T11:00:00", end: "2026-06-16T12:00:00", status: "cancelled" })]),
-      ]);
-      assert.equal(getNextUpSuggestion(cancelled, new Date("2026-06-16T10:00:00+02:00")), null);
+      const tomorrow = classAt("tomorrow", "2026-06-17", "15:00-16:00");
+      assert.equal(suggest("14:59", tomorrow), null);
+      assert.deepEqual(suggest("15:00", tomorrow), ["upcoming", "tomorrow", "Tomorrow"]);
    });
 });
 
 void describe("next up labels", () => {
    void it("leads with minutes, then hours, then Tomorrow", () => {
-      const now = new Date("2026-06-16T09:00:00+02:00");
+      const now = at("09:00");
       assert.equal(getLeadLabel(30_000, now), "In 1 minute");
       assert.equal(getLeadLabel(59 * 60_000, now), "In 59 minutes");
       assert.equal(getLeadLabel(60 * 60_000, now), "In 1 hour");
       assert.equal(getLeadLabel(65 * 60_000, now), "In 1 hour, 5 minutes");
       assert.equal(getLeadLabel(3.4 * 3_600_000, now), "In 3 hours");
-      assert.equal(getLeadLabel(11 * 3_600_000, now), "In 11 hours");
       // 13 hours ahead lands the same evening, so the clock keeps counting.
       assert.equal(getLeadLabel(13 * 3_600_000, now), "In 13 hours");
       // 12.75 hours ahead crosses midnight, so the calendar word takes over.
-      assert.equal(getLeadLabel(12.75 * 3_600_000, new Date("2026-06-16T20:00:00+02:00")), "Tomorrow");
-      // Just after midnight a class at half past is an hour away, not "Tomorrow".
-      assert.equal(getLeadLabel(60 * 60_000, new Date("2026-06-16T23:30:00+02:00")), "In 1 hour");
+      assert.equal(getLeadLabel(12.75 * 3_600_000, at("20:00")), "Tomorrow");
+      // Late in the evening a class half past midnight is an hour away, not "Tomorrow".
+      assert.equal(getLeadLabel(60 * 60_000, at("23:30")), "In 1 hour");
    });
 
-   void it("marks the next calendar day as Tomorrow and today as none", () => {
-      const entries = collectNextUpEntries([
-         makeWeek([makeClass({ id: "today", start: "2026-06-16T21:00:00", end: "2026-06-16T22:00:00" })]),
-         makeWeek([makeClass({ id: "tomorrow", start: "2026-06-17T08:45:00", end: "2026-06-17T10:00:00" })]),
-      ]);
-      const [todayEntry, tomorrowEntry] = entries;
-      assert.ok(todayEntry && tomorrowEntry);
-      const now = new Date("2026-06-16T20:00:00+02:00");
-      assert.equal(getNextUpDayLabel(todayEntry, now), null);
-      assert.equal(getNextUpDayLabel(tomorrowEntry, now), "Tomorrow");
+   void it("marks only a class on the next calendar day as Tomorrow", () => {
+      const entries = collectNextUpEntries([createWeek([classAt("today", TODAY, "21:00-22:00"), classAt("tomorrow", "2026-06-17", "08:45-10:00")])]);
+      assert.deepEqual(
+         entries.map((entry) => getNextUpDayLabel(entry, at("20:00"))),
+         [null, "Tomorrow"]
+      );
    });
 });

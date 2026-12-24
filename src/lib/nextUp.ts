@@ -32,24 +32,17 @@ const HOURS_IN_LEAD_LIMIT_MS = 12 * 3_600_000;
  * at the next class the user can actually attend.
  */
 export function collectNextUpEntries(weeks: Week[]): NextUpEntry[] {
-   const entries: NextUpEntry[] = [];
-   for (const week of weeks) {
-      for (const schoolClass of week.classes) {
-         const startDate = parseLocalDateTime(schoolClass.start);
-         const endDate = parseLocalDateTime(schoolClass.end);
-         if (Number.isNaN(startDate.getTime()) || Number.isNaN(endDate.getTime()) || endDate <= startDate) continue;
-         entries.push({ schoolClass, startDate, endDate });
-      }
-   }
-   entries.sort((a, b) => a.startDate.getTime() - b.startDate.getTime() || a.endDate.getTime() - b.endDate.getTime());
-   return entries;
+   return weeks
+      .flatMap((week) => week.classes)
+      .filter((schoolClass) => schoolClass.status !== "cancelled")
+      .map((schoolClass) => ({ schoolClass, startDate: parseLocalDateTime(schoolClass.start), endDate: parseLocalDateTime(schoolClass.end) }))
+      .sort((a, b) => a.startDate.getTime() - b.startDate.getTime() || a.endDate.getTime() - b.endDate.getTime());
 }
 
 export function getNextUpSuggestion(entries: NextUpEntry[], now: Date): NextUpSuggestion | null {
-   const active = entries.filter((entry) => entry.schoolClass.status !== "cancelled");
    const nowTime = now.getTime();
-   const running = active.find((entry) => entry.startDate.getTime() <= nowTime && nowTime < entry.endDate.getTime());
-   const upcoming = active.find((entry) => entry.startDate.getTime() > nowTime);
+   const running = entries.find((entry) => entry.startDate.getTime() <= nowTime && nowTime < entry.endDate.getTime());
+   const upcoming = entries.find((entry) => entry.startDate.getTime() > nowTime);
    const upcomingVisible = upcoming !== undefined && upcoming.startDate.getTime() - nowTime <= VISIBILITY_LIMIT_MS;
 
    if (running) {
@@ -92,22 +85,13 @@ export function getLeadLabel(deltaMs: number, now: Date): string {
    }
 
    const roundedHours = Math.min(23, Math.round(deltaMs / 3_600_000));
-   if (deltaMs < HOURS_IN_LEAD_LIMIT_MS || getCalendarDayGap(deltaMs, now) === 0) {
+   if (deltaMs < HOURS_IN_LEAD_LIMIT_MS || toDayKey(new Date(now.getTime() + deltaMs)) === toDayKey(now)) {
       return `In ${roundedHours} hours`;
    }
    return "Tomorrow";
 }
 
-/** Whole calendar days between the moment that is `deltaMs` away and today, ignoring the clock time. */
-function getCalendarDayGap(deltaMs: number, now: Date): number {
-   const then = toDayKey(new Date(now.getTime() + deltaMs));
-   const today = toDayKey(now);
-   return Math.round((Date.parse(`${then}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / (24 * 3_600_000));
-}
-
 /** "Tomorrow" for a class on the next calendar day; null when it falls on today. */
 export function getNextUpDayLabel(entry: NextUpEntry, now: Date): string | null {
-   const todayKey = toDayKey(now);
-   if (toDayKey(entry.startDate) === shiftCalendarDate(todayKey, 1)) return "Tomorrow";
-   return null;
+   return toDayKey(entry.startDate) === shiftCalendarDate(toDayKey(now), 1) ? "Tomorrow" : null;
 }

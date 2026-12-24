@@ -22,33 +22,15 @@ function splitSubject(rawSubject: string) {
    };
 }
 
-function getDatePart(dateIso: string) {
-   const dateOnlyMatch = /^\d{4}-\d{2}-\d{2}$/.exec(dateIso);
-   if (dateOnlyMatch) {
-      return dateIso;
-   }
-
-   const parsed = new Date(dateIso);
-   if (!Number.isNaN(parsed.getTime())) {
-      // Upstream sent a full timestamp: read its date part in the roster time zone, never in the server's local zone.
-      return getZoneDateFormatter(getRosterTimeZone()).format(parsed);
-   }
-
-   const match = /\d{4}-\d{2}-\d{2}/.exec(dateIso);
-   return match ? match[0] : dateIso;
+function toDateOnly(date: string) {
+   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+   // Upstream sent a full timestamp: read its date part in the roster time zone, never in the server's local zone.
+   return getZoneDateFormatter(getRosterTimeZone()).format(new Date(date));
 }
 
-function toLocalDateTime(dayIso: string, timeValue: string) {
-   const dateOnly = getDatePart(dayIso);
-   const [hoursText = "0", minutesText = "0", secondsText = "0"] = timeValue.split(":");
-   const hours = String(Number(hoursText)).padStart(2, "0");
-   const minutes = String(Number(minutesText)).padStart(2, "0");
-   const seconds = String(Number(secondsText)).padStart(2, "0");
-   return `${dateOnly}T${hours}:${minutes}:${seconds}`;
-}
-
-function toLocalDateOnly(dayIso: string) {
-   return getDatePart(dayIso);
+function toLocalDateTime(date: string, time: string) {
+   const [hours = "", minutes = "", seconds = "00"] = time.split(":");
+   return `${toDateOnly(date)}T${hours.padStart(2, "0")}:${minutes}:${seconds}`;
 }
 
 function normalizeClass(item: OsirisRosterEntry): SourceClass {
@@ -58,7 +40,7 @@ function normalizeClass(item: OsirisRosterEntry): SourceClass {
    const start = toLocalDateTime(item.datum, item.tijd_vanaf);
    const end = toLocalDateTime(item.datum, item.tijd_tm);
    if (end <= start) {
-      throw new ApiError(`OSIRIS schoolClass ${item.id_rooster} has an invalid time range.`, {
+      throw new ApiError(`OSIRIS class ${item.id_rooster} has an invalid time range.`, {
          code: "UPSTREAM_INVALID_RESPONSE",
          status: 502,
       });
@@ -82,14 +64,8 @@ function normalizeClass(item: OsirisRosterEntry): SourceClass {
 }
 
 function resolveClassStatus(item: OsirisRosterEntry): SourceClassStatus {
-   const statusHints = ["status", "roosterstatus", "status_omschrijving", "statusomschrijving"];
-   const itemRecord = item as unknown as Record<string, unknown>;
-   const normalizedHints = statusHints
-      .map((key) => itemRecord[key])
-      .filter((value): value is string => typeof value === "string")
-      .map((value) => value.toLocaleLowerCase());
-
-   if (normalizedHints.some((hint) => hint.includes("cancel") || hint.includes("vervallen") || hint.includes("geannuleerd"))) {
+   const hints = [item.status, item.roosterstatus, item.status_omschrijving, item.statusomschrijving];
+   if (hints.some((hint) => hint !== undefined && /cancel|vervallen|geannuleerd/i.test(hint))) {
       return "cancelled";
    }
 
@@ -99,18 +75,19 @@ function resolveClassStatus(item: OsirisRosterEntry): SourceClassStatus {
 }
 
 function normalizeRosterWeekItem(week: OsirisWeek, requestedOffset: number): Week {
+   const start = toDateOnly(week.startdatum);
    return {
       week: {
          offset: requestedOffset,
          number: week.week,
-         start: toLocalDateOnly(week.startdatum),
-         end: shiftCalendarDate(toLocalDateOnly(week.startdatum), 6),
+         start,
+         end: shiftCalendarDate(start, 6),
       },
       classes: week.dagen.flatMap((day) => day.rooster.map(normalizeClass)),
    };
 }
 
-export function normalizeWeeksResponse(rawData: OsirisRosterResponse, requestedOffset: number, requestedLimit = rawData.items.length): Week[] {
+export function normalizeWeeksResponse(rawData: OsirisRosterResponse, requestedOffset: number, requestedLimit: number): Week[] {
    // Fewer items than requested is a valid truncated batch when the roster horizon ends inside
    // the window; more, or none at all, means the response does not match the request.
    if (rawData.offset !== requestedOffset || rawData.items.length < 1 || rawData.items.length > requestedLimit) {

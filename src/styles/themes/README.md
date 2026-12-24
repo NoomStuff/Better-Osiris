@@ -41,6 +41,6 @@ Keep palette-specific layout treatments in the palette file, such as the Osiris 
 
 ## Verify
 
-Run `bun run build`, `bun run lint`, and `bunx playwright test --project=chromium -g 'theme|status rows|chrome palette'`. The browser tests check text contrast across all themes, picker independence, palette switching, and status colors. Check the relevant theme tests in Firefox and WebKit when changing shared color expressions or registrations.
+Run `bun run build`, `bun run lint`, and `bunx playwright test --project=chromium -g 'theme|status rows'`. The browser tests check text contrast across all themes, picker independence, palette switching, and status colors. Check the relevant theme tests in Firefox and WebKit when changing shared color expressions or registrations.
 
 Review the grid, mobile agenda, settings picker, and overlays. Keep changed/cancelled states distinguishable and check both the floating and docked mobile toolbar for palettes with contrasting chrome.

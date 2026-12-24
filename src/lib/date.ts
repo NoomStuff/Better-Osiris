@@ -12,14 +12,21 @@ interface RosterFormatters {
    dateKey: Intl.DateTimeFormat;
 }
 
-let formattersCache: { timeZone: string; formatters: RosterFormatters } | null = null;
+interface RosterZone {
+   timeZone: string;
+   formatters: RosterFormatters;
+   /** Resolving a wall time takes several Intl calls and every view needs the same ones, so each is resolved once. */
+   instants: Map<string, number>;
+}
 
-function getFormatters() {
+let zoneCache: RosterZone | null = null;
+
+function getZone() {
    const timeZone = getRosterTimeZone();
-   if (formattersCache?.timeZone !== timeZone) {
-      formattersCache = { timeZone, formatters: createFormatters(timeZone) };
+   if (zoneCache?.timeZone !== timeZone) {
+      zoneCache = { timeZone, formatters: createFormatters(timeZone), instants: new Map() };
    }
-   return formattersCache.formatters;
+   return zoneCache;
 }
 
 function createFormatters(timeZone: string): RosterFormatters {
@@ -44,7 +51,7 @@ function createFormatters(timeZone: string): RosterFormatters {
 }
 
 function lazyLabel(select: (formatters: RosterFormatters) => Intl.DateTimeFormat) {
-   return { format: (date: Date) => select(getFormatters()).format(date) };
+   return { format: (date: Date) => select(getZone().formatters).format(date) };
 }
 
 export const dayLabel = lazyLabel((formatters) => formatters.dayLabel);
@@ -53,50 +60,25 @@ export const monthDayLabel = lazyLabel((formatters) => formatters.monthDayLabel)
 export const fullDayLabel = lazyLabel((formatters) => formatters.fullDayLabel);
 export const timeLabel = lazyLabel((formatters) => formatters.timeLabel);
 
+/** Noon of a date key, so the moment falls on that date whatever daylight saving does. */
 export function parseIsoDateToLocal(isoDate: string) {
-   const datePart = isoDate.split("T")[0] ?? isoDate;
-   const match = /^\d{4}-\d{2}-\d{2}$/.exec(datePart);
-   if (!match) {
-      return new Date(isoDate);
-   }
-
-   return parseLocalDateTime(`${datePart}T12:00:00`);
+   return parseLocalDateTime(`${isoDate}T12:00:00`);
 }
 
+/** Reads a zoneless roster time as wall time in the roster zone. A time with its own zone keeps it. */
 export function parseLocalDateTime(isoDateTime: string) {
-   const normalized = isoDateTime.replace(" ", "T");
-   const hasTimeZone = /Z$|[+-]\d{2}:?\d{2}$/.test(normalized);
-   const [rawDatePart, rawTimePart] = normalized.split("T");
-   const datePart = rawDatePart ?? "";
-   const timePart = rawTimePart ?? "00:00:00";
-   const match = /^\d{4}-\d{2}-\d{2}$/.exec(datePart);
-
-   if (!match) {
-      return new Date(isoDateTime);
+   const { instants } = getZone();
+   let instant = instants.get(isoDateTime);
+   if (instant === undefined) {
+      const hasTimeZone = /T.*(Z|[+-]\d{2}:\d{2})$/.test(isoDateTime);
+      instant = hasTimeZone ? Date.parse(isoDateTime) : resolveWallTime(Date.parse(`${isoDateTime}Z`));
+      instants.set(isoDateTime, instant);
    }
-
-   if (hasTimeZone) {
-      // Timezone-aware input identifies an absolute instant on its own; everything the roster serves is timezone-less.
-      return new Date(normalized);
-   }
-
-   const [hoursText = "0", minutesText = "0", secondsText = "0"] = timePart.split(":");
-   const secondsClean = secondsText.split(".")[0] ?? "0";
-   const [yearText, monthText, dayText] = datePart.split("-");
-   const hours = Number(hoursText);
-   const minutes = Number(minutesText);
-   const seconds = Number(secondsClean);
-
-   // The date part already matched the calendar format; only the free-form time can be garbage.
-   if ([hours, minutes, seconds].some((value) => Number.isNaN(value))) {
-      return new Date(isoDateTime);
-   }
-
-   return createDateInRosterZone(Number(yearText), Number(monthText), Number(dayText), hours, minutes, seconds);
+   return new Date(instant);
 }
 
 export function toDayKey(date: Date) {
-   return getFormatters().dateKey.format(date);
+   return getZone().formatters.dateKey.format(date);
 }
 
 export function getLocalWeekStartIso(date: Date) {
@@ -112,8 +94,8 @@ export function formatWeekTitle(startIso: string, endIso: string, weekNumber: nu
 }
 
 export function getMinutesFromMidnight(date: Date) {
-   const parts = getRosterZoneParts(date);
-   return parts.hour * 60 + parts.minute;
+   const { hour, minute } = getRosterZoneParts(date);
+   return hour * 60 + minute;
 }
 
 export function getRosterWeekBounds(date: Date, offset: number) {
@@ -134,33 +116,21 @@ export function formatClock(minutes: number) {
    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-function createDateInRosterZone(year: number, month: number, day: number, hour: number, minute: number, second: number) {
-   const utcGuess = Date.UTC(year, month - 1, day, hour, minute, second);
-   const firstOffset = getRosterZoneOffsetMilliseconds(new Date(utcGuess));
-   const firstCandidate = new Date(utcGuess - firstOffset);
-   const correctedOffset = getRosterZoneOffsetMilliseconds(firstCandidate);
-   return new Date(utcGuess - correctedOffset);
+/** Takes the wall time as if it were UTC. The second pass corrects times close to a daylight saving change. */
+function resolveWallTime(wallTimeAsUtc: number) {
+   const firstGuess = wallTimeAsUtc - getZoneOffset(wallTimeAsUtc);
+   return wallTimeAsUtc - getZoneOffset(firstGuess);
 }
 
-function getRosterZoneOffsetMilliseconds(date: Date) {
-   const parts = getRosterZoneParts(date);
-   const representedAsUtc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second);
-   return representedAsUtc - date.getTime();
+function getZoneOffset(instant: number) {
+   const { year, month, day, hour, minute, second } = getRosterZoneParts(new Date(instant));
+   return Date.UTC(year, month - 1, day, hour, minute, second) - instant;
 }
 
 function getRosterZoneParts(date: Date) {
-   const values = Object.fromEntries(
-      getFormatters()
-         .dayParts.formatToParts(date)
-         .filter((part) => part.type !== "literal")
-         .map((part) => [part.type, Number(part.value)])
-   );
-   return {
-      year: values["year"] ?? 0,
-      month: values["month"] ?? 0,
-      day: values["day"] ?? 0,
-      hour: values["hour"] ?? 0,
-      minute: values["minute"] ?? 0,
-      second: values["second"] ?? 0,
-   };
+   const parts = { year: 0, month: 0, day: 0, hour: 0, minute: 0, second: 0 };
+   for (const { type, value } of getZone().formatters.dayParts.formatToParts(date)) {
+      if (type in parts) parts[type as keyof typeof parts] = Number(value);
+   }
+   return parts;
 }

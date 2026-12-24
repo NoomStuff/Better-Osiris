@@ -1,34 +1,35 @@
-import { observeApiRequest } from "../_lib/observability.js";
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { readJsonBody, sendJson, sendMethodNotAllowed } from "../_lib/http.js";
-import { clearTokenSettingsRoute, getTokenSettingsRoute, saveTokenSettingsRoute, type ApiRouteResponse } from "../_lib/apiRoutes.js";
-import { toApiError, toApiErrorPayload, errorHeaders } from "../_lib/errors.js";
+import type { IncomingMessage } from "node:http";
+import { getTokenSettings, resolveCredential } from "../_lib/credentials.js";
+import { createApiHandler, readJsonBody } from "../_lib/http.js";
+import { getCookieSecret, normalizeBearerToken } from "../_lib/osirisConfig.js";
+import { buildClearTokenCookie, buildTokenCookie } from "../_lib/osirisTokenCookie.js";
 import { enforceRateLimit, enforceTokenRateLimit } from "../_lib/rateLimit.js";
 import { assertSameOrigin } from "../_lib/security.js";
+import { loadWeekBatch } from "../_lib/weeksService.js";
+import { MAX_WEEK_LIMIT, type OsirisTokenSaveResult } from "../../shared/weeks.js";
 
-export default async function handler(req: IncomingMessage, res: ServerResponse) {
-   observeApiRequest(req, res, "/api/settings/osiris-token");
-   if (req.method !== "GET" && req.method !== "PUT" && req.method !== "DELETE") {
-      sendMethodNotAllowed(res, ["GET", "PUT", "DELETE"]);
-      return;
-   }
+export default createApiHandler("/api/settings/osiris-token", "The token settings request could not be completed.", {
+   GET: (req) => {
+      enforceRateLimit(req, "token-settings-read", 120, 60_000);
+      return { payload: getTokenSettings(resolveCredential(req.headers.cookie)) };
+   },
+   PUT: async (req) => {
+      assertTokenMutationAllowed(req);
+      const body = (await readJsonBody(req)) as { token?: unknown } | null;
+      const token = normalizeBearerToken(body?.token);
+      const verifiedBatch = await loadWeekBatch(0, MAX_WEEK_LIMIT, { token, fromCookie: false });
+      return {
+         payload: { ...getTokenSettings({ token, fromCookie: true }), verifiedBatch } satisfies OsirisTokenSaveResult,
+         setCookie: buildTokenCookie(token, getCookieSecret()),
+      };
+   },
+   DELETE: (req) => {
+      assertTokenMutationAllowed(req);
+      return { payload: getTokenSettings(resolveCredential(undefined)), setCookie: buildClearTokenCookie() };
+   },
+});
 
-   try {
-      if (req.method === "GET") {
-         enforceRateLimit(req, "token-settings-read", 120, 60_000);
-         sendRouteResponse(res, getTokenSettingsRoute(req.headers.cookie));
-         return;
-      }
-      assertSameOrigin(req);
-      enforceTokenRateLimit(req);
-      const response = req.method === "DELETE" ? clearTokenSettingsRoute() : await saveTokenSettingsRoute(await readJsonBody(req));
-      sendRouteResponse(res, response);
-   } catch (error) {
-      const apiError = toApiError(error, "The token setting request could not be completed.");
-      sendJson(res, apiError.status, toApiErrorPayload(apiError), { headers: errorHeaders(apiError) });
-   }
-}
-
-function sendRouteResponse(res: ServerResponse, response: ApiRouteResponse) {
-   sendJson(res, response.statusCode, response.payload, response.headers ? { headers: response.headers } : undefined);
+function assertTokenMutationAllowed(req: IncomingMessage) {
+   assertSameOrigin(req);
+   enforceTokenRateLimit(req, resolveCredential(req.headers.cookie));
 }

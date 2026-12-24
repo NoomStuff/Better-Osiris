@@ -47,9 +47,9 @@ void describe("OSIRIS client", () => {
       assert.equal(pending.length, 2);
       pending[1]?.(response(25));
       const [fresh, concurrent] = await Promise.all([replacement, joined]);
-      assert.equal(fresh.items[0]?.week, 25);
-      assert.equal(concurrent.items[0]?.week, 25);
-      assert.equal((await fetchOsirisRosterWeeks(0, 1, "Bearer test-token")).items[0]?.week, 25);
+      assert.equal(fresh.roster.items[0]?.week, 25);
+      assert.equal(concurrent.roster.items[0]?.week, 25);
+      assert.equal((await fetchOsirisRosterWeeks(0, 1, "Bearer test-token")).roster.items[0]?.week, 25);
       assert.equal(pending.length, 2);
    });
 

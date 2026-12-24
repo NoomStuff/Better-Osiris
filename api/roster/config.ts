@@ -1,23 +1,11 @@
-import { observeApiRequest } from "../_lib/observability.js";
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { sendJson, sendMethodNotAllowed } from "../_lib/http.js";
-import { getRosterConfigRoute } from "../_lib/apiRoutes.js";
+import { createApiHandler } from "../_lib/http.js";
+import { getRosterTimeZone } from "../_lib/osirisConfig.js";
 import { enforceRateLimit } from "../_lib/rateLimit.js";
-import { toApiError, toApiErrorPayload, errorHeaders } from "../_lib/errors.js";
+import type { RosterConfig } from "../../shared/weeks.js";
 
-export default function handler(req: IncomingMessage, res: ServerResponse) {
-   observeApiRequest(req, res, "/api/roster/config");
-   if (req.method !== "GET") {
-      sendMethodNotAllowed(res, ["GET"]);
-      return;
-   }
-
-   try {
+export default createApiHandler("/api/roster/config", "The roster configuration could not be loaded.", {
+   GET: (req) => {
       enforceRateLimit(req, "roster-config", 3000, 60_000);
-      const response = getRosterConfigRoute();
-      sendJson(res, response.statusCode, response.payload, response.headers ? { headers: response.headers } : undefined);
-   } catch (error) {
-      const apiError = toApiError(error, "The roster configuration request could not be completed.");
-      sendJson(res, apiError.status, toApiErrorPayload(apiError), { headers: errorHeaders(apiError) });
-   }
-}
+      return { payload: { timeZone: getRosterTimeZone() } satisfies RosterConfig };
+   },
+});

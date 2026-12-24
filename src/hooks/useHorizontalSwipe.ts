@@ -26,7 +26,7 @@ interface SwipeStart {
    velocity: number;
 }
 
-export function useWeekSwipeNavigation(regionRef: RefObject<HTMLElement | null>, enabled: boolean, handlers: SwipeHandlers) {
+export function useHorizontalSwipe(regionRef: RefObject<HTMLElement | null>, enabled: boolean, handlers: SwipeHandlers) {
    const startRef = useRef<SwipeStart | null>(null);
    const handlersRef = useRef(handlers);
    useLayoutEffect(() => {

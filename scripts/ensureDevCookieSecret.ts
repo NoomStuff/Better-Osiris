@@ -1,4 +1,4 @@
-import { ensureDevelopmentCookieSecret } from "../api/_lib/devEnvironment.js";
+import { ensureDevelopmentCookieSecret } from "./devCookieSecret.js";
 
 try {
    if (await ensureDevelopmentCookieSecret()) {

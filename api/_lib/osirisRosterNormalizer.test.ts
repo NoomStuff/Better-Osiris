@@ -1,245 +1,65 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 import { normalizeWeeksResponse } from "./osirisRosterNormalizer.js";
-import type { OsirisRosterResponse } from "./osirisSchema.js";
+import type { OsirisRosterEntry, OsirisRosterResponse } from "./osirisSchema.js";
+
+const originalTimeZone = process.env["ROSTER_TIME_ZONE"];
+afterEach(() => {
+   if (originalTimeZone === undefined) delete process.env["ROSTER_TIME_ZONE"];
+   else process.env["ROSTER_TIME_ZONE"] = originalTimeZone;
+});
+
+function createRoster(overrides: Partial<OsirisRosterEntry> = {}): OsirisRosterResponse {
+   const entry: OsirisRosterEntry = {
+      id_rooster: "lesson",
+      datum: "2026-06-16",
+      onderwerp: "Title - Subject - Description - Extra detail",
+      subonderwerp: "   ",
+      tijd_vanaf: "9:00",
+      tijd_tm: "10:30:45",
+      locatie: "A1",
+      locatie_adres: "Campus",
+      docenten: [{ naam: "First" }, { naam: " " }, { naam: "Second" }],
+      ...overrides,
+   };
+   return { offset: 3, items: [{ week: 25, startdatum: "2026-06-15", dagen: [{ datum: "2026-06-16", rooster: [entry] }] }] };
+}
+
+const normalizeClass = (overrides?: Partial<OsirisRosterEntry>) => normalizeWeeksResponse(createRoster(overrides), 3, 1)[0]?.classes[0];
 
 void describe("OSIRIS roster normalizer", () => {
-   void it("normalizes stable fixture fields without depending on live roster content", () => {
-      const sourceTitle = "SOURCE_TITLE";
-      const sourceSubject = "SOURCE_SUBJECT";
-      const sourceDescription = "SOURCE_DESCRIPTION";
-      const sourceTeacher = "SOURCE_TEACHER";
-      const rawResponse = {
-         offset: 3,
-         items: [
-            {
-               week: 25,
-               startdatum: "2026-06-15",
-               dagen: [
-                  {
-                     datum: "2026-06-16",
-                     rooster: [
-                        {
-                           id_rooster: "SOURCE_LESSON_ID",
-                           datum: "2026-06-16",
-                           onderwerp: `${sourceTitle} - ${sourceSubject} - ${sourceDescription}`,
-                           subonderwerp: "",
-                           tijd_vanaf: "9:00",
-                           tijd_tm: "10:30",
-                           locatie: "SOURCE_ROOM",
-                           locatie_adres: "SOURCE_LOCATION",
-                           docenten: [{ naam: sourceTeacher }],
-                           actueel: "J",
-                        },
-                     ],
-                  },
-               ],
-            },
-            {
-               week: 26,
-               startdatum: "2026-06-22",
-               dagen: [],
-            },
-         ],
-      } satisfies OsirisRosterResponse;
-
-      const weeks = normalizeWeeksResponse(rawResponse, 3);
-      const firstWeek = weeks[0];
-      const secondWeek = weeks[1];
-      assert.ok(firstWeek);
-      assert.ok(secondWeek);
-
-      const firstClass = firstWeek.classes[0];
-      assert.ok(firstClass);
-
-      assert.equal(weeks.length, 2);
-      assert.equal(firstWeek.week.offset, 3);
-      assert.equal(secondWeek.week.offset, 4);
-      assert.equal(firstClass.title, sourceTitle);
-      assert.equal(firstClass.subject, sourceSubject);
-      assert.equal(firstClass.description, sourceDescription);
-      assert.equal(firstClass.start, "2026-06-16T09:00:00");
-      assert.equal(firstClass.teacher, sourceTeacher);
-
-      const entry = rawResponse.items[0]?.dagen[0]?.rooster[0];
-      assert.ok(entry);
-      entry.docenten = [];
-      entry.locatie = "";
-      entry.locatie_adres = "";
-      entry.tijd_vanaf = "9:00:15";
-      entry.tijd_tm = "10:30:45";
-      const normalized = normalizeWeeksResponse(rawResponse, 3)[0]?.classes[0];
-      assert.ok(normalized);
-      assert.equal(normalized.teacher, "");
-      assert.equal(normalized.room, "");
-      assert.equal(normalized.location, "");
-      assert.equal(normalized.start, "2026-06-16T09:00:15");
-      assert.equal(normalized.end, "2026-06-16T10:30:45");
+   void it("maps an OSIRIS week and class to the app's shape", () => {
+      const details = {
+         title: "Title",
+         subject: "Subject",
+         description: "Description - Extra detail",
+         teacher: "First, Second",
+         room: "A1",
+         location: "Campus",
+      };
+      assert.deepEqual(normalizeWeeksResponse(createRoster(), 3, 1), [
+         {
+            week: { offset: 3, number: 25, start: "2026-06-15", end: "2026-06-21" },
+            classes: [{ id: "lesson", ...details, start: "2026-06-16T09:00:00", end: "2026-06-16T10:30:45", status: "scheduled" }],
+         },
+      ]);
    });
 
    void it("reads the date part of full timestamps in the configured roster time zone", () => {
-      const originalTimeZone = process.env["ROSTER_TIME_ZONE"];
       process.env["ROSTER_TIME_ZONE"] = "Asia/Tokyo";
-      try {
-         const rawResponse = {
-            offset: 0,
-            items: [
-               {
-                  week: 25,
-                  startdatum: "2026-06-15",
-                  dagen: [
-                     {
-                        datum: "2026-06-15T15:30:00Z",
-                        rooster: [
-                           {
-                              id_rooster: "SOURCE_LESSON_ID",
-                              datum: "2026-06-15T15:30:00Z",
-                              onderwerp: "SOURCE_TITLE",
-                              subonderwerp: "",
-                              tijd_vanaf: "9:00",
-                              tijd_tm: "10:30",
-                              locatie: "SOURCE_ROOM",
-                              locatie_adres: "SOURCE_LOCATION",
-                              docenten: [{ naam: "SOURCE_TEACHER" }],
-                              actueel: "J",
-                           },
-                        ],
-                     },
-                  ],
-               },
-            ],
-         } satisfies OsirisRosterResponse;
-
-         const weeks = normalizeWeeksResponse(rawResponse, 0);
-
-         // 2026-06-15T15:30Z is 2026-06-16T00:30 in Tokyo, so the class lands on June 16.
-         assert.equal(weeks[0]?.classes[0]?.start, "2026-06-16T09:00:00");
-      } finally {
-         if (originalTimeZone === undefined) {
-            delete process.env["ROSTER_TIME_ZONE"];
-         } else {
-            process.env["ROSTER_TIME_ZONE"] = originalTimeZone;
-         }
-      }
+      // 2026-06-15T15:30Z is 2026-06-16T00:30 in Tokyo, so the class lands on June 16.
+      assert.equal(normalizeClass({ datum: "2026-06-15T15:30:00Z" })?.start, "2026-06-16T09:00:00");
    });
 
-   void it("does not treat the actueel flag as a cancellation status", () => {
-      const rawResponse = {
-         offset: 0,
-         items: [
-            {
-               week: 25,
-               startdatum: "2026-06-15",
-               dagen: [
-                  {
-                     datum: "2026-06-16",
-                     rooster: [
-                        {
-                           id_rooster: "scheduled",
-                           datum: "2026-06-16",
-                           onderwerp: "Title - Subject - Description - Extra detail",
-                           subonderwerp: "   ",
-                           tijd_vanaf: "9:00",
-                           tijd_tm: "10:00",
-                           locatie: "A1",
-                           locatie_adres: "Campus",
-                           docenten: [],
-                           actueel: "N" as const,
-                        },
-                     ],
-                  },
-               ],
-            },
-         ],
-      } satisfies OsirisRosterResponse;
-
-      const schoolClass = normalizeWeeksResponse(rawResponse, 0)[0]?.classes[0];
-      assert.ok(schoolClass);
-      assert.equal(schoolClass.status, "scheduled");
-      assert.equal(schoolClass.description, "Description - Extra detail");
+   void it("reads a cancellation from any status field, and leaves changes to the client that has the previous snapshot", () => {
+      assert.equal(normalizeClass({ status: "", status_omschrijving: "Geannuleerd" })?.status, "cancelled");
+      assert.equal(normalizeClass({ roosterstatus: "VERVALLEN" })?.status, "cancelled");
+      assert.equal(normalizeClass({ status_omschrijving: "Gewijzigd" })?.status, "scheduled");
    });
 
-   void it("uses cancellation text from any explicit status field", () => {
-      const rawResponse = {
-         offset: 0,
-         items: [
-            {
-               week: 25,
-               startdatum: "2026-06-15",
-               dagen: [
-                  {
-                     datum: "2026-06-16",
-                     rooster: [
-                        {
-                           id_rooster: "cancelled",
-                           datum: "2026-06-16",
-                           onderwerp: "Title",
-                           subonderwerp: "",
-                           tijd_vanaf: "09:00",
-                           tijd_tm: "10:00",
-                           locatie: "A1",
-                           locatie_adres: "Campus",
-                           docenten: [],
-                           actueel: "N" as const,
-                           status: "",
-                           status_omschrijving: "Geannuleerd",
-                        },
-                     ],
-                  },
-               ],
-            },
-         ],
-      } satisfies OsirisRosterResponse;
-
-      const schoolClass = normalizeWeeksResponse(rawResponse, 0)[0]?.classes[0];
-      assert.ok(schoolClass);
-      assert.equal(schoolClass.status, "cancelled");
-   });
-
-   void it("leaves change detection to the client diff that can provide a previous snapshot", () => {
-      const response = createSingleClassResponse({ status_omschrijving: "Gewijzigd" });
-      assert.equal(normalizeWeeksResponse(response, 0)[0]?.classes[0]?.status, "scheduled");
-   });
-
-   void it("rejects partial or mismatched upstream batches", () => {
-      const response = {
-         offset: 3,
-         items: [],
-      } satisfies OsirisRosterResponse;
-
-      assert.throws(() => normalizeWeeksResponse(response, 3, 2), /incomplete or mismatched week batch/);
-      assert.throws(() => normalizeWeeksResponse({ ...response, offset: 4 }, 3, 0), /incomplete or mismatched week batch/);
+   void it("rejects batches that do not answer the request", () => {
+      assert.throws(() => normalizeWeeksResponse({ offset: 3, items: [] }, 3, 2), /incomplete or mismatched week batch/);
+      assert.throws(() => normalizeWeeksResponse(createRoster(), 4, 1), /incomplete or mismatched week batch/);
+      assert.throws(() => normalizeClass({ tijd_tm: "9:00" }), /invalid time range/);
    });
 });
-
-function createSingleClassResponse(classOverrides: Partial<OsirisRosterResponse["items"][number]["dagen"][number]["rooster"][number]>): OsirisRosterResponse {
-   return {
-      offset: 0,
-      items: [
-         {
-            week: 25,
-            startdatum: "2026-06-15",
-            dagen: [
-               {
-                  datum: "2026-06-16",
-                  rooster: [
-                     {
-                        id_rooster: "lesson",
-                        datum: "2026-06-16",
-                        onderwerp: "Title",
-                        subonderwerp: "",
-                        tijd_vanaf: "09:00",
-                        tijd_tm: "10:00",
-                        locatie: "A1",
-                        locatie_adres: "Campus",
-                        docenten: [],
-                        actueel: "J",
-                        ...classOverrides,
-                     },
-                  ],
-               },
-            ],
-         },
-      ],
-   };
-}

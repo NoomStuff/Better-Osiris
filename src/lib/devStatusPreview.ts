@@ -11,10 +11,6 @@ export const DEV_CLASS_STATUS_PREVIEW_MODES = [
    { id: "mixed", label: "Mixed", tooltip: "Fake a change, a cancellation and an addition at once" },
 ] as const satisfies readonly { id: DevClassStatusPreviewMode; label: string; tooltip: string }[];
 
-export function isDevClassStatusPreviewMode(value: string | null): value is DevClassStatusPreviewMode {
-   return DEV_CLASS_STATUS_PREVIEW_MODES.some((mode) => mode.id === value);
-}
-
 export function applyDevClassStatusPreview(data: Week | null, mode: DevClassStatusPreviewMode): Week | null {
    if (!data || mode === "none") {
       return data;

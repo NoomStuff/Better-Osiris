@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { WeekRepository } from "./weekRepository";
-import { dayLabel, getLocalWeekStartIso, parseLocalDateTime, timeLabel, toDayKey } from "./date";
-import { setRosterTimeZone } from "./rosterTimeZone";
-import { isoWeekNumber, shiftCalendarDate } from "../../shared/calendar";
+import { shiftCalendarDate } from "../../shared/calendar";
+import { classAt, createWeek, TODAY } from "../../tests/support/roster";
 import type { WeekBatch } from "../types/weeks";
 
 const originalFetch = globalThis.fetch;
 const pending = new Map<number, (response: Response) => void>();
 let repository: WeekRepository;
-let anchor = "";
+const anchor = createWeek().week.start;
 function batch(offset: number, shift: number, limit = 5): WeekBatch {
    return {
       offset,
@@ -18,8 +17,8 @@ function batch(offset: number, shift: number, limit = 5): WeekBatch {
       timeZone: "Europe/Amsterdam",
       fetchedAt: Date.now(),
       weeks: Array.from({ length: limit }, (_, index) => {
-         const start = shiftCalendarDate(anchor, (offset + shift + index) * 7);
-         return { week: { offset: offset + index, start, end: shiftCalendarDate(start, 6), number: isoWeekNumber(start) }, classes: [] };
+         const { week } = createWeek([], shiftCalendarDate(anchor, (offset + shift + index) * 7));
+         return { week: { ...week, offset: offset + index }, classes: [] };
       }),
    };
 }
@@ -54,19 +53,8 @@ void describe("concurrent week requests", () => {
       }
    }
    beforeEach(() => {
-      const items = new Map<string, string>();
-      const storage = {
-         getItem: (key: string) => items.get(key) ?? null,
-         setItem: (key: string, value: string) => {
-            items.set(key, value);
-         },
-         removeItem: (key: string) => {
-            items.delete(key);
-         },
-      };
-      (globalThis as { window?: unknown }).window = { localStorage: storage, sessionStorage: storage, setTimeout, clearTimeout };
-      setRosterTimeZone("Europe/Amsterdam");
-      anchor = getLocalWeekStartIso(new Date());
+      Object.defineProperty(window, "Notification", { value: TestNotification });
+      window.localStorage.setItem("roster-class-notifications", "true");
       globalThis.fetch = (input: RequestInfo | URL) => {
          const url = new URL(input instanceof Request ? input.url : input, "http://localhost");
          const offset = Number(url.searchParams.get("offset"));
@@ -83,7 +71,6 @@ void describe("concurrent week requests", () => {
       repository.invalidate();
       pending.clear();
       globalThis.fetch = originalFetch;
-      delete (globalThis as { window?: unknown }).window;
    });
    const configure = (offset: number) =>
       repository.configure({ enabled: true, clearCache: false, contextId: "test", resetKey: 0, timeZone: "Europe/Amsterdam" }, offset);
@@ -204,27 +191,12 @@ void describe("concurrent week requests", () => {
    const roomBatch = (room: string) => {
       const result = batch(0, 1);
       for (const week of result.weeks) {
-         week.classes = [
-            {
-               id: week.week.start,
-               title: `Week ${week.week.offset}`,
-               subject: "",
-               start: `${week.week.start}T09:00:00`,
-               end: `${week.week.start}T10:00:00`,
-               teacher: "",
-               room,
-               location: "",
-               description: "",
-               status: "scheduled",
-            },
-         ];
+         week.classes = [classAt(week.week.start, week.week.start, "09:00-10:00", { title: `Week ${week.week.offset}`, room })];
       }
       return result;
    };
 
    void it("stays silent about changes that happened before the page opened", async () => {
-      Object.defineProperty(window, "Notification", { value: TestNotification });
-      window.localStorage.setItem("roster-class-notifications", "true");
       configure(0);
       respond(0, Response.json(roomBatch("A")));
       await until(() => Boolean(repository.getSnapshot().entries[1]?.data));
@@ -241,8 +213,6 @@ void describe("concurrent week requests", () => {
    });
 
    void it("scopes change alerts to the home week when the source opens on next week", async () => {
-      Object.defineProperty(window, "Notification", { value: TestNotification });
-      window.localStorage.setItem("roster-class-notifications", "true");
       configure(0);
       respond(0, Response.json(roomBatch("A")));
       respond(5, Response.json(batch(5, 1)));
@@ -255,25 +225,11 @@ void describe("concurrent week requests", () => {
    });
 
    void it("waits for concurrent batches before notifying a removal and still notifies confirmed removals", async () => {
-      Object.defineProperty(window, "Notification", { value: TestNotification });
-      window.localStorage.setItem("roster-class-notifications", "true");
       const current = batch(0, 0);
       const currentWeek = current.weeks[0];
       assert.ok(currentWeek);
-      const day = toDayKey(new Date());
-      const moving = {
-         id: "moving",
-         title: "Moving class",
-         subject: "",
-         teacher: "",
-         room: "",
-         location: "",
-         description: "",
-         start: `${day}T00:00:00`,
-         end: `${day}T23:59:59`,
-         status: "scheduled" as const,
-      };
-      const staying = { ...moving, id: "staying", title: "Staying class" };
+      const moving = classAt("moving", TODAY, "13:00-14:00");
+      const staying = classAt("staying", TODAY, "14:00-15:00", { title: "Staying class" });
       currentWeek.classes = [moving, staying];
       configure(0);
       respond(0, Response.json(current));
@@ -295,8 +251,7 @@ void describe("concurrent week requests", () => {
       const destination = batch(5, 0);
       const movedWeek = destination.weeks[1];
       assert.ok(movedWeek);
-      const movedDay = shiftCalendarDate(movedWeek.week.start, 1);
-      movedWeek.classes = [{ ...moving, start: `${movedDay}T09:00:00`, end: `${movedDay}T10:00:00` }];
+      movedWeek.classes = [classAt("moving", shiftCalendarDate(movedWeek.week.start, 1), "09:00-10:00")];
       respond(5, Response.json(destination));
       await until(() => repository.getSnapshot().entries[6]?.data?.classes.some((item) => item.id === "moving") === true);
       assert.deepEqual(deliveries, []);
@@ -304,7 +259,6 @@ void describe("concurrent week requests", () => {
       repository.refresh();
       respond(0, Response.json(batch(0, 0)));
       await until(() => deliveries.length > 0);
-      const start = parseLocalDateTime(staying.start);
-      assert.deepEqual(deliveries, [`Staying class was cancelled: ${dayLabel.format(start)} ${timeLabel.format(start)}`]);
+      assert.deepEqual(deliveries, ["Staying class was cancelled: Tuesday 14:00"]);
    });
 });

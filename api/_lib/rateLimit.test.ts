@@ -7,7 +7,6 @@ import { clearRateLimitEntries, enforceRateLimit, enforceTokenRateLimit } from "
 const originalTrustProxy = process.env["TRUST_PROXY"];
 const originalVercel = process.env["VERCEL"];
 const originalVercelEnvironment = process.env["VERCEL_ENV"];
-const TEST_COOKIE_SECRET = "rate-limit-test-secret-that-is-long-enough";
 
 beforeEach(() => {
    clearRateLimitEntries();
@@ -57,15 +56,14 @@ void describe("rate limiting client identity", () => {
 
 void describe("token mutation limits", () => {
    void it("caps anonymous callers tightly because every mutation validates a token upstream", () => {
-      process.env["COOKIE_SECRET"] = TEST_COOKIE_SECRET;
-      process.env["BEARER_TOKEN"] = "";
-      for (let attempt = 0; attempt < 20; attempt += 1) enforceTokenRateLimit(createRequest("198.51.100.9", ""));
+      const anonymous = { token: null, fromCookie: false };
+      for (let attempt = 0; attempt < 20; attempt += 1) enforceTokenRateLimit(createRequest("198.51.100.9", ""), anonymous);
 
       assert.throws(
-         () => enforceTokenRateLimit(createRequest("198.51.100.9", "")),
+         () => enforceTokenRateLimit(createRequest("198.51.100.9", ""), anonymous),
          (error: unknown) => error instanceof ApiError && error.status === 429 && error.retryAfterMs > 0
       );
-      assert.doesNotThrow(() => enforceTokenRateLimit(createRequest("198.51.100.10", "")));
+      assert.doesNotThrow(() => enforceTokenRateLimit(createRequest("198.51.100.10", ""), anonymous));
    });
 });
 

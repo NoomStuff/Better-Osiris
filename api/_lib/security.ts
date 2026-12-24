@@ -1,27 +1,32 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { ApiError } from "./errors.js";
 
-const PRIVATE_RESPONSE_HEADERS = {
+export const PRIVATE_RESPONSE_HEADERS = {
    "Cache-Control": "private, no-store, max-age=0",
    Pragma: "no-cache",
    Vary: "Cookie",
-   "X-Content-Type-Options": "nosniff",
-   "Referrer-Policy": "no-referrer",
-   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
 } as const;
 
-export const CONTENT_SECURITY_POLICY = [
-   "default-src 'self'",
-   "base-uri 'self'",
-   "connect-src 'self'",
-   "font-src 'self'",
-   "form-action 'self'",
-   "frame-ancestors 'none'",
-   "img-src 'self' data:",
-   "object-src 'none'",
-   "script-src 'self'",
-   "style-src 'self' 'unsafe-inline'",
-].join("; ");
+/** vercel.json sends the same headers on Vercel, and security.test.ts keeps the two equal. */
+export const SECURITY_HEADERS = {
+   "Content-Security-Policy": [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "connect-src 'self'",
+      "font-src 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'none'",
+      "img-src 'self' data:",
+      "object-src 'none'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+   ].join("; "),
+   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+   "Referrer-Policy": "no-referrer",
+   "X-Content-Type-Options": "nosniff",
+} as const;
+
+export const HTTPS_ONLY_HEADERS = { "Strict-Transport-Security": "max-age=31536000; includeSubDomains" } as const;
 
 export function applyPrivateResponseHeaders(res: ServerResponse) {
    Object.entries(PRIVATE_RESPONSE_HEADERS).forEach(([name, value]) => res.setHeader(name, value));

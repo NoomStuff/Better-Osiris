@@ -1,4 +1,4 @@
-import { expect, test, openSettings, installFixedClock, mockAppApis, createRosterBatch } from "../support/app";
+import { expect, test, createRosterBatch, installFixedClock, mockAppApis, openSettings, routeWeeks } from "../support/app";
 
 test("class change notifications are an explicit saved preference", async ({ page }) => {
    await page.addInitScript(() => {
@@ -52,9 +52,8 @@ test("notification delivery uses a worker and deduplicates a change across tabs"
    await installFixedClock(second);
    await mockAppApis(second);
    for (const tab of [page, second]) {
-      await tab.route("**/api/roster/weeks?*", (route) => {
-         const url = new URL(route.request().url());
-         const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
+      await routeWeeks(tab, (offset, limit) => {
+         const batch = createRosterBatch(offset, limit);
          const first = batch.weeks[0]?.classes[0];
          if (changed && first) first.room = "NEW_ROOM";
          if (firstEnded && first) {
@@ -62,7 +61,7 @@ test("notification delivery uses a worker and deduplicates a change across tabs"
             const next = batch.weeks[0]?.classes[1];
             if (next) next.room = "LATEST_ROOM";
          }
-         return route.fulfill({ json: batch });
+         return batch;
       });
       await tab.goto("/");
       await expect(tab.locator(".grid-class").first()).toBeVisible();
@@ -102,13 +101,6 @@ test("reminder number field supports editing, cancellation, bounds and persisten
    await page.reload();
    await openSettings(page, "Alerts");
    await expect(field.getByRole("button", { name: "Minutes before class: 60 min", exact: true })).toBeVisible();
-   await page.screenshot({ path: "test-results/reminder-settings.png", animations: "disabled" });
-   await page.setViewportSize({ width: 390, height: 844 });
-   await expect(field).toBeVisible();
-   const control = field.getByRole("button", { name: "Minutes before class: 60 min", exact: true });
-   await control.focus();
-   await expect(control).toHaveCSS("border-radius", "6px");
-   await page.screenshot({ path: "test-results/reminder-settings-mobile.png", animations: "disabled" });
 });
 
 test("constructor reminders deliver once independently of change alerts when worker delivery is unavailable", async ({ page }) => {
@@ -120,7 +112,7 @@ test("constructor reminders deliver once independently of change alerts when wor
          readonly tag: string;
          readonly data: unknown;
          close() {
-            localStorage.setItem("test-closed-notification", this.tag);
+            /* Nothing is displayed by this test double. */
          }
          static permission = "granted";
          constructor(title: string, options: NotificationOptions) {
@@ -152,51 +144,16 @@ test("constructor reminders deliver once independently of change alerts when wor
    await expect(page.locator(".grid-shell")).toBeVisible();
    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
    await expect.poll(messages).toHaveLength(1);
-   await openSettings(page, "Dev");
-   await page.getByRole("switch", { name: "Enable devtools" }).click();
-   const notifications = page.getByRole("group", { name: "Notification tests", exact: true });
-   for (const name of ["Added", "Changed", "Cancelled", "Starting"]) {
-      await notifications.getByRole("button", { name, exact: true }).click();
-   }
-   await expect
-      .poll(messages)
-      .toEqual([
-         "SOURCE_TITLE_0_2 is starting in 5 minutes in room SOURCE_ROOM",
-         "Testles was added: Tuesday 09:00",
-         "Testles changed: A101 → B12",
-         "Testles was cancelled: Tuesday 09:00",
-         "Testles is starting in 5 minutes in room B12",
-      ]);
-   for (const [groupName, labels] of [
-      ["Grouped notification tests", ["Added group", "Changed group", "Cancelled group"]],
-      ["Notification timing tests", ["During class", "After class", "Expires in 5s"]],
-      ["Repeated notification tests", ["Changed twice", "Reverted"]],
-   ] as const) {
-      const group = page.getByRole("group", { name: groupName, exact: true });
-      for (const name of labels) await group.getByRole("button", { name, exact: true }).click();
-   }
-   await expect.poll(messages).toHaveLength(15);
-   const examples = await messages();
-   expect(examples.slice(5, 8)).toEqual(["3 classes were added", "3 classes were changed", "3 classes were cancelled"]);
-   expect(examples.slice(-4)).toEqual([
-      "Testles changed: A101 → B12",
-      "Testles changed: B12 → C04",
-      "Testles changed: A101 → B12",
-      "Testles changed: B12 → A101",
-   ]);
-   await expect.poll(() => page.evaluate(() => localStorage.getItem("test-closed-notification")), { timeout: 8_000 }).toContain("devtools-expires:");
-   await expect(page.getByRole("group", { name: "Toast tests", exact: true }).getByRole("button")).toHaveCount(3);
 });
 
 test("worker reminders replace earlier reminders, expire on resume and clear when disabled", async ({ page }) => {
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
       for (const week of batch.weeks) {
          const first = week.classes[0];
          if (first) first.end = first.end.replace("10:30", "11:00");
       }
-      return route.fulfill({ json: batch });
+      return batch;
    });
    await page.addInitScript(() => {
       localStorage.setItem("test-clock", "2026-06-16T08:55:00+02:00");

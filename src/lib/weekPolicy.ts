@@ -42,14 +42,7 @@ export function formatWeekLabel(weekOffset: number) {
       return "Last week";
    }
 
-   const absoluteWeeks = Math.abs(weekOffset);
-   const suffix = absoluteWeeks === 1 ? "week" : "weeks";
-
-   if (weekOffset > 0) {
-      return `In ${absoluteWeeks} ${suffix}`;
-   }
-
-   return `${absoluteWeeks} ${suffix} ago`;
+   return weekOffset > 0 ? `In ${weekOffset} weeks` : `${-weekOffset} weeks ago`;
 }
 
 export function createWeekEntry(data: Week | null, overrides?: Partial<WeekEntry>): WeekEntry {

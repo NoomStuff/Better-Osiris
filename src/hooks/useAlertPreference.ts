@@ -1,23 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
-import { getClassNotificationPermission, requestNotificationPermission, CLASS_NOTIFICATIONS_STORAGE_KEY } from "../lib/classNotifications";
-import { readBrowserStorage, writeBrowserStorage } from "../lib/browserStorage";
-import { closeNotifications } from "../lib/notificationDelivery";
+import { writeBrowserStorage } from "../lib/browserStorage";
+import { closeNotifications, getAlertPermission, isAlertKindEnabled, requestAlertPermission, type AlertKind } from "../lib/notificationDelivery";
 import { notifyWarning } from "../lib/notyf";
 
-function getInitialState(storageKey: string) {
-   const permission = getClassNotificationPermission();
-   return {
-      enabled: readBrowserStorage("localStorage", storageKey) === "true" && permission === "granted",
-      permission,
-   };
+function readState(kind: AlertKind) {
+   const permission = getAlertPermission();
+   return { enabled: isAlertKindEnabled(kind) && permission === "granted", permission };
 }
 
-export function useClassNotificationsPreference(storageKey = CLASS_NOTIFICATIONS_STORAGE_KEY) {
-   const [{ enabled, permission }, setState] = useState(() => getInitialState(storageKey));
+export function useAlertPreference(kind: AlertKind) {
+   const [{ enabled, permission }, setState] = useState(() => readState(kind));
    const [isUpdating, setIsUpdating] = useState(false);
 
    useEffect(() => {
-      const update = () => setState(getInitialState(storageKey));
+      const update = () => setState(readState(kind));
       window.addEventListener("storage", update);
       window.addEventListener("notificationpreferenceschange", update);
       window.addEventListener("focus", update);
@@ -28,14 +24,13 @@ export function useClassNotificationsPreference(storageKey = CLASS_NOTIFICATIONS
          window.removeEventListener("focus", update);
          document.removeEventListener("visibilitychange", update);
       };
-   }, [storageKey]);
+   }, [kind]);
 
    const setEnabled = useCallback(
       async (nextEnabled: boolean) => {
          if (!nextEnabled) {
-            writeBrowserStorage("localStorage", storageKey, "false");
-            const prefix = storageKey === CLASS_NOTIFICATIONS_STORAGE_KEY ? "class-change:" : "class-reminder:";
-            void closeNotifications((notification) => notification.tag.startsWith(prefix) && readBrowserStorage("localStorage", storageKey) !== "true");
+            writeBrowserStorage("localStorage", kind.storageKey, "false");
+            void closeNotifications((notification) => notification.tag.startsWith(kind.tagPrefix) && !isAlertKindEnabled(kind));
             window.dispatchEvent(new Event("notificationpreferenceschange"));
             setState((current) => ({ ...current, enabled: false }));
             return;
@@ -43,20 +38,20 @@ export function useClassNotificationsPreference(storageKey = CLASS_NOTIFICATIONS
 
          setIsUpdating(true);
          try {
-            const nextPermission = await requestNotificationPermission();
-            const wasEnabled = nextPermission === "granted";
-            writeBrowserStorage("localStorage", storageKey, String(wasEnabled));
+            const nextPermission = await requestAlertPermission();
+            const isGranted = nextPermission === "granted";
+            writeBrowserStorage("localStorage", kind.storageKey, String(isGranted));
             window.dispatchEvent(new Event("notificationpreferenceschange"));
-            setState({ enabled: wasEnabled, permission: nextPermission });
+            setState({ enabled: isGranted, permission: nextPermission });
 
-            if (!wasEnabled) {
+            if (!isGranted) {
                notifyWarning(nextPermission === "denied" ? "Notifications are blocked in your browser settings." : "Notifications were not enabled.");
             }
          } finally {
             setIsUpdating(false);
          }
       },
-      [storageKey]
+      [kind]
    );
 
    return {
@@ -64,7 +59,6 @@ export function useClassNotificationsPreference(storageKey = CLASS_NOTIFICATIONS
       isBlocked: permission === "denied",
       isSupported: permission !== "unsupported",
       isUpdating,
-      permission,
       setEnabled,
    };
 }

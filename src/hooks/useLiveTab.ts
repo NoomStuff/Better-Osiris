@@ -1,14 +1,12 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { getLiveTab, type LiveTab } from "../lib/liveTab";
-import { collectNextUpEntries } from "../lib/nextUp";
-import type { Week } from "../types/weeks";
+import type { NextUpEntry } from "../lib/nextUp";
 
 const UPDATE_MS = 10_000;
 const ICON_SIZE = 64;
 
 /** Puts the countdown in the tab's title and icon. It keeps its own timer, since the tab matters most while the page is hidden. */
-export function useLiveTab(weeks: Week[], timeOverride: Date | null) {
-   const entries = useMemo(() => collectNextUpEntries(weeks), [weeks]);
+export function useLiveTab(entries: NextUpEntry[], timeOverride: Date | null) {
    useEffect(() => {
       const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
       if (!icon) return;

@@ -10,7 +10,7 @@ export default defineConfig({
    reporter: "list",
    use: {
       baseURL: `http://127.0.0.1:${port}`,
-      trace: "on-first-retry",
+      trace: "retain-on-failure",
    },
    webServer: {
       command: `bunx vite --host 127.0.0.1 --port ${port} --strictPort`,

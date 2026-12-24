@@ -1,4 +1,3 @@
-import { getEnvValue } from "./env.js";
 import { ApiError } from "./errors.js";
 import { isValidTimeZone, resolveCanonicalTimeZone } from "../../shared/timeZone.js";
 
@@ -8,33 +7,24 @@ const INSECURE_COOKIE_SECRETS = new Set(["replace-with-a-long-random-value", "re
 /** Used when ROSTER_TIME_ZONE is not configured; the zone the stored roster wall times are expressed in. */
 const DEFAULT_ROSTER_TIME_ZONE = "Europe/Amsterdam";
 
-export function getOsirisRosterUrl(): string {
-   const configuredUrl = getEnvValue("OSIRIS_ROSTER_URL")?.trim();
-   if (!configuredUrl) {
-      throw configurationError("OSIRIS_ROSTER_URL is required.");
-   }
-
-   return validateRosterUrl(configuredUrl);
+/** A blank variable counts as unset. */
+export function getEnvValue(name: string) {
+   const value = process.env[name]?.trim();
+   return value === "" ? undefined : value;
 }
 
-function validateRosterUrl(value: string): string {
-   let url: URL;
+export function getOsirisRosterUrl(): string {
+   const configuredUrl = getEnvValue("OSIRIS_ROSTER_URL");
+   if (!configuredUrl) throw configurationError("OSIRIS_ROSTER_URL is required.");
+   if (!URL.canParse(configuredUrl)) throw configurationError("OSIRIS_ROSTER_URL must be a valid absolute URL.");
 
-   try {
-      url = new URL(value);
-   } catch {
-      throw configurationError("OSIRIS_ROSTER_URL must be a valid absolute URL.");
-   }
-
-   if (url.protocol !== "https:") {
-      throw configurationError("OSIRIS_ROSTER_URL must use HTTPS.");
-   }
-
+   const url = new URL(configuredUrl);
+   if (url.protocol !== "https:") throw configurationError("OSIRIS_ROSTER_URL must use HTTPS.");
    return url.toString().replace(/\/$/, "");
 }
 
 export function getCookieSecret() {
-   const secret = getEnvValue("COOKIE_SECRET")?.trim();
+   const secret = getEnvValue("COOKIE_SECRET");
    if (!isSecureCookieSecret(secret)) {
       throw configurationError(`COOKIE_SECRET must be a unique random value of at least ${MIN_COOKIE_SECRET_LENGTH} characters.`);
    }
@@ -64,7 +54,7 @@ export function normalizeBearerToken(rawToken: unknown, fieldName = "Token") {
 }
 
 export function getDefaultOsirisToken() {
-   const rawToken = getEnvValue("BEARER_TOKEN")?.trim();
+   const rawToken = getEnvValue("BEARER_TOKEN");
    if (!rawToken) {
       return null;
    }
@@ -77,7 +67,7 @@ export function getDefaultOsirisToken() {
 }
 
 export function getRosterTimeZone(): string {
-   const configuredTimeZone = getEnvValue("ROSTER_TIME_ZONE")?.trim();
+   const configuredTimeZone = getEnvValue("ROSTER_TIME_ZONE");
    if (!configuredTimeZone) {
       return DEFAULT_ROSTER_TIME_ZONE;
    }

@@ -1,11 +1,9 @@
 import { readBrowserStorage, removeBrowserStorage, writeBrowserStorage } from "./browserStorage";
 import { clearWeekBrowserCache } from "./weekPersistence";
 
-const HAS_DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS;
-
 const DUMMY_DATA_KEY = "roster-devtools-dummy-data";
 
-export const isDummyDataEnabled = HAS_DEV_TOOLS && readBrowserStorage("localStorage", DUMMY_DATA_KEY) === "true";
+export const isDummyDataEnabled = import.meta.env.VITE_DEV_TOOLS && readBrowserStorage("localStorage", DUMMY_DATA_KEY) === "true";
 
 /** Reloads with an empty week cache, so real and dummy classes never end up in one timetable. */
 export function setDummyDataEnabled(enabled: boolean) {

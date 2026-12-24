@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { APP_SHORTCUT_LABELS } from "../lib/appShortcuts";
+import { APP_SHORTCUTS } from "../lib/appShortcuts";
 import type { GridZoom, ViewMode } from "../types/weeks";
 import { IconButton } from "./IconButton";
 import { ActionButtons, ActionSelector, type ActionOption } from "./ActionGroup";
@@ -77,7 +77,7 @@ export const AppToolbar = memo(function AppToolbar({
                <IconButton
                   icon="fa-solid fa-list"
                   label="Agenda view"
-                  shortcut={APP_SHORTCUT_LABELS.agendaView}
+                  shortcut={APP_SHORTCUTS.agendaView.label}
                   tooltipPlacement="bottom"
                   activationId="agenda-view"
                   selected={viewMode === "agenda"}
@@ -87,7 +87,7 @@ export const AppToolbar = memo(function AppToolbar({
                <IconButton
                   icon="fa-solid fa-table-cells-large"
                   label="Grid view"
-                  shortcut={APP_SHORTCUT_LABELS.gridView}
+                  shortcut={APP_SHORTCUTS.gridView.label}
                   tooltipPlacement="bottom"
                   activationId="grid-view"
                   selected={viewMode === "grid"}
@@ -101,7 +101,7 @@ export const AppToolbar = memo(function AppToolbar({
             <IconButton
                icon="fa-regular fa-calendar"
                label="Weeks and search"
-               shortcut={APP_SHORTCUT_LABELS.weeksAhead}
+               shortcut={APP_SHORTCUTS.weeksAhead.label}
                activationId="weeks-ahead"
                tooltipPlacement="bottom"
                onClick={onOpenWeeksAhead}
@@ -111,7 +111,7 @@ export const AppToolbar = memo(function AppToolbar({
             <IconButton
                icon="fa-solid fa-gear"
                label="Open settings"
-               shortcut={APP_SHORTCUT_LABELS.settings}
+               shortcut={APP_SHORTCUTS.settings.label}
                activationId="settings"
                tooltipPlacement="bottom"
                hoverEffect="rotate"

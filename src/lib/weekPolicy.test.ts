@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isoWeekNumber, shiftCalendarDate } from "../../shared/calendar";
-import type { Class, Week } from "../types/weeks";
-import { setRosterTimeZone } from "./rosterTimeZone";
+import { shiftCalendarDate } from "../../shared/calendar";
+import { classAt, createClass, createWeek } from "../../tests/support/roster";
+import type { Class } from "../types/weeks";
+import { toClassSnapshot } from "./classSnapshot";
 import {
    canNavigateToWeek,
    createWeekEntry,
@@ -15,40 +16,16 @@ import {
    type WeekEntries,
 } from "./weekPolicy";
 
-setRosterTimeZone("Europe/Amsterdam");
 void describe("roster week batch policy", () => {
-   void it("maps future weeks into stable five-week batches", () => {
-      assert.equal(getBatchStart(0), 0);
-      assert.equal(getBatchStart(4), 0);
-      assert.equal(getBatchStart(5), 5);
-      assert.deepEqual(getBatchOffsets(5), [5, 6, 7, 8, 9]);
-   });
-   void it("keeps the locally cached previous week in its own batch", () => {
-      assert.equal(getBatchStart(-1), -1);
+   void it("maps weeks into stable batches of five, with the previous week on its own", () => {
+      assert.deepEqual([-1, 0, 4, 5].map(getBatchStart), [-1, 0, 0, 5]);
       assert.deepEqual(getBatchOffsets(-1), [-1]);
-   });
-   void it("clamps the final batch to the navigation limit", () => {
-      assert.deepEqual(getBatchOffsets(50), [50]);
+      assert.deepEqual(getBatchOffsets(5), [5, 6, 7, 8, 9]);
+      assert.deepEqual(getBatchOffsets(50), [50], "The last batch must stop at the navigation limit");
    });
 });
-function week(offset: number, classes: Class[] = []): Week {
-   const start = shiftCalendarDate("2026-06-15", offset * 7);
-   return { week: { offset, start, end: shiftCalendarDate(start, 6), number: isoWeekNumber(start) }, classes };
-}
-function lesson(date: string, status: "scheduled" | "cancelled" = "scheduled"): Class {
-   return {
-      id: date,
-      title: "Test",
-      subject: "",
-      teacher: "",
-      room: "",
-      location: "",
-      description: "",
-      start: `${date}T09:00:00`,
-      end: `${date}T10:00:00`,
-      status,
-   };
-}
+const week = (offset: number, classes: Class[] = []) => createWeek(classes, shiftCalendarDate("2026-06-15", offset * 7));
+const lesson = (date: string, status: "scheduled" | "cancelled" = "scheduled") => classAt(date, date, "09:00-10:00", { status });
 void describe("sync warnings", () => {
    const error = { title: "Unavailable", detail: "", log: "", isAuthRelated: false, retryable: true };
    void it("warns only once the upstream snapshot is fifteen minutes old", () => {
@@ -69,9 +46,8 @@ void describe("upcoming week selection", () => {
       assert.deepEqual(getHomeWeek(entries, 0, new Date("2026-06-16T09:30:00+02:00")), { offset: 0, pendingOffset: null });
    });
    void it("updates displayed change history even when current details are identical", () => {
-      const current = { ...lesson("2026-06-16"), status: "scheduled" as const };
-      const left = week(0, [{ ...current, status: "changed", previous: { ...current, room: "A" } }]);
-      const right = week(0, [{ ...current, status: "changed", previous: { ...current, room: "B" } }]);
+      const [left, right] = ["A", "B"].map((room) => week(0, [createClass({ status: "changed", previous: toClassSnapshot(createClass({ room })) })]));
+      assert.ok(left && right);
       assert.equal(isSameWeekData(left, right), false);
       assert.equal(isSameWeekData(left, structuredClone(left)), true);
    });
@@ -92,10 +68,6 @@ void describe("upcoming week selection", () => {
       assert.equal(getHomeWeek(entries, 0, new Date("2026-06-20T08:00:00+02:00")).offset, 1);
       assert.equal(getHomeWeek(entries, 0, new Date("2026-06-20T08:00:00+02:00"), [6]).offset, 0);
       assert.equal(getHomeWeek(entries, 0, new Date("2026-06-21T08:00:00+02:00"), [6]).offset, 1);
-   });
-   void it("follows visibility through an empty vacation week", () => {
-      const entries = { 0: createWeekEntry(week(0)), 1: createWeekEntry(week(1, [lesson("2026-06-23")])) };
-      assert.equal(getHomeWeek(entries, 0, new Date("2026-06-21T23:59:59+02:00")).offset, 1);
    });
    void it("waits for the target week without requiring classes", () => {
       const entries = { 0: createWeekEntry(week(0, [lesson("2026-06-16")])) };

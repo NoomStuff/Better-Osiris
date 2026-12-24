@@ -12,13 +12,6 @@
       "moduleDetection": "force",
       "noEmit": true,
       "strict": true,
-      "noImplicitAny": true,
-      "strictNullChecks": true,
-      "strictFunctionTypes": true,
-      "strictBindCallApply": true,
-      "strictPropertyInitialization": true,
-      "noImplicitThis": true,
-      "useUnknownInCatchVariables": true,
 
       "noUncheckedIndexedAccess": true,
       "noPropertyAccessFromIndexSignature": true,
@@ -27,12 +20,11 @@
       "noFallthroughCasesInSwitch": true,
 
       "verbatimModuleSyntax": true,
-      "allowSyntheticDefaultImports": true,
       "esModuleInterop": true,
 
       "noUnusedLocals": true,
       "noUnusedParameters": true,
       "erasableSyntaxOnly": true
    },
-   "include": ["src", "shared"]
+   "include": ["src", "shared", "tests/support/bunTest.d.ts"]
 }

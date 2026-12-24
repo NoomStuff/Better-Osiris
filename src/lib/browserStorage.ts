@@ -4,7 +4,7 @@ let hasWarnedAboutWriteFailure = false;
 
 export function readBrowserStorage(name: BrowserStorageName, key: string) {
    try {
-      return getStorage(name)?.getItem(key) ?? null;
+      return window[name].getItem(key);
    } catch {
       return null;
    }
@@ -12,7 +12,7 @@ export function readBrowserStorage(name: BrowserStorageName, key: string) {
 
 export function writeBrowserStorage(name: BrowserStorageName, key: string, value: string) {
    try {
-      getStorage(name)?.setItem(key, value);
+      window[name].setItem(key, value);
       return true;
    } catch (error) {
       if (!hasWarnedAboutWriteFailure) {
@@ -25,13 +25,9 @@ export function writeBrowserStorage(name: BrowserStorageName, key: string, value
 
 export function removeBrowserStorage(name: BrowserStorageName, key: string) {
    try {
-      getStorage(name)?.removeItem(key);
+      window[name].removeItem(key);
       return true;
    } catch {
       return false;
    }
-}
-
-function getStorage(name: BrowserStorageName) {
-   return typeof window === "undefined" ? null : window[name];
 }

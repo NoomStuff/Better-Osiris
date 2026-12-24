@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
-import { useClassNotificationsPreference } from "../hooks/useClassNotificationsPreference";
-import { CLASS_REMINDERS_KEY, REMINDER_MINUTES_KEY, getReminderMinutes } from "../lib/classReminders";
+import { useAlertPreference } from "../hooks/useAlertPreference";
+import { CLASS_REMINDER_ALERTS } from "../lib/notificationDelivery";
+import { REMINDER_MINUTES_KEY, getReminderMinutes } from "../lib/classReminders";
 import { writeBrowserStorage } from "../lib/browserStorage";
 import { ToggleSwitch } from "./ToggleSwitch";
 import { NumberField } from "./NumberField";
 import { SettingsItem } from "./SettingsCard";
 
 export function ClassReminderSettings() {
-   const preference = useClassNotificationsPreference(CLASS_REMINDERS_KEY);
+   const preference = useAlertPreference(CLASS_REMINDER_ALERTS);
    const [minutes, setMinutes] = useState(getReminderMinutes);
    useEffect(() => {
       const update = () => setMinutes(getReminderMinutes());

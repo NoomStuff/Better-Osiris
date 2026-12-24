@@ -1,5 +1,5 @@
 import { isoWeekNumber } from "../../shared/calendar";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type BrowserContext, type Page } from "@playwright/test";
 
 export const FIXED_NOW_ISO = "2026-06-16T09:45:00+02:00";
 export const WEEK_START_ISO = "2026-06-15";
@@ -134,11 +134,7 @@ export async function mockAppApis(page: Page) {
    let hasCustomToken = true;
 
    await page.route("**/api/roster/config", async (route) => {
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify({ timeZone: "Europe/Amsterdam" }),
-      });
+      await route.fulfill({ json: { timeZone: "Europe/Amsterdam" } });
    });
 
    await page.route("**/api/settings/osiris-token", async (route) => {
@@ -149,28 +145,32 @@ export async function mockAppApis(page: Page) {
          hasCustomToken = true;
       }
 
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify({
-            hasCustomToken,
-            hasBearerToken: hasCustomToken,
-            contextId: hasCustomToken ? "test-context" : null,
-            ...(method === "PUT" ? { verifiedBatch: createRosterBatch(0, 5) } : {}),
-         }),
-      });
+      await route.fulfill({ json: { ...tokenSettings(hasCustomToken), ...(method === "PUT" ? { verifiedBatch: createRosterBatch(0, 5) } : {}) } });
    });
 
-   await page.route("**/api/roster/weeks?*", async (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset") ?? "0");
-      const limit = Number(url.searchParams.get("limit") ?? "5");
+   await routeWeeks(page, createRosterBatch);
+}
 
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify(createRosterBatch(offset, limit)),
-      });
+/** The settings response for an account, or for no saved token. */
+export function tokenSettings(hasToken: boolean, contextId = "test-context") {
+   return { hasCustomToken: hasToken, hasBearerToken: hasToken, contextId: hasToken ? contextId : null };
+}
+
+type RosterBatch = ReturnType<typeof createRosterBatch>;
+interface FailedResponse {
+   status: number;
+   json: { error: string; code?: string; retryable?: boolean };
+}
+
+/** Answers every request for weeks with the batch or the failure that `respond` returns. */
+export async function routeWeeks(
+   target: Page | BrowserContext,
+   respond: (offset: number, limit: number) => RosterBatch | FailedResponse | Promise<RosterBatch | FailedResponse>
+) {
+   await target.route("**/api/roster/weeks?*", async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      const response = await respond(Number(params.get("offset")), Number(params.get("limit")));
+      await route.fulfill("weeks" in response ? { json: response } : response);
    });
 }
 
@@ -180,7 +180,6 @@ export function createRosterBatch(offset: number, limit: number) {
       limit,
       contextId: "test-context",
       fetchedAt: Date.now(),
-      hasMore: offset + limit < 50,
       timeZone: "Europe/Amsterdam",
       weeks: Array.from({ length: limit }, (_, index) => createWeek(offset + index)),
    };
@@ -236,10 +235,6 @@ export function createWeek(offset: number) {
             status: "scheduled",
          },
       ],
-      source: {
-         mode: "test",
-         note: "Generated browser-test roster data.",
-      },
    };
 }
 

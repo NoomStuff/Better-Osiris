@@ -36,8 +36,10 @@ export function iconSubset(): Plugin {
             if (!existsSync(file)) throw new Error(`Unknown icon fa-${style} fa-${name}. Use an explicit Font Awesome SVG name.`);
             const svg = readFileSync(file, "utf8")
                .replace(/<!--[\s\S]*?-->/g, "")
-               .trim();
-            css.push(`.fa-${style}.fa-${name}{--app-icon:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`);
+               .trim()
+               .replaceAll('"', "'")
+               .replace(/[#%<>]/g, encodeURIComponent);
+            css.push(`.fa-${style}.fa-${name}{--app-icon:url("data:image/svg+xml,${svg}")}`);
          }
          return css.join("\n");
       },

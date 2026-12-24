@@ -1,61 +1,38 @@
 import assert from "node:assert/strict";
-import { beforeEach, describe, it } from "node:test";
-import { getDefaultExpandedDays, getNextClassDay } from "./agendaPolicy.js";
-import type { Day, Week } from "../types/weeks.js";
-import { setRosterTimeZone } from "./rosterTimeZone.js";
+import { describe, it } from "node:test";
+import { classAt, createWeek, TODAY } from "../../tests/support/roster";
+import { getDefaultExpandedDays, getNextClassDay } from "./agendaPolicy";
+import { getDays, getPositionedClasses } from "./weekLayout";
 
-const days = ["2026-06-15", "2026-06-16", "2026-06-17"].map((key) => ({ key, date: new Date(`${key}T12:00:00`), classes: [] })) satisfies Day[];
-
-beforeEach(() => setRosterTimeZone("Europe/Amsterdam"));
+const MONDAY = "2026-06-15";
+const WEDNESDAY = "2026-06-17";
+const week = createWeek([classAt("monday", MONDAY, "09:00-10:00"), classAt("wednesday", WEDNESDAY, "09:00-10:00")]);
+const days = getDays(week.week, getPositionedClasses(week.classes)).slice(0, 3);
+const now = new Date(`${TODAY}T12:00:00+02:00`);
+const expanded = (...[mode, isHomeWeek, nextClassDay]: [Parameters<typeof getDefaultExpandedDays>[2], boolean, string | null]) => [
+   ...getDefaultExpandedDays(days, now, mode, isHomeWeek, nextClassDay),
+];
 
 void describe("agenda automatic folding", () => {
-   void it("single opens only the next class day regardless of home week", () => {
-      assert.deepEqual([...getDefaultExpandedDays(days, new Date("2026-06-16T12:00:00"), "single", true, "2026-06-16")], ["2026-06-16"]);
-      assert.deepEqual([...getDefaultExpandedDays(days, new Date("2026-06-23T12:00:00"), "single", false, "2026-06-23")], []);
+   void it("single opens only the next class day, and nothing when that day is not in this week", () => {
+      assert.deepEqual(expanded("single", false, WEDNESDAY), [WEDNESDAY]);
+      assert.deepEqual(expanded("single", true, "2026-06-23"), []);
+      assert.deepEqual(expanded("single", true, null), []);
    });
-
-   void it("all opens every shown day", () => {
-      assert.deepEqual(
-         [...getDefaultExpandedDays(days, new Date("2026-06-16T12:00:00"), "all", true, null)],
-         days.map((day) => day.key)
-      );
-   });
-
-   void it("smart opens today and future days with classes, but not past days", () => {
-      const classPlaceholder = {} as Day["classes"][number];
-      const [past, today, future] = days;
-      assert.ok(past && today && future);
-      const daysWithClasses: Day[] = [{ ...past, classes: [classPlaceholder] }, today, { ...future, classes: [classPlaceholder] }];
-
-      assert.deepEqual([...getDefaultExpandedDays(daysWithClasses, new Date("2026-06-16T12:00:00"), "smart", true, null)], ["2026-06-16", "2026-06-17"]);
-   });
+   void it("all opens every shown day", () => assert.deepEqual(expanded("all", true, null), [MONDAY, TODAY, WEDNESDAY]));
+   void it("smart opens today and later days with classes in the home week", () => assert.deepEqual(expanded("smart", true, null), [TODAY, WEDNESDAY]));
+   void it("smart opens every day with classes in another week", () => assert.deepEqual(expanded("smart", false, null), [MONDAY, WEDNESDAY]));
 });
 
-for (const mode of ["smart"] as const) {
-   for (const now of ["2026-06-09T12:00:00+02:00", "2026-06-20T12:00:00+02:00", "2026-06-23T12:00:00+02:00"]) {
-      void it(`${mode} opens nonempty days outside the home week at ${now}`, () => {
-         const populatedDays = days.map((day, index) => ({ ...day, classes: index === 1 ? [] : [{} as Day["classes"][number]] }));
-         assert.deepEqual([...getDefaultExpandedDays(populatedDays, new Date(now), mode, false, null)], ["2026-06-15", "2026-06-17"]);
-      });
-   }
-}
-
-void it("single opens the next class day in another week and closes everything when no next class is known", () => {
-   assert.deepEqual([...getDefaultExpandedDays(days, new Date("2026-06-14T12:00:00+02:00"), "single", false, "2026-06-16")], ["2026-06-16"]);
-   assert.deepEqual([...getDefaultExpandedDays(days, new Date("2026-06-14T12:00:00+02:00"), "single", true, null)], []);
-});
-
-void it("finds the earliest future noncancelled class across known weeks", () => {
+void it("finds the earliest class ahead that is not cancelled across known weeks", () => {
    const weeks = [
-      { classes: [{ start: "2026-06-23T10:00:00", status: "scheduled" }] },
-      {
-         classes: [
-            { start: "2026-06-15T10:00:00", status: "scheduled" },
-            { start: "2026-06-16T10:00:00", status: "cancelled" },
-            { start: "2026-06-17T10:00:00", status: "changed" },
-         ],
-      },
-   ] as Week[];
-   assert.equal(getNextClassDay(weeks, new Date("2026-06-16T09:00:00+02:00")), "2026-06-17");
+      createWeek([classAt("later", "2026-06-23", "10:00-11:00")], "2026-06-22"),
+      createWeek([
+         classAt("past", MONDAY, "10:00-11:00"),
+         classAt("cancelled", TODAY, "13:00-14:00", { status: "cancelled" }),
+         classAt("next", WEDNESDAY, "10:00-11:00"),
+      ]),
+   ];
+   assert.equal(getNextClassDay(weeks, now), WEDNESDAY);
    assert.equal(getNextClassDay(weeks, new Date("2026-06-24T09:00:00+02:00")), null);
 });

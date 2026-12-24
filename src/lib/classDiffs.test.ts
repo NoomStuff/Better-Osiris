@@ -1,204 +1,100 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
-import { applySessionClassDiffs, reconcileWeeks, type SessionClassDiffsByWeek } from "./classDiffs.js";
-import type { Class, Week } from "../types/weeks";
+import { beforeEach, describe, it } from "node:test";
+import { classAt, createClass, createWeek, TODAY } from "../../tests/support/roster";
+import type { Week } from "../types/weeks";
+import { applySessionClassDiffs, reconcileWeeks, type SessionClassDiffsByWeek } from "./classDiffs";
 
-void describe("session roster diff states", () => {
-   void it("retains a previously confirmed cancellation when the upstream row disappears", () => {
-      const previous = createWeek([createClass({ status: "cancelled" })]);
-      const next = createWeek([]);
-      const changes: SessionClassDiffsByWeek = new Map();
-      assert.deepEqual(recordSessionClassDiffs(previous, next, changes), []);
-      assert.equal(applySessionClassDiffs(next, changes).classes[0]?.status, "cancelled");
+let raw: ReadonlyMap<string, Week>;
+let changes: SessionClassDiffsByWeek;
+
+/** Feeds one server response through reconciliation, like the repository does. Returns what it would notify about. */
+function receive(...weeks: Week[]) {
+   const result = reconcileWeeks(raw, weeks, changes);
+   raw = result.rawWeeks;
+   changes = result.changes;
+   return result.notifications.map((diff) => [diff.schoolClass.id, diff.status, diff.previousClass?.room ?? null]);
+}
+function displayed(start = "2026-06-15") {
+   const week = raw.get(start);
+   assert.ok(week);
+   return applySessionClassDiffs(week, changes).classes.map((item) => [item.id, item.status, item.previous?.room ?? null]);
+}
+const withRoom = (room: string) => createWeek([createClass({ room })]);
+
+void describe("changes seen during a session", () => {
+   beforeEach(() => {
+      raw = new Map();
+      changes = new Map();
    });
 
-   void it("keeps same-id schoolClass edits marked as changed across later refreshes", () => {
-      const previous = createWeek([createClass({ id: "class-1", room: "A101" })]);
-      const next = createWeek([createClass({ id: "class-1", room: "B202" })]);
-      const later = createWeek([createClass({ id: "class-1", room: "B202" })]);
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      recordSessionClassDiffs(previous, next, diffs);
-
-      const displayNext = applySessionClassDiffs(next, diffs);
-      const displayLater = applySessionClassDiffs(later, diffs);
-      const displayedNextClass = displayNext.classes[0];
-      const displayedLaterClass = displayLater.classes[0];
-
-      assert.equal(displayedNextClass?.status, "changed");
-      assert.equal(displayedNextClass.previous.room, "A101");
-      assert.equal(displayedLaterClass?.status, "changed");
-      assert.equal(displayedLaterClass.previous.room, "A101");
+   void it("keeps comparing with the first version a class had, through further edits and refreshes", () => {
+      receive(withRoom("A"));
+      assert.deepEqual(receive(withRoom("B")), [["class", "changed", "A"]]);
+      assert.deepEqual(receive(withRoom("C")), [["class", "changed", "B"]]);
+      assert.deepEqual(receive(withRoom("C")), []);
+      assert.deepEqual(displayed(), [["class", "changed", "A"]]);
    });
 
-   void it("keeps classes that vanish from the roster visible as cancelled", () => {
-      const previous = createWeek([createClass({ id: "class-1" }), createClass({ id: "class-2", title: "Databases" })]);
-      const next = createWeek([createClass({ id: "class-2", title: "Databases" })]);
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      recordSessionClassDiffs(previous, next, diffs);
-
-      const display = applySessionClassDiffs(next, diffs);
-      const cancelledClass = display.classes.find((schoolClass) => schoolClass.id === "class-1");
-
-      assert.equal(display.classes.length, 2);
-      assert.equal(cancelledClass?.status, "cancelled");
+   void it("forgets a change once the class is back to its first version, but still notifies", () => {
+      receive(withRoom("A"));
+      receive(withRoom("B"));
+      assert.deepEqual(receive(withRoom("A")), [["class", "changed", "B"]]);
+      assert.deepEqual(displayed(), [["class", "scheduled", null]]);
+      assert.equal(changes.size, 0);
    });
 
-   void it("does not infer identity from a similar replacement", () => {
-      const previous = createWeek([createClass({ id: "old-id", start: "2026-06-16T09:00:00", end: "2026-06-16T10:30:00" })]);
-      const next = createWeek([createClass({ id: "new-id", start: "2026-06-16T13:00:00", end: "2026-06-16T14:30:00" })]);
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      recordSessionClassDiffs(previous, next, diffs);
-
-      const display = applySessionClassDiffs(next, diffs);
-
-      assert.equal(display.classes.find((item) => item.id === "old-id")?.status, "cancelled");
-      assert.equal(display.classes.find((item) => item.id === "new-id")?.status, "added");
-      assert.equal(display.classes.find((item) => item.id === "new-id")?.previous, undefined);
+   void it("shows a class that vanished as cancelled and restores it when it returns", () => {
+      const both = createWeek([createClass({ id: "gone" }), createClass({ id: "stays" })]);
+      receive(both);
+      assert.deepEqual(receive(createWeek([createClass({ id: "stays" })])), [["gone", "cancelled", "B12"]]);
+      assert.deepEqual(displayed(), [
+         ["stays", "scheduled", null],
+         ["gone", "cancelled", "B12"],
+      ]);
+      receive(both);
+      assert.deepEqual(displayed(), [
+         ["gone", "scheduled", null],
+         ["stays", "scheduled", null],
+      ]);
    });
 
-   void it("marks unmatched new classes as added without inventing a previous snapshot", () => {
-      const previous = createWeek([createClass({ id: "existing" })]);
-      const added = createClass({ id: "new-class", title: "Databases", subject: "SQL" });
-      const next = createWeek([createClass({ id: "existing" }), added]);
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      const recorded = recordSessionClassDiffs(previous, next, diffs);
-      const displayed = applySessionClassDiffs(next, diffs).classes.find((schoolClass) => schoolClass.id === added.id);
-
-      assert.equal(recorded.find((diff) => diff.schoolClass.id === added.id)?.status, "added");
-      assert.equal(displayed?.status, "added");
-      assert.equal(displayed.previous, undefined);
+   void it("shows a cancellation from OSIRIS and keeps it, without a second alert, when the row disappears", () => {
+      receive(createWeek([createClass()]));
+      assert.deepEqual(receive(createWeek([createClass({ status: "cancelled" })])), [["class", "cancelled", "B12"]]);
+      assert.deepEqual(receive(createWeek()), []);
+      assert.deepEqual(displayed(), [["class", "cancelled", "B12"]]);
    });
 
-   void it("clears an added diff when the class disappears again", () => {
-      const original = createWeek([]);
-      const added = createWeek([createClass({ id: "new-class" })]);
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      recordSessionClassDiffs(original, added, diffs);
-      const recorded = recordSessionClassDiffs(added, original, diffs);
-
-      assert.equal(recorded[0]?.status, "cancelled");
-      assert.equal(recorded[0].previousClass?.id, "new-class");
-      assert.equal(diffs.size, 0);
-      assert.deepEqual(applySessionClassDiffs(original, diffs).classes, []);
+   void it("treats a look-alike with another ID as a cancellation and an addition, never as a change", () => {
+      receive(createWeek([classAt("old", TODAY, "09:00-10:30")]));
+      receive(createWeek([classAt("new", TODAY, "13:00-14:30")]));
+      assert.deepEqual(displayed(), [
+         ["new", "added", null],
+         ["old", "cancelled", "B12"],
+      ]);
    });
 
-   void it("preserves the first original snapshot across multiple edits", () => {
-      const first = createWeek([createClass({ room: "A101" })]);
-      const second = createWeek([createClass({ room: "B202" })]);
-      const third = createWeek([createClass({ room: "C303" })]);
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      recordSessionClassDiffs(first, second, diffs);
-      recordSessionClassDiffs(second, third, diffs);
-
-      const display = applySessionClassDiffs(third, diffs);
-      const displayedClass = display.classes[0];
-
-      assert.equal(displayedClass?.previous?.room, "A101");
-      assert.equal(displayedClass.room, "C303");
+   void it("drops an added class that disappears again", () => {
+      receive(createWeek());
+      assert.deepEqual(receive(createWeek([createClass()])), [["class", "added", null]]);
+      assert.deepEqual(receive(createWeek()), [["class", "cancelled", "B12"]]);
+      assert.deepEqual(displayed(), []);
+      assert.equal(changes.size, 0);
    });
 
-   void it("records a native OSIRIS cancellation on a schoolClass that remains in the payload", () => {
-      const previous = createWeek([createClass()]);
-      const next = createWeek([createClass({ status: "cancelled" })]);
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      const recorded = recordSessionClassDiffs(previous, next, diffs);
-      const display = applySessionClassDiffs(next, diffs);
-
-      assert.equal(recorded[0]?.status, "cancelled");
-      assert.equal(display.classes[0]?.status, "cancelled");
+   void it("follows a class that moves to another week instead of cancelling it", () => {
+      const original = createWeek([createClass()]);
+      receive(original);
+      assert.deepEqual(receive(createWeek([classAt("class", "2026-06-23", "10:30-12:00")], "2026-06-22")), [["class", "changed", "B12"]]);
+      assert.deepEqual(displayed(), []);
+      assert.deepEqual(displayed("2026-06-22"), [["class", "changed", "B12"]]);
+      assert.equal(original.classes.length, 1, "Reconciliation must not mutate the week it was given");
    });
 
-   void it("removes a session change when the schoolClass returns to its original state", () => {
-      const original = createWeek([createClass({ id: "class-1" })]);
-      const changed = createWeek([createClass({ id: "class-1", room: "B202" })]);
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      recordSessionClassDiffs(original, changed, diffs);
-      assert.equal(diffs.get("2026-06-15")?.size, 1);
-      const reverted = recordSessionClassDiffs(changed, original, diffs);
-      assert.equal(reverted[0]?.status, "changed");
-      assert.equal(reverted[0].previousClass?.room, "B202");
-      assert.equal(diffs.size, 0);
-      assert.equal(applySessionClassDiffs(original, diffs).classes[0]?.status, "scheduled");
-   });
-
-   void it("clears an ID-changing move when the original schoolClass returns", () => {
-      const original = createWeek([createClass({ id: "old-id", start: "2026-06-16T09:00:00", end: "2026-06-16T10:30:00" })]);
-      const moved = createWeek([createClass({ id: "new-id", start: "2026-06-16T13:00:00", end: "2026-06-16T14:30:00" })]);
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      recordSessionClassDiffs(original, moved, diffs);
-      recordSessionClassDiffs(moved, original, diffs);
-
-      const display = applySessionClassDiffs(original, diffs);
-      assert.equal(diffs.size, 0);
-      assert.equal(display.classes.length, 1);
-      const revertedClass = display.classes[0];
-      assert.ok(revertedClass);
-      assert.equal(revertedClass.id, "old-id");
-      assert.equal(revertedClass.status, "scheduled");
-   });
-
-   void it("does not guess when multiple vanished classes are equally plausible", () => {
-      const first = createClass({ id: "first", title: "Math", subject: "Math", teacher: "Teacher" });
-      const second = createClass({ id: "second", title: "Math", subject: "Math", teacher: "Teacher" });
-      const replacement = createClass({ id: "replacement", title: "Math", subject: "Math", teacher: "Teacher" });
-      const diffs: SessionClassDiffsByWeek = new Map();
-
-      const recorded = recordSessionClassDiffs(createWeek([first, second]), createWeek([replacement]), diffs);
-      assert.equal(
-         recorded.some((diff) => diff.schoolClass.id === "replacement" && diff.status === "changed"),
-         false
-      );
-      assert.equal(
-         recorded.some((diff) => diff.schoolClass.id === "replacement" && diff.status === "added"),
-         true
-      );
+   void it("does not mark the classes of a week it sees for the first time", () => {
+      receive(createWeek([createClass({ id: "old" })]));
+      assert.deepEqual(receive(createWeek([classAt("new", "2026-06-23", "09:00-10:00")], "2026-06-22")), []);
+      assert.deepEqual(displayed("2026-06-22"), [["new", "scheduled", null]]);
+      assert.deepEqual(displayed(), [["old", "scheduled", null]]);
    });
 });
-
-function createWeek(classes: Class[]): Week {
-   return {
-      week: {
-         offset: 0,
-         number: 25,
-         start: "2026-06-15",
-         end: "2026-06-21",
-      },
-      classes,
-   };
-}
-
-function createClass(overrides: Partial<Class> = {}): Class {
-   const item = {
-      id: "schoolClass",
-      title: "Programming",
-      subject: "TypeScript",
-      start: "2026-06-16T09:00:00",
-      end: "2026-06-16T10:30:00",
-      teacher: "Teacher",
-      room: "A101",
-      location: "Main building",
-      description: "Class",
-      status: "scheduled" as const,
-      ...overrides,
-   };
-   const { previous, ...details } = item;
-   if (details.status === "changed") return { ...details, status: details.status, previous: previous ?? { ...details, status: "scheduled" } };
-   if (details.status === "cancelled") return { ...details, status: "cancelled", ...(previous ? { previous } : {}) };
-   return { ...details, status: details.status };
-}
-
-function recordSessionClassDiffs(previous: Week, next: Week, changes: SessionClassDiffsByWeek) {
-   const result = reconcileWeeks(new Map([[previous.week.start, previous]]), [next], changes);
-   changes.clear();
-   result.changes.forEach((diffs, date) => changes.set(date, diffs));
-   return result.notifications;
-}

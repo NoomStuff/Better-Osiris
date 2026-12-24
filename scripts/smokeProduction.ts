@@ -64,6 +64,12 @@ try {
    const asset = await fetch(base + script);
    assert.equal(asset.status, 200);
    assert.match(asset.headers.get("cache-control") ?? "", /immutable/);
+   const deepLink = await fetch(base + "/some/page");
+   assert.equal(await deepLink.text(), html);
+   assert.equal(deepLink.headers.get("cache-control"), "no-cache");
+   const unknown = await fetch(base + "/api/unknown/route");
+   assert.equal(unknown.status, 404);
+   assert.equal(((await unknown.json()) as { error: string }).error, "API route not found.");
    const invalid = await fetch(base + "/api/settings/osiris-token", { method: "PUT", headers: { "Content-Type": "application/json" }, body: "{" });
    assert.equal(invalid.status, 400);
    assert.match(invalid.headers.get("cache-control") ?? "", /private, no-store/);
@@ -116,7 +122,6 @@ try {
          urls.every((url) => !new URL(url).pathname.startsWith("/api/")),
          "The worker must never cache credentialed API responses"
       );
-      await context.setOffline(false);
       await page.reload();
       await page.getByRole("button", { name: "Open settings" }).click();
       await page.getByRole("tab", { name: "Access" }).click();

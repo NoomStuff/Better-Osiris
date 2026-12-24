@@ -1,4 +1,5 @@
 import { ApiError } from "./errors.js";
+
 export interface OsirisTeacher {
    naam: string;
 }
@@ -13,7 +14,6 @@ export interface OsirisRosterEntry {
    locatie: string;
    locatie_adres: string;
    docenten: OsirisTeacher[];
-   actueel: "J" | "N";
    status?: string;
    roosterstatus?: string;
    status_omschrijving?: string;
@@ -34,7 +34,6 @@ export interface OsirisWeek {
 export interface OsirisRosterResponse {
    items: OsirisWeek[];
    offset: number;
-   fetchedAt?: number;
 }
 
 export function parseOsirisRosterResponse(value: unknown): OsirisRosterResponse {
@@ -64,11 +63,6 @@ function parseDay(value: unknown, path: string): OsirisDay {
 
 function parseEntry(value: unknown, path: string): OsirisRosterEntry {
    const record = readRecord(value, path);
-   const actueel = readString(record["actueel"], `${path}.actueel`);
-   if (actueel !== "J" && actueel !== "N") {
-      throw invalidResponse(`${path}.actueel must be "J" or "N".`);
-   }
-
    return {
       id_rooster: readString(record["id_rooster"], `${path}.id_rooster`),
       datum: readDate(record["datum"], `${path}.datum`),
@@ -79,7 +73,6 @@ function parseEntry(value: unknown, path: string): OsirisRosterEntry {
       locatie: readString(record["locatie"], `${path}.locatie`),
       locatie_adres: readString(record["locatie_adres"], `${path}.locatie_adres`),
       docenten: readArray(record["docenten"], `${path}.docenten`).map((teacher, index) => parseTeacher(teacher, `${path}.docenten[${index}]`)),
-      actueel,
       ...readStatusHints(record),
    };
 }

@@ -80,7 +80,7 @@ export default tseslint.config(
       },
    },
    {
-      files: ["server.ts", "server/**/*.ts", "scripts/**/*.ts"],
+      files: ["server.ts", "scripts/**/*.ts"],
       languageOptions: {
          globals: globals.node,
       },

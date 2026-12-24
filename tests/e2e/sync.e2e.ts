@@ -1,15 +1,14 @@
-import { expect, test, FIXED_NOW_ISO, installFixedClock, createRosterBatch, createShiftedRosterBatch, openSettings } from "../support/app";
+import { expect, test, createRosterBatch, createShiftedRosterBatch, FIXED_NOW_ISO, installFixedClock, openSettings, routeWeeks } from "../support/app";
 
 test("background sync retries quietly until the saved roster is stale and recovers without a warning flicker", async ({ page }) => {
    let fail = false;
    let attempts = 0;
-   await page.route("**/api/roster/weeks?*", (route) => {
+   await routeWeeks(page, (offset, limit) => {
       attempts += 1;
-      if (fail) return route.fulfill({ status: 503, json: { error: "Unavailable", retryable: true } });
-      const url = new URL(route.request().url());
-      const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
+      if (fail) return { status: 503, json: { error: "Unavailable", retryable: true } };
+      const batch = createRosterBatch(offset, limit);
       batch.fetchedAt = new Date(FIXED_NOW_ISO).getTime();
-      return route.fulfill({ json: batch });
+      return batch;
    });
    await page.goto("/");
    await expect(page.locator(".grid-class").first()).toBeVisible();
@@ -75,11 +74,8 @@ test("an aborted credential request cannot restore stale roster data", async ({ 
       });
    });
 
-   await page.route("**/api/roster/weeks?*", async (route) => {
+   await routeWeeks(page, async (offset, limit) => {
       const requestedTokenVersion = tokenVersion;
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset") ?? "0");
-      const limit = Number(url.searchParams.get("limit") ?? "5");
 
       if (requestedTokenVersion === 1 && offset === 0) {
          await initialRequestGate;
@@ -90,7 +86,7 @@ test("an aborted credential request cannot restore stale roster data", async ({ 
       if (firstLesson) {
          firstLesson.title = `TOKEN_${requestedTokenVersion}_TITLE`;
       }
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(batch) });
+      return batch;
    });
 
    await page.goto("/");
@@ -135,9 +131,8 @@ test("switching credentials in another tab discards account data and diff histor
       });
    });
    await context.route("**/api/roster/config", (route) => route.fulfill({ json: { timeZone: "Europe/Amsterdam" } }));
-   await context.route("**/api/roster/weeks?*", async (route) => {
-      const url = new URL(route.request().url());
-      const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));
+   await routeWeeks(context, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
       batch.contextId = account;
       batch.weeks.forEach((week) =>
          week.classes.forEach((item) => {
@@ -145,7 +140,7 @@ test("switching credentials in another tab discards account data and diff histor
             item.title = account + item.title;
          })
       );
-      await route.fulfill({ json: batch });
+      return batch;
    });
    await page.goto("/");
    await expect(page.locator(".grid-class").first()).toContainText("ASOURCE");
@@ -196,16 +191,14 @@ test("downloaded future weeks survive a reload while roster requests are offline
 test("Sunday changes remain in the previous week after a Monday reload", async ({ page }) => {
    let removed = false;
    let monday = false;
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset"));
-      const batch = createRosterBatch(offset + (monday ? 1 : 0), Number(url.searchParams.get("limit")));
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset + (monday ? 1 : 0), limit);
       batch.offset = offset;
       batch.weeks.forEach((week) => {
          if (week.week.start === "2026-06-22" || (removed && week.week.start === "2026-06-15")) week.classes = [];
          if (monday) week.week.offset -= 1;
       });
-      return route.fulfill({ json: batch });
+      return batch;
    });
    await page.addInitScript(() => {
       localStorage.setItem("test-clock", localStorage.getItem("test-clock") ?? "2026-06-21T23:55:00+02:00");
@@ -227,12 +220,11 @@ test("Sunday changes remain in the previous week after a Monday reload", async (
 
 test("next-week source data remains instantly available from cache during a failed reload", async ({ page }) => {
    let offline = false;
-   await page.route("**/api/roster/weeks?*", (route) => {
-      if (offline) return route.fulfill({ status: 503, json: { error: "Temporarily unavailable", retryable: true } });
-      const url = new URL(route.request().url());
-      const batch = createShiftedRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")), 1);
+   await routeWeeks(page, (offset, limit) => {
+      if (offline) return { status: 503, json: { error: "Temporarily unavailable", retryable: true } };
+      const batch = createShiftedRosterBatch(offset, limit, 1);
       batch.fetchedAt = new Date(FIXED_NOW_ISO).getTime();
-      return route.fulfill({ json: batch });
+      return batch;
    });
    await page.goto("/");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
@@ -250,14 +242,12 @@ test("an advanced source discovered by prefetch still exposes the active request
    const release = new Promise<void>((resolve) => {
       releaseActive = resolve;
    });
-   await page.route("**/api/roster/weeks?*", async (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset"));
+   await routeWeeks(page, async (offset, limit) => {
       if (offset === 0) {
          await release;
-         return route.fulfill({ status: 503, json: { error: "Active batch unavailable" } });
+         return { status: 503, json: { error: "Active batch unavailable" } };
       }
-      return route.fulfill({ json: createShiftedRosterBatch(offset, Number(url.searchParams.get("limit")), 1) });
+      return createShiftedRosterBatch(offset, limit, 1);
    });
    await page.goto("/");
    releaseActive?.();
@@ -273,10 +263,8 @@ test("an older overlapping batch cannot overwrite a newer week refresh", async (
    const olderGate = new Promise<void>((resolve) => {
       releaseOlder = resolve;
    });
-   await page.route("**/api/roster/weeks?*", async (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset"));
-      const batch = createShiftedRosterBatch(offset, Number(url.searchParams.get("limit")), 1);
+   await routeWeeks(page, async (offset, limit) => {
+      const batch = createShiftedRosterBatch(offset, limit, 1);
       batch.fetchedAt = baseline;
       if (refreshing && offset === 0) {
          await olderGate;
@@ -289,7 +277,7 @@ test("an older overlapping batch cannot overwrite a newer week refresh", async (
          const schoolClass = batch.weeks[0]?.classes[0];
          if (schoolClass) schoolClass.room = "FRESH_ROOM";
       }
-      return route.fulfill({ json: batch });
+      return batch;
    });
    await page.goto("/");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { useControlTooltip } from "../hooks/useControlTooltip";
 import { useHoldRepeat } from "../hooks/useHoldRepeat";
-import { APP_SHORTCUT_LABELS } from "../lib/appShortcuts";
+import { APP_SHORTCUTS } from "../lib/appShortcuts";
 import { formatWeekLabel } from "../lib/weekPolicy";
 import { TooltipContent } from "./Tooltip";
 import { IconButton } from "./IconButton";
@@ -49,7 +49,7 @@ export const WeekNavigator = memo(function WeekNavigator({
             className="weekbar__step"
             icon="fa-solid fa-chevron-left"
             label="Previous week"
-            shortcut={APP_SHORTCUT_LABELS.previousWeek}
+            shortcut={APP_SHORTCUTS.previousWeek.label}
             activationId="previous-week"
             tooltipPlacement="bottom"
             hoverEffect="nudge-left"
@@ -67,7 +67,7 @@ export const WeekNavigator = memo(function WeekNavigator({
             >
                <span className="weekbar__label">{label}</span>
                <span className="weekbar__title">{title}</span>
-               <TooltipContent {...tooltip} placement="bottom" label={weekTooltip} shortcut={APP_SHORTCUT_LABELS.currentWeek} />
+               <TooltipContent {...tooltip} placement="bottom" label={weekTooltip} shortcut={APP_SHORTCUTS.currentWeek.label} />
             </button>
          </h2>
 
@@ -76,7 +76,7 @@ export const WeekNavigator = memo(function WeekNavigator({
             className="weekbar__step"
             icon="fa-solid fa-chevron-right"
             label="Next week"
-            shortcut={APP_SHORTCUT_LABELS.nextWeek}
+            shortcut={APP_SHORTCUTS.nextWeek.label}
             activationId="next-week"
             tooltipPlacement="bottom"
             hoverEffect="nudge-right"

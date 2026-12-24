@@ -1,10 +1,11 @@
-import { useClassNotificationsPreference } from "../hooks/useClassNotificationsPreference";
+import { useAlertPreference } from "../hooks/useAlertPreference";
+import { CLASS_CHANGE_ALERTS } from "../lib/notificationDelivery";
 import { ClassReminderSettings } from "./ClassReminderSettings";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
 import { ToggleSwitch } from "./ToggleSwitch";
 
 export function NotificationSettings() {
-   const notifications = useClassNotificationsPreference();
+   const notifications = useAlertPreference(CLASS_CHANGE_ALERTS);
    const notificationDetail = !notifications.isSupported
       ? "This browser can't show notifications. On iPhone or iPad, add this app to your Home Screen and open it there."
       : notifications.isBlocked

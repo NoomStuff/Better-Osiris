@@ -12,14 +12,14 @@ import type { WeekTransitionDirection } from "../hooks/useWeekNavigation";
 import { useDayPager, type DayPager } from "../hooks/useDayPager";
 
 interface GridViewProps {
-   inert?: boolean;
+   inert: boolean;
    /** The direction the week was entered from, so a swipe continues from the matching edge. */
-   entered?: WeekTransitionDirection;
-   pagerRef?: RefObject<DayPager | null>;
+   entered: WeekTransitionDirection;
+   pagerRef: RefObject<DayPager | null>;
    /** Fits every day on a phone instead of paging through them. */
-   squishDays?: boolean;
+   squishDays: boolean;
    /** The day a paged phone grid rests on, kept across weeks. */
-   dayRef?: RefObject<number | null>;
+   dayRef: RefObject<number | null>;
    days: Day[];
    zoom: GridZoom;
    hours: GridHourRange;
@@ -41,7 +41,7 @@ const PHONE_WINDOW_DAYS = 3.15;
 
 type GridStyle = CSSProperties & { "--grid-day-count": number; "--grid-window-days"?: number };
 
-export function GridView({ inert, entered = "default", pagerRef, squishDays = false, dayRef, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
+export function GridView({ inert, entered, pagerRef, squishDays, dayRef, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
    const [animateZoom, setAnimateZoom] = useState(false);
    const previousZoomRef = useRef<GridZoom | null>(null);
    const shellRef = useRef<HTMLDivElement | null>(null);
@@ -63,15 +63,9 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
    const isPaged = !fitsAllDays && days.length > PHONE_WINDOW_DAYS;
    const windowDays = fitsAllDays ? days.length : PHONE_WINDOW_DAYS;
    // Another week opens on the same days as the one before it. Opening the app or going home shows today.
-   const [initialDay] = useState(() => {
-      if (entered !== "default" && dayRef?.current != null) return dayRef.current;
-      return Math.max(
-         0,
-         days.findIndex((day) => day.key === todayKey)
-      );
-   });
-   const fallbackDayRef = useRef<number | null>(null);
-   useDayPager(shellRef, days.length, isPaged, dayRef ?? fallbackDayRef, initialDay, pagerRef);
+   const [keepsDay] = useState(entered !== "default");
+   const todayIndex = days.findIndex((day) => day.key === todayKey);
+   useDayPager(shellRef, { dayCount: days.length, enabled: isPaged, dayRef, firstDay: Math.max(0, todayIndex), keepsDay, pagerRef });
 
    useEffect(() => {
       if (previousZoomRef.current && previousZoomRef.current !== zoomId) {
@@ -90,7 +84,7 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
          aria-label="Weekly timetable grid"
          style={{ "--grid-day-count": days.length, "--grid-window-days": windowDays } as GridStyle}
       >
-         <div className="grid-header" style={{ "--grid-day-count": days.length } as GridStyle}>
+         <div className="grid-header">
             <div className="grid-header__time" />
             {days.map((group) => (
                <div
@@ -134,7 +128,7 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                   ))}
                </div>
 
-               <div className="grid-days" style={{ "--grid-day-count": days.length } as GridStyle}>
+               <div className="grid-days">
                   {showNowLine ? (
                      <div
                         aria-hidden="true"
@@ -153,17 +147,6 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                         role="group"
                         aria-labelledby={`grid-day-${group.key}`}
                      >
-                        {timeMarks.map((minutes) => (
-                           <div
-                              className="grid-line"
-                              key={minutes}
-                              data-major={minutes % 60 === 0}
-                              data-visible={minutes % zoom.interval === 0}
-                              style={{ top: `${getOffsetPercent(minutes)}%` }}
-                              aria-hidden="true"
-                           />
-                        ))}
-
                         {group.classes.map((schoolClass) => {
                            const start = getMinutesFromMidnight(schoolClass.startDate);
                            const end = getMinutesFromMidnight(schoolClass.endDate);
@@ -185,7 +168,7 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                               fullDayLabel.format(schoolClass.startDate),
                               timeRange,
                               schoolClass.teacher,
-                              getClassLocationLabel(schoolClass),
+                              whereLabel,
                               schoolClass.status === "scheduled" ? "" : schoolClass.status,
                            ]
                               .filter(Boolean)
@@ -233,6 +216,17 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                            );
                         })}
                      </div>
+                  ))}
+
+                  {timeMarks.map((minutes) => (
+                     <div
+                        className="grid-line"
+                        key={minutes}
+                        data-major={minutes % 60 === 0}
+                        data-visible={minutes % zoom.interval === 0}
+                        style={{ top: `${getOffsetPercent(minutes)}%` }}
+                        aria-hidden="true"
+                     />
                   ))}
                </div>
             </div>

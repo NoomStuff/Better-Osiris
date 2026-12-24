@@ -1,12 +1,14 @@
 import {
    expect,
    test,
-   openSettings,
-   OSIRIS_BEARER_TOKEN_HELP_URL,
-   installCachedLastWeek,
    createRosterBatch,
    createShiftedRosterBatch,
+   installCachedLastWeek,
+   openSettings,
+   OSIRIS_BEARER_TOKEN_HELP_URL,
+   routeWeeks,
    swipeWeek,
+   tokenSettings,
 } from "../support/app";
 
 test("settings dialog opens, resets token state, and closes", async ({ page }) => {
@@ -220,11 +222,7 @@ test("settings keeps a rejected token editable", async ({ page }) => {
          return;
       }
 
-      await route.fulfill({
-         status: 401,
-         contentType: "application/json",
-         body: JSON.stringify({ code: "AUTH_REQUIRED", error: "OSIRIS rejected the token.", retryable: false }),
-      });
+      await route.fulfill({ status: 401, json: { code: "AUTH_REQUIRED", error: "OSIRIS rejected the token.", retryable: false } });
    });
 
    await page.goto("/");
@@ -252,28 +250,13 @@ test("an expired saved token shows the expired-token screen until a fresh one is
       }
 
       await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify({
-            hasCustomToken,
-            hasBearerToken: hasCustomToken,
-            contextId: hasCustomToken ? "test-context" : null,
-            ...(route.request().method() === "PUT" ? { verifiedBatch: createRosterBatch(0, 5) } : {}),
-         }),
+         json: { ...tokenSettings(hasCustomToken), ...(route.request().method() === "PUT" ? { verifiedBatch: createRosterBatch(0, 5) } : {}) },
       });
    });
-   await page.route("**/api/roster/weeks?*", async (route) => {
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset") ?? "0");
-      const limit = Number(url.searchParams.get("limit") ?? "5");
+   await routeWeeks(page, (offset, limit) => {
       if (offset === 0 && !homeBatchLoaded) {
          homeBatchLoaded = true;
-         await route.fulfill({
-            status: 200,
-            contentType: "application/json",
-            body: JSON.stringify(createRosterBatch(offset, limit)),
-         });
-         return;
+         return createRosterBatch(offset, limit);
       }
 
       if (!tokenRejected && offset === 0) {
@@ -283,19 +266,10 @@ test("an expired saved token shows the expired-token screen until a fresh one is
       }
 
       if (!tokenRejected || hasCustomToken) {
-         await route.fulfill({
-            status: 200,
-            contentType: "application/json",
-            body: JSON.stringify(createRosterBatch(offset, limit)),
-         });
-         return;
+         return createRosterBatch(offset, limit);
       }
 
-      await route.fulfill({
-         status: 401,
-         contentType: "application/json",
-         body: JSON.stringify({ code: "UPSTREAM_AUTH_FAILED", error: "OSIRIS rejected the saved token.", retryable: false }),
-      });
+      return { status: 401, json: { code: "UPSTREAM_AUTH_FAILED", error: "OSIRIS rejected the saved token.", retryable: false } };
    });
 
    await page.goto("/");
@@ -325,20 +299,12 @@ test("missing bearer token shows an entry overlay without requesting roster data
    let rosterWasRequested = false;
 
    await page.route("**/api/settings/osiris-token", async (route) => {
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify({ hasCustomToken: false, hasBearerToken: false, contextId: null }),
-      });
+      await route.fulfill({ json: tokenSettings(false) });
    });
 
-   await page.route("**/api/roster/weeks?*", async (route) => {
+   await routeWeeks(page, () => {
       rosterWasRequested = true;
-      await route.fulfill({
-         status: 500,
-         contentType: "application/json",
-         body: JSON.stringify({ error: "Roster should not be requested before a bearer token is set." }),
-      });
+      return { status: 500, json: { error: "Roster should not be requested before a bearer token is set." } };
    });
 
    await page.goto("/");
@@ -366,33 +332,17 @@ test("keeps token entry open until OSIRIS accepts the token", async ({ page }) =
    await page.route("**/api/settings/osiris-token", async (route) => {
       if (route.request().method() === "PUT") {
          if (rejectToken) {
-            await route.fulfill({
-               status: 401,
-               contentType: "application/json",
-               body: JSON.stringify({ code: "AUTH_REQUIRED", error: "OSIRIS rejected the token.", retryable: false }),
-            });
+            await route.fulfill({ status: 401, json: { code: "AUTH_REQUIRED", error: "OSIRIS rejected the token.", retryable: false } });
             return;
          }
          hasToken = true;
          await rosterGate;
       }
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify({
-            hasCustomToken: hasToken,
-            hasBearerToken: hasToken,
-            contextId: hasToken ? "test-context" : null,
-            ...(route.request().method() === "PUT" ? { verifiedBatch: createRosterBatch(0, 5) } : {}),
-         }),
-      });
+      await route.fulfill({ json: { ...tokenSettings(hasToken), ...(route.request().method() === "PUT" ? { verifiedBatch: createRosterBatch(0, 5) } : {}) } });
    });
-   await page.route("**/api/roster/weeks?*", async (route) => {
+   await routeWeeks(page, async (offset, limit) => {
       await rosterGate;
-      const url = new URL(route.request().url());
-      const offset = Number(url.searchParams.get("offset") ?? "0");
-      const limit = Number(url.searchParams.get("limit") ?? "5");
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(createRosterBatch(offset, limit)) });
+      return createRosterBatch(offset, limit);
    });
 
    await page.goto("/");
@@ -422,11 +372,7 @@ test("retries token settings instead of showing the entry form after a transient
          return;
       }
 
-      await route.fulfill({
-         status: 200,
-         contentType: "application/json",
-         body: JSON.stringify({ hasCustomToken: false, hasBearerToken: true, contextId: "test-context" }),
-      });
+      await route.fulfill({ json: { ...tokenSettings(true), hasCustomToken: false } });
    });
 
    await page.goto("/");
@@ -458,11 +404,10 @@ test("tooltips work inside preferences and do not reopen after focus restoration
 });
 
 test("a complete short roster enables Smart preferences", async ({ page }) => {
-   await page.route("**/api/roster/weeks?*", (route) => {
-      const url = new URL(route.request().url());
-      const batch = createShiftedRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")), 0);
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createShiftedRosterBatch(offset, limit, 0);
       batch.weeks = batch.weeks.slice(0, 1);
-      return route.fulfill({ json: batch });
+      return batch;
    });
    await page.goto("/");
    await expect(page.locator(".grid-class").first()).toBeVisible();
@@ -477,7 +422,7 @@ test("a failed first token save retains the draft and does not promise an automa
          saves += 1;
          return route.fulfill({ status: 503, json: { error: "Unavailable", retryable: true } });
       }
-      return route.fulfill({ json: { hasBearerToken: false, hasCustomToken: false, contextId: null } });
+      return route.fulfill({ json: tokenSettings(false) });
    });
    await page.goto("/");
    await page.getByLabel("Bearer token", { exact: true }).fill("Bearer same-token");

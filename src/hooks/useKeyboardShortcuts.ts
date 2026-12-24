@@ -7,12 +7,9 @@ const HOLD_REPEAT_INTERVAL_MS = 150;
 export interface KeyboardShortcut {
    id: string;
    key: string;
-   altKey?: boolean;
    ctrlKey?: boolean;
-   metaKey?: boolean;
    shiftKey?: boolean;
    disabled?: boolean;
-   preventDefault?: boolean;
    repeat?: boolean;
    activationTargetId?: string | undefined;
    onPress: () => void;
@@ -83,16 +80,13 @@ export function useKeyboardShortcuts(shortcuts: readonly KeyboardShortcut[], ena
          }
 
          if (event.repeat) {
-            if (shortcut.repeat && shortcut.preventDefault !== false) {
+            if (shortcut.repeat) {
                event.preventDefault();
             }
             return;
          }
 
-         if (shortcut.preventDefault !== false) {
-            event.preventDefault();
-         }
-
+         event.preventDefault();
          invokeShortcut(shortcut);
 
          if (shortcut.repeat) {
@@ -125,9 +119,9 @@ export function useKeyboardShortcuts(shortcuts: readonly KeyboardShortcut[], ena
 function matchesShortcut(event: KeyboardEvent, shortcut: KeyboardShortcut) {
    return (
       event.key.toLowerCase() === shortcut.key.toLowerCase() &&
-      event.altKey === Boolean(shortcut.altKey) &&
+      !event.altKey &&
       event.ctrlKey === Boolean(shortcut.ctrlKey) &&
-      event.metaKey === Boolean(shortcut.metaKey) &&
+      !event.metaKey &&
       event.shiftKey === Boolean(shortcut.shiftKey)
    );
 }

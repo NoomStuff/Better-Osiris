@@ -3,14 +3,14 @@ import { clamp } from "../lib/clamp";
 import { DETAILS_SEPARATOR, getClassLabel } from "../lib/classFormat";
 import { timeLabel } from "../lib/date";
 import { haptic } from "../lib/haptics";
-import { collectNextUpEntries, getNextUpDayLabel, getNextUpSuggestion } from "../lib/nextUp";
+import { getNextUpDayLabel, getNextUpSuggestion, type NextUpEntry } from "../lib/nextUp";
 import { useClock } from "../hooks/useClock";
 import { ClassStatusMarker } from "./ClassStatusMarker";
 import "./NextUpCard.css";
-import type { Class, Week } from "../types/weeks";
+import type { Class } from "../types/weeks";
 
 interface NextUpCardProps {
-   weeks: Week[];
+   entries: NextUpEntry[];
    timeOverride: Date | null;
    isOpen: boolean;
    onChangeOpen: (open: boolean) => void;
@@ -34,9 +34,8 @@ interface DragState {
  * clicking it, reveals the panel with the exact times, location, and teacher. Tapping the panel
  * opens the class, swiping it back down furls it. Everything is derived from cached weeks.
  */
-export function NextUpCard({ weeks, timeOverride, isOpen, onChangeOpen, onSelectClass }: NextUpCardProps) {
+export function NextUpCard({ entries, timeOverride, isOpen, onChangeOpen, onSelectClass }: NextUpCardProps) {
    const now = useClock(isOpen ? 1000 : 5000, timeOverride);
-   const entries = useMemo(() => collectNextUpEntries(weeks), [weeks]);
    const suggestion = useMemo(() => getNextUpSuggestion(entries, now), [entries, now]);
    const cardId = useId();
    const [dragProgress, setDragProgress] = useState<number | null>(null);

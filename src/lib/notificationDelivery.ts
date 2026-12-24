@@ -1,15 +1,67 @@
 import { readBrowserStorage, writeBrowserStorage } from "./browserStorage";
+import { notifyWarning } from "./notyf";
 
-const DELIVERY_LEDGER_KEY = "roster-notification-deliveries-v1";
+export const DELIVERY_LEDGER_KEY = "roster-notification-deliveries-v1";
 const LEDGER_MAX_AGE_MS = 7 * 86400_000;
 const LEDGER_MAX_ENTRIES = 200;
-
-export const NOTIFICATION_DELIVERY_LEDGER_KEY = DELIVERY_LEDGER_KEY;
 
 export interface NotificationDeliveryLedger {
    isDelivered(key: string): boolean;
    markDelivered(key: string, state?: string): void;
    getState(key: string, since: number): string | undefined;
+}
+
+/** One kind of alert: the setting that turns it on and the tag its notifications start with. */
+export interface AlertKind {
+   storageKey: string;
+   tagPrefix: string;
+   failureMessage: string;
+}
+export const CLASS_CHANGE_ALERTS: AlertKind = {
+   storageKey: "roster-class-notifications",
+   tagPrefix: "class-change:",
+   failureMessage: "This browser could not deliver a class-change notification.",
+};
+export const CLASS_REMINDER_ALERTS: AlertKind = {
+   storageKey: "roster-class-reminders",
+   tagPrefix: "class-reminder:",
+   failureMessage: "This browser could not deliver a class reminder.",
+};
+
+export const isAlertKindEnabled = (kind: AlertKind) => readBrowserStorage("localStorage", kind.storageKey) === "true";
+
+type AlertPermission = NotificationPermission | "unsupported";
+
+export function getAlertPermission(): AlertPermission {
+   return !("Notification" in window) ? "unsupported" : window.Notification.permission;
+}
+
+let permissionRequest: Promise<NotificationPermission> | null = null;
+
+export async function requestAlertPermission(): Promise<AlertPermission> {
+   const permission = getAlertPermission();
+   if (permission !== "default") {
+      return permission;
+   }
+
+   permissionRequest ??= window.Notification.requestPermission().catch(() => "default");
+   try {
+      return await permissionRequest;
+   } finally {
+      permissionRequest = null;
+   }
+}
+
+const failedKinds = new Set<AlertKind>();
+
+/** Runs one kind of alert through the shared queue. A browser that keeps failing is reported once, not on every check. */
+export async function deliverAlerts(kind: AlertKind, plan: (ledger: NotificationDeliveryLedger) => Promise<void>) {
+   try {
+      await runNotificationQueue(plan);
+   } catch {
+      if (!failedKinds.has(kind)) notifyWarning(kind.failureMessage);
+      failedKinds.add(kind);
+   }
 }
 
 /**

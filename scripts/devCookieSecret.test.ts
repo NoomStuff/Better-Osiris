@@ -3,8 +3,8 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { ensureDevelopmentCookieSecret } from "./devEnvironment.js";
-import { isSecureCookieSecret } from "./osirisConfig.js";
+import { ensureDevelopmentCookieSecret } from "./devCookieSecret.js";
+import { isSecureCookieSecret } from "../api/_lib/osirisConfig.js";
 
 void describe("development environment setup", () => {
    void it("replaces the public example secret without exposing the generated value", async () => {

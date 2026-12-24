@@ -30,7 +30,7 @@ export class ApiError extends Error {
    }
 }
 
-export function toApiError(error: unknown, fallbackMessage = "The request could not be completed.") {
+export function toApiError(error: unknown, fallbackMessage: string) {
    if (error instanceof ApiError) {
       return error;
    }
@@ -40,17 +40,4 @@ export function toApiError(error: unknown, fallbackMessage = "The request could 
       status: 500,
       cause: error,
    });
-}
-
-export function toApiErrorPayload(error: unknown, fallbackMessage?: string) {
-   const apiError = toApiError(error, fallbackMessage);
-   return {
-      error: apiError.message,
-      code: apiError.code,
-      retryable: apiError.retryable,
-   };
-}
-
-export function errorHeaders(error: ApiError): Record<string, string> {
-   return error.retryAfterMs > 0 ? { "Retry-After": String(Math.ceil(error.retryAfterMs / 1000)) } : {};
 }

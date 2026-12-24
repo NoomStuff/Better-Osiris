@@ -4,7 +4,7 @@
  * is a silent no-op, so call sites never need to check support themselves.
  */
 export function haptic(durationMs = 10) {
-   if (typeof navigator === "undefined" || !("vibrate" in navigator)) {
+   if (!("vibrate" in navigator)) {
       return;
    }
 

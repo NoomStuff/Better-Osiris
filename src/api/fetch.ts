@@ -1,24 +1,26 @@
 import { isDummyDataEnabled } from "../lib/devDummyData";
 
-// Spelled out here because the bundler only drops the import below when the flag is in the same file.
-const HAS_DEV_TOOLS = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS;
 const DEFAULT_TIMEOUT_MS = 20_000;
 
 export async function fetchWithTimeout(path: string, init: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
-   if (HAS_DEV_TOOLS && isDummyDataEnabled) {
+   // The flag has to be spelled out next to the import, or the bundler ships the dummy data to production.
+   if (import.meta.env.VITE_DEV_TOOLS && isDummyDataEnabled) {
       const { dummyFetch } = await import("./dummyApi");
       return dummyFetch(path, init.method);
    }
 
-   const timeoutController = new AbortController();
-   const timeoutId = window.setTimeout(() => timeoutController.abort(new DOMException("The request timed out.", "TimeoutError")), timeoutMs);
-   const combined = combineSignals(init.signal, timeoutController.signal);
+   const controller = new AbortController();
+   const callerSignal = init.signal;
+   const abortForCaller = () => controller.abort(callerSignal?.reason);
+   if (callerSignal?.aborted) abortForCaller();
+   callerSignal?.addEventListener("abort", abortForCaller);
+   const timeoutId = window.setTimeout(() => controller.abort(new DOMException("The request timed out.", "TimeoutError")), timeoutMs);
 
    try {
-      return await fetch(path, { ...init, signal: combined.signal });
+      return await fetch(path, { ...init, signal: controller.signal });
    } finally {
       window.clearTimeout(timeoutId);
-      combined.cleanup();
+      callerSignal?.removeEventListener("abort", abortForCaller);
    }
 }
 
@@ -43,30 +45,4 @@ export async function readJsonResponse(response: Response, requestLabel: string)
    } catch (error) {
       throw new Error(`${requestLabel} returned invalid JSON (HTTP ${response.status}).`, { cause: error });
    }
-}
-
-function combineSignals(requestSignal: AbortSignal | null | undefined, timeoutSignal: AbortSignal) {
-   if (!requestSignal) {
-      return { signal: timeoutSignal, cleanup: () => undefined };
-   }
-
-   const controller = new AbortController();
-   const abort = (signal: AbortSignal) => controller.abort(signal.reason);
-   const abortFromRequest = () => abort(requestSignal);
-   const abortFromTimeout = () => abort(timeoutSignal);
-   if (requestSignal.aborted) {
-      abort(requestSignal);
-   } else if (timeoutSignal.aborted) {
-      abort(timeoutSignal);
-   } else {
-      requestSignal.addEventListener("abort", abortFromRequest, { once: true });
-      timeoutSignal.addEventListener("abort", abortFromTimeout, { once: true });
-   }
-   return {
-      signal: controller.signal,
-      cleanup: () => {
-         requestSignal.removeEventListener("abort", abortFromRequest);
-         timeoutSignal.removeEventListener("abort", abortFromTimeout);
-      },
-   };
 }

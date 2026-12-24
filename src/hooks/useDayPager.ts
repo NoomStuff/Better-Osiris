@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
-import type { SwipeDirection } from "./useWeekSwipeNavigation";
+import type { SwipeDirection } from "./useHorizontalSwipe";
 
 /** How far ahead a release is projected, so a hard swipe travels further than a gentle one. */
 const PROJECTION_MS = 240;
@@ -14,9 +14,25 @@ export interface DayPager {
    release: (direction: SwipeDirection | null, velocity: number) => boolean;
 }
 
+interface DayPagerOptions {
+   dayCount: number;
+   enabled: boolean;
+   /** The day the grid rests on, kept across weeks. */
+   dayRef: RefObject<number | null>;
+   /** The day to open on when no earlier one is kept. */
+   firstDay: number;
+   keepsDay: boolean;
+   pagerRef: RefObject<DayPager | null>;
+}
+
 interface Layout {
    max: number;
    stops: number[];
+}
+
+function moveTo(shell: HTMLElement, position: number) {
+   shell.style.translate = position ? `${-position}px 0` : "";
+   shell.style.setProperty("--pager-shift", `${Math.max(0, position - SCREEN_EDGE_OFFSET_PX)}px`);
 }
 
 /** One stop per day, clamped to the last position the card can reach. */
@@ -39,16 +55,10 @@ const nearestStop = (stops: number[], position: number) =>
  * Slides the grid card sideways by translating it, pinning the hour column to the screen edge.
  * `dayRef` holds the day the card rests on, so the next week can open on the same days.
  */
-export function useDayPager(
-   shellRef: RefObject<HTMLElement | null>,
-   dayCount: number,
-   enabled: boolean,
-   dayRef: RefObject<number | null>,
-   initialDay: number,
-   pagerRef?: RefObject<DayPager | null>
-) {
+export function useDayPager(shellRef: RefObject<HTMLElement | null>, { dayCount, enabled, dayRef, firstDay, keepsDay, pagerRef }: DayPagerOptions) {
    const positionRef = useRef(0);
-   const stopRef = useRef(initialDay);
+   const stopRef = useRef<number | null>(null);
+   const firstDayRef = useRef(firstDay);
    const dragBaseRef = useRef<number | null>(null);
    const frameRef = useRef(0);
 
@@ -57,8 +67,7 @@ export function useDayPager(
       if (!shell) return;
       const apply = (position: number) => {
          positionRef.current = position;
-         shell.style.translate = position ? `${-position}px 0` : "";
-         shell.style.setProperty("--pager-shift", `${Math.max(0, position - SCREEN_EDGE_OFFSET_PX)}px`);
+         moveTo(shell, position);
       };
       const align = () => {
          cancelAnimationFrame(frameRef.current);
@@ -67,9 +76,11 @@ export function useDayPager(
             return;
          }
          const { stops } = measure(shell, dayCount);
-         stopRef.current = Math.min(stopRef.current, stops.length - 1);
-         dayRef.current = stopRef.current;
-         apply(stops[stopRef.current] ?? 0);
+         const day = stopRef.current ?? (keepsDay ? dayRef.current : null) ?? firstDayRef.current;
+         const stop = Math.min(day, stops.length - 1);
+         stopRef.current = stop;
+         dayRef.current = stop;
+         apply(stops[stop] ?? 0);
       };
       align();
       window.addEventListener("resize", align);
@@ -77,18 +88,16 @@ export function useDayPager(
          window.removeEventListener("resize", align);
          cancelAnimationFrame(frameRef.current);
       };
-   }, [dayCount, dayRef, enabled, shellRef]);
+   }, [dayCount, dayRef, enabled, keepsDay, shellRef]);
 
    useEffect(() => {
-      if (!pagerRef) return;
       const getShell = () => {
          const shell = shellRef.current;
          return enabled && shell && measure(shell, dayCount).max > 1 ? shell : null;
       };
       const apply = (shell: HTMLElement, position: number) => {
          positionRef.current = position;
-         shell.style.translate = position ? `${-position}px 0` : "";
-         shell.style.setProperty("--pager-shift", `${Math.max(0, position - SCREEN_EDGE_OFFSET_PX)}px`);
+         moveTo(shell, position);
       };
       // A lightly damped spring that starts at the finger's speed, so a release never stalls or jumps.
       const settleTo = (shell: HTMLElement, target: number, velocity: number) => {
