@@ -20,6 +20,7 @@ interface SettingsDialogProps {
    isOpen: boolean;
    isSmartDaysReady: boolean;
    onClose: () => void;
+   onOpenShortcuts: () => void;
    /** Cleared when the draft token changed or the dialog closed, so a failed save is not misreported. */
    onTokenDraftChange: () => void;
    onSaveToken: (token: string) => Promise<void>;
@@ -45,6 +46,7 @@ export function SettingsDialog({
    isOpen,
    isSmartDaysReady,
    onClose,
+   onOpenShortcuts,
    onTokenDraftChange,
    onSaveToken,
    smartGridHours,
@@ -110,6 +112,7 @@ export function SettingsDialog({
          showCloseButton
          labelledBy="settings-title"
          placement="bottom"
+         dockWhenWide
          isClosing={isClosing}
          closeOnSwipeDown
          swipeIgnoreSelector=".settings-dialog__content"
@@ -124,7 +127,12 @@ export function SettingsDialog({
 
             <div ref={contentRef} className="settings-dialog__content" data-direction={direction}>
                <SettingsTabPanel id="timetable" activeId={activeTab}>
-                  <TimetableSettings isSmartDaysReady={isSmartDaysReady} smartGridHours={smartGridHours} smartWeekdays={smartWeekdays} />
+                  <TimetableSettings
+                     onOpenShortcuts={onOpenShortcuts}
+                     isSmartDaysReady={isSmartDaysReady}
+                     smartGridHours={smartGridHours}
+                     smartWeekdays={smartWeekdays}
+                  />
                </SettingsTabPanel>
 
                <SettingsTabPanel id="theme" activeId={activeTab}>

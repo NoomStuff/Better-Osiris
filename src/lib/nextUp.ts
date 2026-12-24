@@ -15,9 +15,11 @@ export interface NextUpSuggestion {
    target: NextUpEntry;
    /** The primary lead shown in the pill. */
    lead: string;
+   /** The next class of the day, set once a running class is about to end. */
+   following: NextUpEntry | null;
 }
 
-/** How soon the next class must start before it replaces the running class in the card. */
+/** How long before a change the card turns to what comes next. */
 const ADVANCE_SWITCH_MS = 10 * 60_000;
 /** The card only cares about the next day: classes further out than this never surface. */
 const VISIBILITY_LIMIT_MS = 24 * 3_600_000;
@@ -52,14 +54,22 @@ export function getNextUpSuggestion(entries: NextUpEntry[], now: Date): NextUpSu
          return getUpcomingSuggestion(upcoming, now);
       }
 
+      const remainingMs = running.endDate.getTime() - nowTime;
+      const following = remainingMs <= ADVANCE_SWITCH_MS ? findFollowing(entries, running) : null;
       return {
          phase: "now",
          target: running,
-         lead: "Now",
+         lead: following ? `${Math.ceil(remainingMs / 60_000)} min left` : "Now",
+         following,
       };
    }
 
    return upcomingVisible ? getUpcomingSuggestion(upcoming, now) : null;
+}
+
+function findFollowing(entries: NextUpEntry[], running: NextUpEntry) {
+   const day = toDayKey(running.startDate);
+   return entries.find((entry) => entry.startDate >= running.endDate && toDayKey(entry.startDate) === day) ?? null;
 }
 
 function getUpcomingSuggestion(target: NextUpEntry, now: Date): NextUpSuggestion {
@@ -67,6 +77,7 @@ function getUpcomingSuggestion(target: NextUpEntry, now: Date): NextUpSuggestion
       phase: "upcoming",
       target,
       lead: getLeadLabel(target.startDate.getTime() - now.getTime(), now),
+      following: null,
    };
 }
 

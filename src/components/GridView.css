@@ -486,3 +486,8 @@
       width: calc(100% - 5px - var(--peek-start) - var(--peek-end));
    }
 }
+
+.grid-class[data-selected] {
+   outline: 2px solid var(--accent);
+   outline-offset: 1px;
+}

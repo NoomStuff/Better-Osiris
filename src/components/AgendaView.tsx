@@ -13,6 +13,7 @@ import {
    isActiveClass,
 } from "../lib/dayTimeline";
 import { useClock } from "../hooks/useClock";
+import { ClassDetails } from "./ChangedValue";
 import { ClassStatusMarker } from "./ClassStatusMarker";
 import "./ClassColors.css";
 import "./AgendaView.css";
@@ -214,7 +215,9 @@ export function AgendaView({ inert, days, expandedDays, animate, now, timeOverri
 
                                        <div className="agenda-class__body">
                                           <strong title={classLabel}>{classLabel}</strong>
-                                          <p title={teacherLocationLabel}>{teacherLocationLabel}</p>
+                                          <p title={teacherLocationLabel}>
+                                             <ClassDetails schoolClass={schoolClass} />
+                                          </p>
                                           <small title={schoolClass.subject}>{schoolClass.subject}</small>
                                        </div>
 

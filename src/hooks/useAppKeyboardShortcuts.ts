@@ -24,6 +24,7 @@ interface AppKeyboardShortcutOptions {
    collapseAllAgenda: () => void;
    openSettings: () => void;
    openWeeksAhead: () => void;
+   openShortcuts: () => void;
    goToWeek: (offset: number, transitionDirection?: "previous" | "next") => void;
 }
 
@@ -93,6 +94,7 @@ export function useAppKeyboardShortcuts(options: AppKeyboardShortcutOptions) {
       },
       { id: "open-settings", ...APP_SHORTCUTS.settings, activationTargetId: "settings", onPress: options.openSettings },
       { id: "weeks-ahead", ...APP_SHORTCUTS.weeksAhead, activationTargetId: "weeks-ahead", onPress: options.openWeeksAhead },
+      { id: "shortcuts", ...APP_SHORTCUTS.shortcuts, onPress: options.openShortcuts },
       {
          id: "previous-toolbar-action",
          ctrlKey: true,

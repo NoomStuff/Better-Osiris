@@ -3,10 +3,11 @@ import { useOverlayScrollbar } from "../hooks/useOverlayScrollbar";
 import { usePanelClose } from "../hooks/usePanelClose";
 import { getClassDetailsLabel, getClassLabel } from "../lib/classFormat";
 import { dayShortLabel, monthDayLabel, parseIsoDateToLocal, parseLocalDateTime, timeLabel, toDayKey, type IsoWeekday } from "../lib/date";
-import { findClasses, type FoundClass } from "../lib/findClasses";
+import { findClasses, getClassNames, type FoundClass } from "../lib/findClasses";
 import { formatWeekLabel } from "../lib/weekPolicy";
 import { getWeekShapes } from "../lib/weeksAhead";
 import type { Week } from "../types/weeks";
+import { Button } from "./Button";
 import { ClassStatusMarker } from "./ClassStatusMarker";
 import { OverlayPanel } from "./OverlayPanel";
 import { TextField } from "./TextField";
@@ -34,6 +35,7 @@ export function WeeksAhead({ weeks, shownWeekdays, selectedOffset, now, onSelect
    const shapes = useMemo(() => getWeekShapes(weeks, shownWeekdays), [weeks, shownWeekdays]);
    const todayKey = toDayKey(now);
    const dayCount = shapes[0]?.days.length ?? 0;
+   const classNames = useMemo(() => getClassNames(weeks), [weeks]);
    const isSearching = query.trim() !== "";
    const matches = useMemo(() => (isSearching ? findClasses(weeks, query, now) : []), [isSearching, weeks, query, now]);
 
@@ -55,7 +57,9 @@ export function WeeksAhead({ weeks, shownWeekdays, selectedOffset, now, onSelect
       <OverlayPanel
          className="weeks-ahead"
          closeLabel="Close weeks and search"
+         showCloseButton
          label="Weeks and search"
+         dockWhenWide
          isClosing={isClosing}
          closeOnSwipeDown
          swipeIgnoreSelector=".weeks-ahead__rows"
@@ -73,6 +77,13 @@ export function WeeksAhead({ weeks, shownWeekdays, selectedOffset, now, onSelect
                   spellCheck={false}
                   onChange={(event) => setQuery(event.target.value)}
                />
+               <div className="weeks-ahead__names" role="group" aria-label="Your classes">
+                  {classNames.map((name) => (
+                     <Button key={name} pressed={query === name} onClick={() => setQuery(query === name ? "" : name)}>
+                        {name}
+                     </Button>
+                  ))}
+               </div>
             </div>
             <div className="weeks-ahead__weekdays" aria-hidden="true" hidden={isSearching}>
                <span />

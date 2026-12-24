@@ -1,7 +1,7 @@
 import { THEMES_BY_MODE } from "../../src/styles/themes/registry";
 import { findAccessibilityProblems, findUnreadableText } from "../support/accessibility";
 import { expect, test, createRosterBatch, openSettings, routeWeeks } from "../support/app";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 test("manual agenda folding stays absolute when the automatic day changes", async ({ page }) => {
    await page.addInitScript(() => {
@@ -605,4 +605,41 @@ test("a phone sheet follows a downward drag, settles back from a short one and c
 
    await drag([100, 250, 400]);
    await expect(dialog).toHaveCount(0);
+});
+
+test("wide screens open panels next to the timetable and class details next to the class", async ({ page }) => {
+   await page.emulateMedia({ reducedMotion: "reduce" });
+   await page.setViewportSize({ width: 1440, height: 900 });
+   await page.goto("/");
+   const grid = page.locator(".grid-shell");
+   const label = page.locator(".weekbar__label");
+   const leftOf = async (locator: Locator) => (await locator.boundingBox())?.x ?? Number.NaN;
+   const rightOf = async (locator: Locator) => {
+      const box = await locator.boundingBox();
+      return box ? box.x + box.width : Number.NaN;
+   };
+
+   for (const [key, name] of [
+      ["i", "Settings"],
+      ["Shift+?", "Keyboard shortcuts"],
+      ["f", "Weeks and search"],
+   ] as const) {
+      await expect(grid).toBeVisible();
+      await page.keyboard.press(key);
+      const panel = page.getByRole("dialog", { name });
+      await expect(panel).toBeVisible();
+      await expect.poll(async () => (await rightOf(grid)) <= (await leftOf(panel))).toBe(true);
+      if (name === "Weeks and search") {
+         await panel.getByRole("button", { name: /^Next week/ }).click();
+         await expect(label).toHaveText("Next week");
+         await expect(panel).toBeVisible();
+      }
+      await page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
+   }
+
+   const schoolClass = page.locator(".grid-class").first();
+   await schoolClass.click();
+   const drawer = page.getByRole("dialog", { name: "Class details" });
+   await expect.poll(async () => Math.round((await leftOf(drawer)) - (await rightOf(schoolClass)))).toBe(10);
 });

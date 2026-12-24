@@ -48,6 +48,7 @@ self.addEventListener("fetch", (event) => {
 });
 self.addEventListener("notificationclick", (event) => {
    event.notification.close();
+   const classId = event.notification.data?.classId;
    event.waitUntil(
       closeExpiredNotifications()
          .then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true }))
@@ -56,12 +57,13 @@ self.addEventListener("notificationclick", (event) => {
             const app = apps.find((client) => client.visibilityState === "visible") ?? apps[0];
             if (app) {
                try {
+                  if (classId) app.postMessage({ type: "open-class", classId });
                   return await app.focus();
                } catch {
                   /* Open a window if the old tab closed. */
                }
             }
-            return self.clients.openWindow("/");
+            return self.clients.openWindow(classId ? `/?class=${encodeURIComponent(classId)}` : "/");
          })
    );
 });

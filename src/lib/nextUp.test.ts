@@ -27,8 +27,19 @@ void describe("next up suggestion", () => {
       assert.deepEqual(suggest("10:20", running, next), ["upcoming", "next", "In 10 minutes"]);
    });
 
+   void it("points at the class after a break in the last ten minutes", () => {
+      const cancelled = classAt("cancelled", TODAY, "10:45-11:00", { status: "cancelled" });
+      const entries = collectNextUpEntries([createWeek([running, cancelled, classAt("after-break", TODAY, "11:00-12:00")])]);
+      const leadAndFollowing = (time: string) => {
+         const suggestion = getNextUpSuggestion(entries, at(time));
+         return [suggestion?.lead, suggestion?.following?.schoolClass.id];
+      };
+      assert.deepEqual(leadAndFollowing("10:19"), ["Now", undefined]);
+      assert.deepEqual(leadAndFollowing("10:20"), ["10 min left", "after-break"]);
+   });
+
    void it("keeps the running class to its end when a break or nothing follows", () => {
-      assert.deepEqual(suggest("10:29", running, classAt("after-break", TODAY, "11:00-12:00")), ["now", "running", "Now"]);
+      assert.deepEqual(suggest("10:29", running, classAt("after-break", TODAY, "11:00-12:00")), ["now", "running", "1 min left"]);
       assert.deepEqual(suggest("10:29", running), ["now", "running", "Now"]);
       assert.equal(suggest("10:30", running), null);
    });

@@ -59,6 +59,23 @@
    animation: panel-drop 220ms ease both;
 }
 
+/* Opened beside its anchor, the page behind stays readable. */
+.overlay-panel[data-anchored] {
+   --panel-gutter: 1.25rem;
+   --panel-width: 27rem;
+   --panel-enter: 260ms;
+}
+
+.overlay-panel[data-anchored] .overlay-panel__backdrop {
+   background: transparent;
+}
+
+.overlay-panel[data-anchored] .overlay-panel__surface {
+   position: absolute;
+   top: var(--anchor-top);
+   left: var(--anchor-left);
+}
+
 .overlay-panel__header {
    padding: 1.25rem calc(var(--panel-gutter) + 3.5rem) 1.25rem var(--panel-gutter);
    border-bottom: 1px solid var(--line);
@@ -199,5 +216,60 @@
    /* Phones close a sheet by swiping it down or tapping above it. */
    .overlay-panel--sheet .overlay-panel__close {
       display: none;
+   }
+}
+
+/* Wide screens keep the timetable in view next to the panel. */
+@media (min-width: 1360px) {
+   .overlay-panel.overlay-panel--dock {
+      --panel-width: 27rem;
+      grid-template-rows: minmax(0, 1fr);
+      place-items: stretch end;
+      padding: 1.25rem;
+   }
+
+   .overlay-panel.overlay-panel--dock .overlay-panel__backdrop {
+      background: transparent;
+   }
+
+   .overlay-panel.overlay-panel--dock .overlay-panel__card {
+      height: 100%;
+      max-height: none;
+      animation-name: panel-dock;
+   }
+
+   .overlay-panel.overlay-panel--dock[data-closing="true"] .overlay-panel__card {
+      animation-name: panel-undock;
+   }
+
+   #app {
+      transition: padding-right 320ms var(--ease-out);
+   }
+
+   body:has(> .overlay-panel--dock:not([data-closing="true"])) #app {
+      padding-right: 29.25rem;
+   }
+
+   body:has(> .overlay-panel--dock:not([data-closing="true"])) .mobile-bottom-bar {
+      grid-template-columns: auto auto auto;
+      justify-content: space-between;
+   }
+
+   body:has(> .overlay-panel--dock:not([data-closing="true"])) .next-up {
+      right: 28rem;
+   }
+}
+
+@keyframes panel-dock {
+   from {
+      opacity: 0;
+      transform: translateX(3rem);
+   }
+}
+
+@keyframes panel-undock {
+   to {
+      opacity: 0;
+      transform: translateX(3rem);
    }
 }

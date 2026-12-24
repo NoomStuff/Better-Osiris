@@ -12,6 +12,7 @@ import "./TimetableSettings.css";
 
 interface TimetableSettingsProps {
    isSmartDaysReady: boolean;
+   onOpenShortcuts: () => void;
    smartGridHours: GridHourRange;
    smartWeekdays: IsoWeekday[];
 }
@@ -33,10 +34,12 @@ const PHONE_GRID_DAYS_OPTIONS: readonly ActionOption<PhoneGridDays>[] = [
 const WEEKDAY_LABEL_FORMAT = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
 const WEEKDAY_LABELS: readonly string[] = ISO_WEEKDAYS.map((weekday) => WEEKDAY_LABEL_FORMAT.format(new Date(Date.UTC(2024, 0, weekday))));
 
+const hasKeyboard = () => window.matchMedia("(pointer: fine)").matches;
+
 /** The grid only pages its days at phone width, so the choice only appears there. */
 const isPhone = () => window.matchMedia("(max-width: 480px)").matches;
 
-export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekdays }: TimetableSettingsProps) {
+export function TimetableSettings({ isSmartDaysReady, onOpenShortcuts, smartGridHours, smartWeekdays }: TimetableSettingsProps) {
    const { agendaFoldingMode, gridHours, phoneGridDays, setAgendaFoldingMode, setGridHours, setPhoneGridDays, setShownWeekdays, shownWeekdays } =
       usePreferences();
 
@@ -136,6 +139,10 @@ export function TimetableSettings({ isSmartDaysReady, smartGridHours, smartWeekd
                detail="Fit every day, or slide through three at a time."
                control={<ActionSelector label="Days on a phone" options={PHONE_GRID_DAYS_OPTIONS} value={phoneGridDays} onChange={setPhoneGridDays} />}
             />
+         ) : null}
+
+         {hasKeyboard() ? (
+            <SettingsItem title="Keyboard shortcuts" detail="Press ? anywhere." control={<Button onClick={onOpenShortcuts}>Show</Button>} />
          ) : null}
       </SettingsCard>
    );

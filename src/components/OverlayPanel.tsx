@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { lockPageScroll } from "../lib/pageScrollLock";
 import {
    abandonOverlayHistoryEntry,
@@ -33,6 +33,10 @@ interface OverlayPanelBaseProps {
    showCloseButton?: boolean;
    /** `bottom` rests on the lower edge of the screen. */
    placement?: "center" | "bottom";
+   /** Matches the element the panel opens beside when the screen has room. `placement` applies otherwise. */
+   anchorSelector?: string;
+   /** Docks the panel to the right on wide screens, with the timetable still in view next to it. */
+   dockWhenWide?: boolean;
    isClosing?: boolean;
    closeOnEscape?: boolean;
    /** Makes the panel a bottom sheet on phones that follows the finger down. */
@@ -53,6 +57,8 @@ export function OverlayPanel({
    labelledBy,
    label,
    placement = "center",
+   anchorSelector,
+   dockWhenWide = false,
    isClosing = false,
    closeOnEscape = true,
    closeOnSwipeDown = false,
@@ -70,8 +76,17 @@ export function OverlayPanel({
    useOverlayLifecycle(overlayId, rootRef, surfaceRef, returnFocusRef, closeOnEscape, onClose, initialFocusSelector);
    useOverlayHistoryEntry(overlayId, onClose);
    useEffect(lockPageScroll, []);
+   useAnchoredPosition(rootRef, surfaceRef, anchorSelector);
 
-   const rootClassName = ["overlay-panel", `overlay-panel--${placement}`, closeOnSwipeDown ? "overlay-panel--sheet" : "", className].filter(Boolean).join(" ");
+   const rootClassName = [
+      "overlay-panel",
+      `overlay-panel--${placement}`,
+      closeOnSwipeDown ? "overlay-panel--sheet" : "",
+      dockWhenWide ? "overlay-panel--dock" : "",
+      className,
+   ]
+      .filter(Boolean)
+      .join(" ");
 
    return createPortal(
       <TooltipPortalProvider target={tooltipRoot}>
@@ -102,6 +117,47 @@ export function OverlayPanel({
       </TooltipPortalProvider>,
       document.body
    );
+}
+
+const ANCHOR_GAP_PX = 10;
+const ANCHOR_MARGIN_PX = 16;
+
+/** Prefers the anchor's right side, then its left, and leaves the panel in its normal place when neither fits. */
+function useAnchoredPosition(rootRef: RefObject<HTMLDivElement | null>, surfaceRef: RefObject<HTMLElement | null>, selector?: string) {
+   useLayoutEffect(() => {
+      if (!selector) return;
+      const place = () => {
+         const root = rootRef.current;
+         const surface = surfaceRef.current;
+         const anchor = document.querySelector(selector)?.getBoundingClientRect();
+         if (!root || !surface) return;
+         delete root.dataset["anchored"];
+         if (!anchor || window.innerWidth < 900) return;
+         root.dataset["anchored"] = "true";
+         const { offsetWidth: width, offsetHeight: height } = surface;
+         const right = anchor.right + ANCHOR_GAP_PX;
+         const left = right + width + ANCHOR_MARGIN_PX <= window.innerWidth ? right : anchor.left - ANCHOR_GAP_PX - width;
+         if (left < ANCHOR_MARGIN_PX) {
+            delete root.dataset["anchored"];
+            return;
+         }
+         const top = Math.max(ANCHOR_MARGIN_PX, Math.min(anchor.top, window.innerHeight - height - ANCHOR_MARGIN_PX));
+         surface.style.setProperty("--anchor-left", `${left}px`);
+         surface.style.setProperty("--anchor-top", `${top}px`);
+      };
+      place();
+      // The anchor still moves while a docked panel closes or a week slides in.
+      const anchor = document.querySelector(selector);
+      const observer = new ResizeObserver(place);
+      if (anchor) observer.observe(anchor);
+      window.addEventListener("resize", place);
+      document.addEventListener("animationend", place);
+      return () => {
+         observer.disconnect();
+         window.removeEventListener("resize", place);
+         document.removeEventListener("animationend", place);
+      };
+   }, [rootRef, selector, surfaceRef]);
 }
 
 function useOverlayLifecycle(

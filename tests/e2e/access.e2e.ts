@@ -123,8 +123,13 @@ test("only the topmost dialog handles Escape and focus stays contained", async (
    const closeSettingsButton = settings.getByRole("button", { name: "Close settings" });
    await expect(closeSettingsButton).toBeFocused();
    await page.keyboard.press("Shift+Tab");
-   // The last tab stop on the Timetable tab is the picked radio, not the unpicked one after it.
+   const showShortcutsButton = settings.getByRole("button", { name: "Show", exact: true });
+   await expect(showShortcutsButton).toBeFocused();
+   await page.keyboard.press("Shift+Tab");
+   // The tab stop of a radio group is the picked radio, not the unpicked one after it.
    await expect(settings.getByRole("radio", { name: "Smart", exact: true })).toBeFocused();
+   await page.keyboard.press("Tab");
+   await expect(showShortcutsButton).toBeFocused();
    await page.keyboard.press("Tab");
    await expect(closeSettingsButton).toBeFocused();
    await settings.getByRole("tab", { name: "Access" }).click();

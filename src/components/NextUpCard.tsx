@@ -107,12 +107,14 @@ export function NextUpCard({ entries, timeOverride, isOpen, onChangeOpen, onSele
 
    if (!suggestion) return null;
 
-   const { phase, target, lead } = suggestion;
+   const { phase, target, lead, following } = suggestion;
    const schoolClass = target.schoolClass;
    const room = schoolClass.room.trim();
    const location = schoolClass.location.trim();
    // The room is the primary destination; the campus location only stands in when no room is set.
    const destination = room || location || null;
+   const followingPlace = following ? following.schoolClass.room.trim() || following.schoolClass.location.trim() : "";
+   const handleText = following ? `then ${followingPlace || getClassLabel(following.schoolClass)}` : destination;
    const detailsLocation = room && location && room.toLowerCase() !== location.toLowerCase() ? location : "";
    const dayLabel = getNextUpDayLabel(target, now);
    const details = [dayLabel, detailsLocation, schoolClass.teacher.trim()].filter(Boolean).join(DETAILS_SEPARATOR);
@@ -126,7 +128,7 @@ export function NextUpCard({ entries, timeOverride, isOpen, onChangeOpen, onSele
            };
    const cardStyle: CSSProperties | undefined = dragProgress === null ? undefined : { opacity: dragProgress.toFixed(3) };
    // Phase and target identity drive the swap animation; the countdown text itself ticks without animating.
-   const swapKey = `${phase}-${schoolClass.id}`;
+   const swapKey = `${phase}-${schoolClass.id}-${following?.schoolClass.id ?? ""}`;
 
    return (
       <div className="next-up" data-open={isOpen} data-dragging={dragProgress !== null} style={nextUpStyle}>
@@ -147,12 +149,12 @@ export function NextUpCard({ entries, timeOverride, isOpen, onChangeOpen, onSele
             <span className="next-up__text" key={swapKey}>
                {phase === "now" ? <span className="next-up__dot" aria-hidden="true" /> : <i className="fa-regular fa-clock" aria-hidden="true" />}
                <span className="next-up__lead">{lead}</span>
-               {destination ? (
+               {handleText ? (
                   <>
                      <span className="next-up__separator" aria-hidden="true">
                         ·
                      </span>
-                     <span className="next-up__destination">{destination}</span>
+                     <span className="next-up__destination">{handleText}</span>
                   </>
                ) : null}
             </span>
@@ -187,6 +189,13 @@ export function NextUpCard({ entries, timeOverride, isOpen, onChangeOpen, onSele
                <span className="next-up__details" title={details}>
                   {details}
                </span>
+               {following ? (
+                  <span className="next-up__following">
+                     <span>Then {timeLabel.format(following.startDate)}</span>
+                     <span>{getClassLabel(following.schoolClass)}</span>
+                     <strong>{followingPlace}</strong>
+                  </span>
+               ) : null}
             </span>
          </button>
       </div>

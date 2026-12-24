@@ -1,5 +1,5 @@
 import type { Class, Week } from "../types/weeks";
-import { normalizeClassField } from "./classFormat";
+import { getClassLabel, normalizeClassField } from "./classFormat";
 import { parseLocalDateTime } from "./date";
 
 export interface FoundClass {
@@ -8,6 +8,18 @@ export interface FoundClass {
 }
 
 const MAX_RESULTS = 40;
+
+/** Every class name once, the most frequent first. */
+export function getClassNames(weeks: readonly Week[]): string[] {
+   const counts = new Map<string, number>();
+   weeks.forEach((week) => {
+      week.classes.forEach((schoolClass) => {
+         const name = getClassLabel(schoolClass).trim();
+         if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+      });
+   });
+   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
+}
 
 /** Matches every word against title, subject, teacher, room and building. Upcoming classes come first, then the latest past ones. */
 export function findClasses(weeks: readonly Week[], query: string, now: Date): FoundClass[] {

@@ -7,4 +7,5 @@ export const APP_SHORTCUTS = {
    gridView: { key: "g", label: "G" },
    settings: { key: "i", label: "I" },
    weeksAhead: { key: "f", label: "F" },
+   shortcuts: { key: "?", shiftKey: true, label: "?" },
 } as const;

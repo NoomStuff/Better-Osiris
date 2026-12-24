@@ -6,6 +6,7 @@ import { GridView } from "./components/GridView";
 import { ClassDrawer } from "./components/ClassDrawer";
 import { HiddenDaysWarning, HiddenGridHoursWarning, SyncWarning } from "./components/WarningBanner";
 import { WeekContentState } from "./components/WeekContentState";
+import { ShortcutList } from "./components/ShortcutList";
 import { SettingsDialog } from "./components/SettingsDialog";
 import { WeekNavigator } from "./components/WeekNavigator";
 import { WeeksAhead } from "./components/WeeksAhead";
@@ -13,6 +14,7 @@ import { NextUpCard } from "./components/NextUpCard";
 import { PullToRefresh } from "./components/PullToRefresh";
 import { useAppKeyboardShortcuts } from "./hooks/useAppKeyboardShortcuts";
 import { getNextClassDay } from "./lib/agendaPolicy";
+import { useAlertedClass } from "./hooks/useAlertedClass";
 import { useAgendaState } from "./hooks/useAgendaState";
 import { useOsirisTokenSettings } from "./hooks/useOsirisTokenSettings";
 import { usePreferences } from "./hooks/preferences";
@@ -29,6 +31,7 @@ import { useClock } from "./hooks/useClock";
 import { useLiveTab } from "./hooks/useLiveTab";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import { collectNextUpEntries } from "./lib/nextUp";
+import { arePanelsDocked } from "./lib/dockedPanel";
 import { dayLabel, getIsoWeekday, parseIsoDateToLocal, toDayKey } from "./lib/date";
 import { getDisplayedWeekdays, getHiddenDaysWithClasses, getWeekdaysWithClasses } from "./lib/weekLayout";
 import { countClassesOutsideGridHours, getRequiredGridHours, getSmartGridHours, mergeGridHourRanges } from "./lib/gridHours";
@@ -37,7 +40,7 @@ import { useTokenValidation } from "./hooks/useTokenValidation";
 import type { Class, GridZoom, ViewMode } from "./types/weeks";
 import "./styles/App.css";
 
-type AppOverlay = { kind: "class"; id: string } | { kind: "settings" } | { kind: "week" } | null;
+type AppOverlay = { kind: "class"; id: string } | { kind: "settings" } | { kind: "week" } | { kind: "shortcuts" } | null;
 
 const GRID_ZOOM_SCALE = { hour: 1, half: 2, quarter: 4 } as const satisfies Record<GridZoom, number>;
 const HOUR_ROW_MIN_PX = 52;
@@ -198,6 +201,20 @@ export default function App() {
       setOverlay({ kind: "class", id: schoolClass.id });
    }, []);
 
+   const { alertedClassId, clearAlertedClass } = useAlertedClass();
+   const alertedWeek = alertedClassId ? previewedWeeks.find((week) => week.classes.some((schoolClass) => schoolClass.id === alertedClassId)) : undefined;
+   const alertedOffset = alertedWeek?.week.offset;
+   useEffect(() => {
+      // Startup still picks the home week, which would close a class opened before it.
+      if (!alertedClassId || alertedOffset === undefined || homeRevision === 0) return;
+      const timer = window.setTimeout(() => {
+         selectWeek(alertedOffset);
+         setOverlay({ kind: "class", id: alertedClassId });
+         clearAlertedClass();
+      }, 0);
+      return () => window.clearTimeout(timer);
+   }, [alertedClassId, alertedOffset, clearAlertedClass, homeRevision, selectWeek]);
+
    const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
    const gridDayRef = useRef<number | null>(null);
    const gridPagerRef = useWeekSwipe(appContentRef, !hasOpenOverlay, goPreviousWeek, goNextWeek);
@@ -222,6 +239,7 @@ export default function App() {
    }, []);
 
    const openWeeksAhead = useCallback(() => setOverlay({ kind: "week" }), []);
+   const openShortcuts = useCallback(() => setOverlay({ kind: "shortcuts" }), []);
    const closeOverlay = useCallback(() => setOverlay(null), []);
 
    useAppKeyboardShortcuts({
@@ -241,6 +259,7 @@ export default function App() {
       collapseAllAgenda: collapseAllDays,
       openSettings,
       openWeeksAhead,
+      openShortcuts,
       goToWeek,
    });
 
@@ -346,6 +365,7 @@ export default function App() {
                            hours={gridHours}
                            zoom={visibleGridZoom}
                            now={perceivedNow}
+                           selectedClassId={selectedClassId}
                            onSelectClass={selectClass}
                         />
                      )}
@@ -383,7 +403,7 @@ export default function App() {
                now={perceivedNow}
                onClose={closeOverlay}
                onSelect={(offset) => {
-                  setOverlay(null);
+                  if (!arePanelsDocked()) setOverlay(null);
                   selectWeek(offset, offset < weekOffset ? "previous" : "next");
                }}
                onSelectClass={({ schoolClass, weekOffset: foundWeek }) => {
@@ -392,11 +412,13 @@ export default function App() {
                }}
             />
          ) : null}
+         {overlay?.kind === "shortcuts" ? <ShortcutList onClose={closeOverlay} /> : null}
          <PullToRefresh regionRef={appContentRef} enabled={!hasOpenOverlay && hasBearerToken} isRefreshing={isRefreshing} onRefresh={refresh} />
          <ClassDrawer schoolClass={selectedClass} onClose={closeOverlay} />
          <SettingsDialog
             isOpen={isSettingsOpen}
             onClose={closeOverlay}
+            onOpenShortcuts={openShortcuts}
             onTokenDraftChange={clearTokenValidationFailure}
             onSaveToken={submitBearerToken}
             isSmartDaysReady={areInitialWeeksLoaded}

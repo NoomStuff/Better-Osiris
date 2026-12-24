@@ -65,7 +65,10 @@ export const WeekNavigator = memo(function WeekNavigator({
                data-week-position={weekPosition}
                onClick={handleCurrentWeek}
             >
-               <span className="weekbar__label">{label}</span>
+               <span className="weekbar__label">
+                  {isHomeWeek ? null : <i className="fa-solid fa-arrow-rotate-left" aria-hidden="true" />}
+                  {label}
+               </span>
                <span className="weekbar__title">{title}</span>
                <TooltipContent {...tooltip} placement="bottom" label={weekTooltip} shortcut={APP_SHORTCUTS.currentWeek.label} />
             </button>

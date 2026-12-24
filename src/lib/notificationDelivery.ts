@@ -4,6 +4,14 @@ import { notifyWarning } from "./notyf";
 export const DELIVERY_LEDGER_KEY = "roster-notification-deliveries-v1";
 const LEDGER_MAX_AGE_MS = 7 * 86400_000;
 const LEDGER_MAX_ENTRIES = 200;
+/** Other tabs see a localStorage write slightly later, even when they already hold the lock. */
+const LEDGER_SYNC_MS = 250;
+
+export const OPEN_CLASS_EVENT = "openalertedclass";
+
+export function openAlertedClass(classId: string) {
+   window.dispatchEvent(new CustomEvent(OPEN_CLASS_EVENT, { detail: classId }));
+}
 
 export interface NotificationDeliveryLedger {
    isDelivered(key: string): boolean;
@@ -86,8 +94,13 @@ export async function runNotificationQueue(plan: (ledger: NotificationDeliveryLe
          },
       });
    };
-   if ("locks" in navigator) await navigator.locks.request("roster-notifications", send);
-   else {
+   if ("locks" in navigator) {
+      await navigator.locks.request("roster-notifications", async () => {
+         const before = readBrowserStorage("localStorage", DELIVERY_LEDGER_KEY);
+         await send();
+         if (readBrowserStorage("localStorage", DELIVERY_LEDGER_KEY) !== before) await new Promise((resolve) => setTimeout(resolve, LEDGER_SYNC_MS));
+      });
+   } else {
       const pending = localQueue.then(send);
       localQueue = pending.catch(() => {
          // A failed delivery must not block later work.
@@ -96,11 +109,11 @@ export async function runNotificationQueue(plan: (ledger: NotificationDeliveryLe
    }
 }
 
-/** Prefer persistent notifications so clicking an alert works after its tab closes. */
-export async function deliverNotification(body: string, tag: string, isCurrent: () => boolean, expiresAt?: number): Promise<boolean> {
+/** Prefer persistent notifications so clicking an alert works after its tab closes. A click opens the class in `classId`. */
+export async function deliverNotification(body: string, tag: string, isCurrent: () => boolean, expiresAt?: number, classId?: string): Promise<boolean> {
    const current = () => isCurrent() && (expiresAt === undefined || expiresAt > Date.now());
    if (!current()) return false;
-   const options: NotificationOptions = { body, tag, requireInteraction: false, data: { expiresAt }, icon: "/favicon.svg" };
+   const options: NotificationOptions = { body, tag, requireInteraction: false, data: { expiresAt, classId }, icon: "/favicon.svg" };
    if ("serviceWorker" in navigator) {
       try {
          const registration = await getWorkerRegistration();
@@ -117,6 +130,7 @@ export async function deliverNotification(body: string, tag: string, isCurrent: 
    notification.onclick = () => {
       notification.close();
       window.focus();
+      if (classId) openAlertedClass(classId);
    };
    directNotifications.add(notification);
    notification.onclose = () => directNotifications.delete(notification);

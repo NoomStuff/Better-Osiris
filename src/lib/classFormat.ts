@@ -28,6 +28,10 @@ export function getClassDetailsLabel(schoolClass: Class): string {
    return [schoolClass.teacher, getClassLocationLabel(schoolClass)].filter(Boolean).join(DETAILS_SEPARATOR);
 }
 
+export function hasNewStart(schoolClass: Class) {
+   return schoolClass.status === "changed" && schoolClass.previous.start !== schoolClass.start;
+}
+
 export function normalizeClassField(value: string) {
    return value.trim().toLowerCase();
 }

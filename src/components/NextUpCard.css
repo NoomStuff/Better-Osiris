@@ -281,3 +281,27 @@
       font-size: 1.25rem;
    }
 }
+
+.next-up__following {
+   display: grid;
+   grid-template-columns: auto minmax(0, 1fr) auto;
+   gap: 0.625rem;
+   margin-top: 0.5rem;
+   color: var(--text-dim);
+   font-size: 0.875rem;
+   font-variant-numeric: tabular-nums;
+}
+
+.next-up__following > :first-child {
+   color: var(--text-muted);
+}
+
+.next-up__following > :nth-child(2) {
+   overflow: hidden;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+.next-up__following strong {
+   color: var(--text-strong);
+}

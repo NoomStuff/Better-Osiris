@@ -60,7 +60,8 @@ export async function notifyClassDiffs(diffs: SessionClassDiff[], contextId: str
          const current = () => isCurrent() && group.every((item) => pendingChanges.get(item.key) === item.pending);
          if (!current()) continue;
          const expiresAt = Math.min(...group.map((item) => item.expiresAt));
-         if (!(await deliverNotification(body, `${CLASS_CHANGE_ALERTS.tagPrefix}${randomId()}`, current, expiresAt))) continue;
+         const classId = group.length === 1 ? group[0]?.diff.schoolClass.id : undefined;
+         if (!(await deliverNotification(body, `${CLASS_CHANGE_ALERTS.tagPrefix}${randomId()}`, current, expiresAt, classId))) continue;
          group.forEach((item) => {
             ledger.markDelivered(item.key, item.state);
             const latest = pendingChanges.get(item.key);

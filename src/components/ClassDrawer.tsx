@@ -62,6 +62,7 @@ export function ClassDrawer({ schoolClass, onClose }: ClassDrawerProps) {
          showCloseButton
          label="Class details"
          placement="bottom"
+         anchorSelector=".grid-class[data-selected]"
          isClosing={isClosing}
          closeOnSwipeDown
          swipeIgnoreSelector=".class-panel__content"

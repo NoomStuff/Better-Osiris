@@ -1,0 +1,52 @@
+.shortcut-list {
+   --panel-width: 34rem;
+}
+
+.shortcut-list__groups {
+   overflow: auto;
+   padding: 0.5rem var(--panel-gutter) 1.25rem;
+}
+
+.shortcut-list :is(h3, dl, dd) {
+   margin: 0;
+}
+
+.shortcut-list h3 {
+   padding-block: 1rem 0.375rem;
+   color: var(--text-muted);
+   font-size: 0.8rem;
+}
+
+.shortcut-list dl > div {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 1rem;
+   padding-block: 0.3125rem;
+}
+
+.shortcut-list dt {
+   color: var(--text-strong);
+   font-weight: 600;
+}
+
+.shortcut-list dd {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: end;
+   gap: 0.375rem;
+   color: var(--text-muted);
+   font-size: 0.8rem;
+}
+
+.shortcut-list kbd {
+   min-width: 1.75rem;
+   padding: 0.1875rem 0.5rem;
+   border-radius: 0.375rem;
+   background: var(--fill-hover);
+   color: var(--text-strong);
+   font: inherit;
+   font-weight: 700;
+   text-align: center;
+}

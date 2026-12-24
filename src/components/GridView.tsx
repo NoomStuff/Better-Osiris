@@ -2,11 +2,12 @@ import { getClassPhase, getGridCurrentTime } from "../lib/dayTimeline";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { dayShortLabel, formatClock, fullDayLabel, timeLabel, getMinutesFromMidnight } from "../lib/date";
 import { useGridHoverGuide } from "../hooks/useGridHoverGuide";
-import { DETAILS_SEPARATOR, getClassLabel, getClassLocationLabel } from "../lib/classFormat";
+import { DETAILS_SEPARATOR, getClassLabel, getClassLocationLabel, hasNewStart } from "../lib/classFormat";
 import type { GridHourRange } from "../lib/gridHours";
 import type { Day, GridZoom, Class } from "../types/weeks";
 import "./ClassColors.css";
 import "./GridView.css";
+import { ChangedStart, ChangedValue } from "./ChangedValue";
 import { ClassStatusMarker } from "./ClassStatusMarker";
 import type { WeekTransitionDirection } from "../hooks/useWeekNavigation";
 import { useDayPager, type DayPager } from "../hooks/useDayPager";
@@ -24,6 +25,7 @@ interface GridViewProps {
    zoom: GridZoom;
    hours: GridHourRange;
    now: Date;
+   selectedClassId: string | null;
    onSelectClass: (schoolClass: Class) => void;
 }
 
@@ -41,7 +43,7 @@ const PHONE_WINDOW_DAYS = 3.15;
 
 type GridStyle = CSSProperties & { "--grid-day-count": number; "--grid-window-days"?: number };
 
-export function GridView({ inert, entered, pagerRef, squishDays, dayRef, days, zoom: zoomId, hours, now, onSelectClass }: GridViewProps) {
+export function GridView({ inert, entered, pagerRef, squishDays, dayRef, days, zoom: zoomId, hours, now, selectedClassId, onSelectClass }: GridViewProps) {
    const [animateZoom, setAnimateZoom] = useState(false);
    const previousZoomRef = useRef<GridZoom | null>(null);
    const shellRef = useRef<HTMLDivElement | null>(null);
@@ -182,6 +184,7 @@ export function GridView({ inert, entered, pagerRef, squishDays, dayRef, days, z
                                  data-phase={getClassPhase(schoolClass, now)}
                                  onClick={() => onSelectClass(schoolClass)}
                                  data-overlap={schoolClass.overlapCount > 1}
+                                 data-selected={schoolClass.id === selectedClassId || undefined}
                                  style={
                                     {
                                        top: `calc(${top}% + 2.5px)`,
@@ -197,9 +200,14 @@ export function GridView({ inert, entered, pagerRef, squishDays, dayRef, days, z
                               >
                                  <span className="grid-class__body">
                                     <strong>{classLabel}</strong>
+                                    {hasNewStart(schoolClass) ? (
+                                       <span className="grid-class__where">
+                                          <ChangedStart schoolClass={schoolClass} />
+                                       </span>
+                                    ) : null}
                                     {whereLabel ? (
                                        <span className="grid-class__where">
-                                          {room || whereLabel}
+                                          {room ? <ChangedValue schoolClass={schoolClass} field="room" /> : whereLabel}
                                           {room && whereLabel !== room ? (
                                              <span className="grid-class__building">
                                                 {DETAILS_SEPARATOR}
@@ -208,7 +216,11 @@ export function GridView({ inert, entered, pagerRef, squishDays, dayRef, days, z
                                           ) : null}
                                        </span>
                                     ) : null}
-                                    {teacher ? <span className="grid-class__teacher">{teacher}</span> : null}
+                                    {teacher ? (
+                                       <span className="grid-class__teacher">
+                                          <ChangedValue schoolClass={schoolClass} field="teacher" />
+                                       </span>
+                                    ) : null}
                                     {extraLabel ? <small className="grid-class__extra">{extraLabel}</small> : null}
                                  </span>
                                  <ClassStatusMarker status={schoolClass.status} />

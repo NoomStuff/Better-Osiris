@@ -109,7 +109,7 @@
    }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (min-width: 1360px) {
    .settings-tabs {
       --tab-height: 3.25rem;
       --tabs-padding: 0.5rem;

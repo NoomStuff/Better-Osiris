@@ -76,7 +76,7 @@ export async function notifyUpcomingClasses(classes: Class[], contextId: string,
          const due = () => current() && isClassReminderDue(item, getReminderMinutes(), Date.now());
          if (ledger.isDelivered(key) || !due()) continue;
          const body = getClassReminderBody(item, Date.now());
-         if (await deliverNotification(body, `${CLASS_REMINDER_ALERTS.tagPrefix}${key}`, due, getExpiry(item))) ledger.markDelivered(key);
+         if (await deliverNotification(body, `${CLASS_REMINDER_ALERTS.tagPrefix}${key}`, due, getExpiry(item), item.id)) ledger.markDelivered(key);
       }
    });
 }
