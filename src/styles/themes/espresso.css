@@ -1,39 +1,35 @@
-/* Dark roast: neutral charcoal roster panels on a deep mahogany coffeehouse backdrop. */
+/* Dark roast: coffee-brown roster panels with a caramel crema on top. */
 html[data-theme="espresso"],
 .theme-picker__swatch[data-theme="espresso"] {
    color-scheme: dark;
-   --page-canvas: hsl(351.4 35.9% 15.3%);
+   --page-canvas: hsl(25 36% 15%);
    --page-background:
-      radial-gradient(ellipse at 50% -8%, hsl(16.9 65.7% 57.6% / 0.22), transparent 38%),
-      linear-gradient(155deg, hsl(353.3 37.5% 18.8%) 0%, hsl(344 28.3% 10.4%) 48%, hsl(315 12.5% 6.3%) 100%);
+      radial-gradient(ellipse at 50% -10%, hsl(30 55% 52% / 0.17), transparent 40%),
+      linear-gradient(165deg, hsl(25 36% 19%) 0%, hsl(24 36% 13%) 50%, hsl(23 34% 9%) 100%);
 
-   --line: hsl(32 20% 85.3% / 0.13);
-   --line-strong: hsl(17 71.1% 68.8% / 0.3);
-   --text-strong: hsl(37.5 23.5% 93.3%);
-   --text-dim: hsl(36.9 10.7% 76.3%);
-   --text-muted: hsl(36 4.8% 59.2%);
+   --line: hsl(32 30% 82% / 0.12);
+   --line-strong: hsl(31 50% 68% / 0.3);
+   --text-strong: hsl(36 40% 93%);
+   --text-dim: hsl(33 18% 77%);
+   --text-muted: hsl(31 12% 60%);
 
-   --accent: hsl(17 79.3% 65.9%);
-   --warning: hsl(267.2 57.1% 78%);
+   --accent: hsl(31 58% 68%);
+   --warning: hsl(292 32% 80%);
    --danger: hsl(356.1 72.1% 66.3%);
    --danger-bright: hsl(356.3 100% 83.9%);
 
-   --surface: hsl(220 4.9% 12%);
-   --backdrop: hsl(349.1 47.8% 4.5% / 0.58);
-   --frame-veil: 0.9;
-   --class-surface: hsl(225 4% 19.6% / 0.96);
-   --class-border: hsl(from var(--accent) h s l / 0.18);
-   --class-border-raised: hsl(from var(--class-border) h s l / 0.34);
-   --class-surface-cancelled: hsl(355 36.7% 19.2% / 0.97);
-   --shadow: 0 28px 90px hsl(342.9 33.3% 4.1% / 0.58);
+   --surface: hsl(25 16% 11%);
+   --backdrop: hsl(24 40% 4% / 0.58);
+   --class-surface: hsl(26 25% 23%);
+   --shadow: 0 28px 90px hsl(24 40% 3% / 0.58);
 
    --chrome-highlight: var(--chrome-strong);
-   --chrome-strong: hsl(25.7 100% 95.9%);
-   --chrome-dim: hsl(14.6 38.3% 79%);
-   --chrome-muted: hsl(9 19.6% 60%);
-   --chrome-accent: hsl(22.2 100% 74.5%);
-   --chrome-warning: hsl(268.8 65.8% 85.1%);
-   --chrome-line: hsl(19.4 100% 87.3% / 0.14);
-   --chrome-line-strong: hsl(19.6 100% 79% / 0.32);
-   --chrome-surface: hsl(352.5 41% 15.3% / 0.94);
+   --chrome-strong: hsl(36 60% 95%);
+   --chrome-dim: hsl(32 26% 79%);
+   --chrome-muted: hsl(30 16% 66%);
+   --chrome-accent: hsl(32 68% 73%);
+   --chrome-warning: hsl(292 42% 85%);
+   --chrome-line: hsl(32 60% 85% / 0.13);
+   --chrome-line-strong: hsl(32 60% 78% / 0.3);
+   --chrome-surface: hsl(25 36% 14% / 0.94);
 }

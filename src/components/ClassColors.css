@@ -1,0 +1,24 @@
+/* What a class looks like in either view, all from the theme's `--class-surface` and the class accent.
+   Finished and hovered classes shift that surface's lightness. Mixing it with the panel or the accent
+   turns grey wherever their hues are far apart. */
+:is(.grid-class, .agenda-class) {
+   --class-accent: var(--accent);
+   --class-highlight: color-mix(in oklab, var(--class-accent) 88%, var(--text-strong));
+   --class-fill: var(--class-surface);
+   --class-fill-raised: light-dark(hsl(from var(--class-surface) h s calc(l - 5)), hsl(from var(--class-surface) h s calc(l + 6)));
+}
+
+:is(.grid-class, .agenda-class):is(.status-added, .status-changed) {
+   --class-accent: var(--warning);
+   --class-surface: light-dark(hsl(from var(--warning) h min(s, 80) 90), hsl(from var(--warning) h min(s, 45) 20));
+}
+
+/* Finished classes step back a little so what is still ahead reads first. Hover restores them. */
+:is(.grid-class, .agenda-class)[data-phase="past"]:not(:hover, [data-keyboard-focus]) {
+   --class-highlight: color-mix(in oklab, var(--class-accent) 50%, var(--text-dim));
+   --class-fill: light-dark(hsl(from var(--class-surface) h s calc(l + 4)), hsl(from var(--class-surface) h s calc(l - 6)));
+
+   strong {
+      color: var(--text-dim);
+   }
+}

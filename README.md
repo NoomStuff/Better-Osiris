@@ -72,7 +72,6 @@ The upstream cache and rate limits belong to each server process. Separate serve
 | `BEARER_TOKEN`              | Shared fallback token. Leave this unset on a public deployment so every user supplies their own token.                                   |
 | `ALLOW_SHARED_BEARER_TOKEN` | Must be `true` to acknowledge use of `BEARER_TOKEN` in production.                                                                       |
 | `ROSTER_TIME_ZONE`          | IANA time zone for roster dates and times. Defaults to `Europe/Amsterdam`.                                                               |
-| `SCHOOL_NAME`               | Optional school name displayed above the app title. Set this before building.                                                            |
 | `TRUST_PROXY`               | Set to `true` only behind a trusted reverse proxy. Uses the last forwarded address for rate limiting. Vercel enables this automatically. |
 
 ---

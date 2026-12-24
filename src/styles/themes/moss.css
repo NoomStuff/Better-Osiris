@@ -19,14 +19,10 @@ html[data-theme="moss"],
    --danger: hsl(9.3 66.7% 60%);
    --danger-bright: hsl(11.9 100% 78.2%);
 
-   --surface: hsl(156 48.4% 6.1%);
+   --surface: hsl(130 28% 6.5%);
    --overlay-surface: hsl(98.2 23.4% 9.2% / 0.96);
    --backdrop: hsl(120 28.6% 2.7% / 0.55);
    --backdrop-strong: hsl(from var(--backdrop) h s l / calc(alpha + 0.05));
-   --class-surface: hsl(86.7 23.7% 14.9% / 0.96);
-   --class-surface-raised: hsl(75.8 20.4% 18.2% / 0.98);
-   --class-border: hsl(from var(--accent) h s l / 0.18);
-   --class-border-raised: hsl(from var(--class-border) h s l / 0.32);
-   --class-surface-cancelled: hsl(10 39.1% 18% / 0.96);
+   --class-surface: hsl(102 28% 20%);
    --shadow: 0 24px 80px hsl(110 50% 2.4% / 0.5);
 }

@@ -18,10 +18,6 @@ export default defineConfig({
       reuseExistingServer: false,
       stdout: "ignore",
       stderr: "pipe",
-      env: {
-         ...process.env,
-         SCHOOL_NAME: "",
-      },
    },
    projects: [
       {

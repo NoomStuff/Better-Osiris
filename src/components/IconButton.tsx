@@ -12,7 +12,7 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
    label: string;
    shortcut?: string;
    selected?: boolean;
-   variant?: "default" | "ghost" | "primary";
+   variant?: "default" | "primary";
    hoverEffect?: IconButtonHoverEffect;
    tooltipPlacement?: TooltipPlacement;
    activationId?: string;

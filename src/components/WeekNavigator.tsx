@@ -52,7 +52,6 @@ export const WeekNavigator = memo(function WeekNavigator({
             shortcut={APP_SHORTCUT_LABELS.previousWeek}
             activationId="previous-week"
             tooltipPlacement="bottom"
-            variant="ghost"
             hoverEffect="nudge-left"
             disabled={!canGoPrevious}
          />
@@ -80,7 +79,6 @@ export const WeekNavigator = memo(function WeekNavigator({
             shortcut={APP_SHORTCUT_LABELS.nextWeek}
             activationId="next-week"
             tooltipPlacement="bottom"
-            variant="ghost"
             hoverEffect="nudge-right"
             disabled={!canGoNext}
          />

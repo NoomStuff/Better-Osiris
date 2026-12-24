@@ -3,9 +3,18 @@ import { dayLabel, monthDayLabel, timeLabel, toDayKey } from "../lib/date";
 import { getClassDetailsLabel, getClassLabel } from "../lib/classFormat";
 import { getBreakIcon, getEmptyTodayMessage } from "../lib/flavor";
 import type { Day, Class } from "../types/weeks";
-import { getBreaktimeLabel, getCurrentAgendaSegment, getDayTimeline, getSegmentProgress, getTodayProgressAnchor, isActiveClass } from "../lib/dayTimeline";
+import {
+   getBreaktimeLabel,
+   getClassPhase,
+   getCurrentAgendaSegment,
+   getDayTimeline,
+   getSegmentProgress,
+   getTodayProgressAnchor,
+   isActiveClass,
+} from "../lib/dayTimeline";
 import { useClock } from "../hooks/useClock";
 import { ClassStatusMarker } from "./ClassStatusMarker";
+import "./ClassColors.css";
 import "./AgendaView.css";
 
 interface AgendaViewProps {
@@ -192,7 +201,7 @@ export function AgendaView({ inert, days, expandedDays, animate, now, timeOverri
                                        className={`agenda-class status-${schoolClass.status}`}
                                        type="button"
                                        data-current-segment={schoolClass.id}
-                                       data-past={schoolClass.endDate.getTime() <= now.getTime()}
+                                       data-phase={getClassPhase(schoolClass, now)}
                                        onClick={() => onSelectClass(schoolClass)}
                                     >
                                        <div className="agenda-class__time">

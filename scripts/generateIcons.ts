@@ -4,7 +4,7 @@ import { chromium } from "@playwright/test";
 /** Rasterize public/favicon.svg into the PNG icons platforms require: iOS ignores SVG
     apple-touch-icons, and Android launchers need a maskable variant that keeps the
     glyph inside the central safe-zone circle. Re-run after changing the logo. */
-const TILE_BACKGROUND = "#0e111f";
+const TILE_BACKGROUND = "#0f1015";
 // The glyph's corners reach ~51% of the tile from center; the maskable safe zone is 40%.
 const MASKABLE_ART_SCALE = 0.78;
 

@@ -24,8 +24,8 @@
 
    --control-height: 2.25rem;
    --control-radius: 0.625rem;
-   --card-radius: 0.875rem;
-   --panel-radius: 1.25rem;
+   --card-radius: 0.75rem;
+   --panel-radius: 1rem;
 
    --bounce-overshoot: cubic-bezier(0.2, 3.2, 0.2, 1);
    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

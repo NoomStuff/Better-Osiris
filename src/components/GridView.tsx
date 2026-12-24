@@ -1,10 +1,11 @@
-import { getGridCurrentTime } from "../lib/dayTimeline";
+import { getClassPhase, getGridCurrentTime } from "../lib/dayTimeline";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { dayShortLabel, formatClock, fullDayLabel, timeLabel, getMinutesFromMidnight } from "../lib/date";
 import { useGridHoverGuide } from "../hooks/useGridHoverGuide";
 import { DETAILS_SEPARATOR, getClassLabel, getClassLocationLabel } from "../lib/classFormat";
 import type { GridHourRange } from "../lib/gridHours";
 import type { Day, GridZoom, Class } from "../types/weeks";
+import "./ClassColors.css";
 import "./GridView.css";
 import { ClassStatusMarker } from "./ClassStatusMarker";
 import type { WeekTransitionDirection } from "../hooks/useWeekNavigation";
@@ -195,7 +196,7 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                                  className={`grid-class status-${schoolClass.status}`}
                                  type="button"
                                  key={schoolClass.id}
-                                 data-past={schoolClass.endDate.getTime() <= now.getTime()}
+                                 data-phase={getClassPhase(schoolClass, now)}
                                  onClick={() => onSelectClass(schoolClass)}
                                  data-overlap={schoolClass.overlapCount > 1}
                                  style={
@@ -213,23 +214,17 @@ export function GridView({ inert, entered = "default", pagerRef, squishDays = fa
                               >
                                  <span className="grid-class__body">
                                     <strong>{classLabel}</strong>
-                                    <span className="grid-class__meta">
-                                       <span className="grid-class__time">
-                                          {timeLabel.format(schoolClass.startDate)}
-                                          <span className="grid-class__end">-{timeLabel.format(schoolClass.endDate)}</span>
+                                    {whereLabel ? (
+                                       <span className="grid-class__where">
+                                          {room || whereLabel}
+                                          {room && whereLabel !== room ? (
+                                             <span className="grid-class__building">
+                                                {DETAILS_SEPARATOR}
+                                                {schoolClass.location.trim()}
+                                             </span>
+                                          ) : null}
                                        </span>
-                                       {whereLabel ? (
-                                          <span className="grid-class__where">
-                                             {room || whereLabel}
-                                             {room && whereLabel !== room ? (
-                                                <span className="grid-class__building">
-                                                   {DETAILS_SEPARATOR}
-                                                   {schoolClass.location.trim()}
-                                                </span>
-                                             ) : null}
-                                          </span>
-                                       ) : null}
-                                    </span>
+                                    ) : null}
                                     {teacher ? <span className="grid-class__teacher">{teacher}</span> : null}
                                     {extraLabel ? <small className="grid-class__extra">{extraLabel}</small> : null}
                                  </span>

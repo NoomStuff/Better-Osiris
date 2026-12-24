@@ -4,7 +4,7 @@ import type { SwipeDirection } from "./useWeekSwipeNavigation";
 /** How far ahead a release is projected, so a hard swipe travels further than a gentle one. */
 const PROJECTION_MS = 240;
 /** The hour column stays on screen once the card's left edge has slid past the screen edge. */
-const SCREEN_EDGE_OFFSET_PX = 12;
+const SCREEN_EDGE_OFFSET_PX = 11;
 
 /** Lets a swipe slide a grid card wider than the screen through its days before it changes week. */
 export interface DayPager {

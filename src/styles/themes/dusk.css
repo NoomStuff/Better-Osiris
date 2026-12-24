@@ -11,7 +11,7 @@ html[data-theme="dusk"],
    --line-strong: hsl(from var(--line) h s l / 0.3);
    --text-strong: hsl(258 55.6% 96.5%);
    --text-dim: hsl(254.5 29.3% 80.6%);
-   --text-muted: hsl(253.5 16.8% 63.7%);
+   --text-muted: hsl(253.5 18% 71%);
 
    --accent: hsl(348.1 58.1% 71%);
    --warning: hsl(40.2 71.4% 64.3%);
@@ -21,9 +21,6 @@ html[data-theme="dusk"],
    --surface: hsl(243.2 31.1% 12%);
    --backdrop: hsl(257.1 36.8% 3.7% / 0.55);
    --backdrop-strong: hsl(from var(--backdrop) h s l / calc(alpha + 0.05));
-   --class-surface: hsl(244.3 28% 19.6% / 0.96);
-   --class-border: hsl(from var(--line) h s l / 0.2);
-   --class-border-raised: hsl(from var(--class-border) h s l / 0.36);
-   --class-surface-cancelled: hsl(333.8 34.8% 18% / 0.96);
+   --class-surface: hsl(268 25% 26%);
    --shadow: 0 24px 76px hsl(240 50% 3.9% / 0.56);
 }

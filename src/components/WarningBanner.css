@@ -5,9 +5,8 @@
    gap: 0.75rem;
    margin-bottom: 0.5rem;
    padding: 0.625rem 1rem;
-   border: 2px solid hsl(from var(--warning) h s l / 0.38);
    border-radius: var(--card-radius);
-   background: linear-gradient(hsl(from var(--warning) h s l / 0.1), hsl(from var(--warning) h s l / 0.1)), var(--surface);
+   background: color-mix(in oklab, var(--warning) 16%, var(--surface));
    animation: warning-banner-enter 300ms var(--ease-out) both;
 }
 

@@ -19,7 +19,8 @@ Author these base colors and treatments:
 - `--page-canvas` and `--page-background` for the browser chrome and page backdrop.
 - `--text-strong`, `--text-dim`, `--text-muted`, and `--line` for readable text and dividers.
 - `--accent`, `--warning`, `--danger`, and `--danger-bright` for interactive and status colors.
-- `--surface`, `--backdrop`, `--class-surface`, `--class-surface-cancelled`, and `--shadow` for panels, overlays, classes, and elevation.
+- `--surface`, `--backdrop`, and `--shadow` for panels, overlays, and elevation.
+- `--class-surface` for a class that is still ahead. `ClassColors.css` derives the finished, hovered, and changed fills. The class in session uses `--accent` with `--surface` as its text color, so that pair needs readable contrast.
 
 The remaining colors have defaults. Override only where the palette needs it:
 
@@ -27,12 +28,8 @@ The remaining colors have defaults. Override only where the palette needs it:
 | -------------------------------------- | ---------------------------------------------------------------------------- |
 | `--highlight`                          | Strong text color                                                            |
 | `--line-strong`                        | Line color at twice its opacity                                              |
-| `--class-border`                       | Accent at 20% opacity                                                        |
-| `--class-border-raised`                | Class border at twice its opacity                                            |
 | `--backdrop-strong`                    | Backdrop with 6 percentage points more opacity                               |
 | `--overlay-surface`                    | Surface with 2 percentage points more HSL lightness, at 97% opacity          |
-| `--class-surface-raised`               | Class surface with 4.3 percentage points more lightness, at 98% opacity      |
-| `--frame-veil`                         | 82% opacity                                                                  |
 | `--chrome-*`                           | Corresponding content colors; chrome surface uses the surface at 92% opacity |
 | `--swatch-background`, `--swatch-icon` | Page canvas and accent                                                       |
 

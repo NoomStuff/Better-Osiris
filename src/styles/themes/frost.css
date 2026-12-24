@@ -20,8 +20,6 @@ html[data-theme="frost"],
    --surface: hsl(216.5 29.9% 15.1%);
    --backdrop: hsl(223.6 24.4% 8.8% / 0.55);
    --backdrop-strong: hsl(from var(--backdrop) h s l / calc(alpha + 0.05));
-   --class-surface: hsl(214.8 26.5% 22.9% / 0.96);
-   --class-border-raised: hsl(from var(--class-border) h s l / 0.34);
-   --class-surface-cancelled: hsl(340 17.6% 20% / 0.96);
+   --class-surface: hsl(207 32% 27%);
    --shadow: 0 20px 64px hsl(212.3 48.1% 5.3% / 0.5);
 }

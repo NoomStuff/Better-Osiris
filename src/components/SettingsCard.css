@@ -1,7 +1,6 @@
 .settings-card {
-   border: 1px solid var(--line);
    border-radius: var(--card-radius);
-   background: var(--fill);
+   background: hsl(from var(--highlight) h s l / 0.04);
 }
 
 .settings-card > * + * {

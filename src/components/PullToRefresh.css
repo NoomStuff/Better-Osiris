@@ -12,7 +12,6 @@
    border-radius: 9999px;
    background: var(--overlay-surface);
    box-shadow: 0 6px 16px hsl(0 0% 0% / 0.2);
-   backdrop-filter: blur(14px);
    pointer-events: none;
    opacity: min(1, calc(var(--pull-progress, 0) * 1.6));
    translate: 0 calc(var(--pull-offset, 0px) - 46px);

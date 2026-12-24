@@ -291,7 +291,7 @@ test("phone grid cards keep the title largest and never slice a detail line", as
       cards.flatMap((card) => {
          const bounds = card.getBoundingClientRect();
          const titleSize = Number.parseFloat(getComputedStyle(card.querySelector("strong") ?? card).fontSize);
-         const lines = [...card.querySelectorAll(".grid-class__time, .grid-class__where, .grid-class__teacher, .grid-class__extra")];
+         const lines = [...card.querySelectorAll(".grid-class__where, .grid-class__teacher, .grid-class__extra")];
          return lines
             .filter((line) => {
                const box = line.getBoundingClientRect();
@@ -306,7 +306,9 @@ test("phone grid cards keep the title largest and never slice a detail line", as
 });
 
 test("core timetable and dialog surfaces pass automated accessibility checks", async ({ page }) => {
+   await page.emulateMedia({ reducedMotion: "reduce" });
    await page.goto("/");
+   await expect(page.locator(".next-up__handle")).toBeVisible();
    const timetableResults = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
    expect(timetableResults.violations).toEqual([]);
 
@@ -458,6 +460,7 @@ test("overlapping and cancelled agenda classes do not invent a break or hide sta
 test("status rows expose readable text in both views across themes", async ({ page, browserName }) => {
    test.skip(browserName !== "chromium", "Computed contrast is deterministic in one browser.");
    test.setTimeout(90_000);
+   await page.emulateMedia({ reducedMotion: "reduce" });
    await page.route("**/api/roster/weeks?*", (route) => {
       const url = new URL(route.request().url());
       const batch = createRosterBatch(Number(url.searchParams.get("offset")), Number(url.searchParams.get("limit")));

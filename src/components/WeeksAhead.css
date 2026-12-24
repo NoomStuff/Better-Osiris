@@ -95,7 +95,7 @@
    position: absolute;
    margin: 1px;
    border-radius: 3px;
-   background: hsl(from var(--accent) h s l / 0.6);
+   background: hsl(from var(--accent) h s l / 0.75);
 }
 
 .weeks-ahead__block:is([data-status="changed"], [data-status="added"]) {

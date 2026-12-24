@@ -1,31 +1,24 @@
 html:not([data-theme]),
 html[data-theme="dark"],
 .theme-picker__swatch[data-theme="dark"] {
-   --line: hsl(229.5 100% 83.1% / 0.14);
-   --text-dim: hsl(222.1 29.2% 68.4%);
-   --text-muted: hsl(223.2 21.9% 55.3%);
-   --text-strong: hsl(220 100% 97.6%);
+   --line: hsl(230 45% 85% / 0.12);
+   --text-dim: hsl(230 24% 83%);
+   --text-muted: hsl(230 15% 68%);
+   --text-strong: hsl(230 60% 97.5%);
 
-   --accent: hsl(205.6 100% 74.3%);
+   --accent: hsl(229 100% 80%);
    --warning: hsl(34.4 100% 70.6%);
    --danger: hsl(351.1 100% 71%);
    --danger-bright: hsl(351.3 100% 85.1%);
 
-   --surface: hsl(222 33.3% 5.9%);
-   --highlight: hsl(0 0% 100%);
-   --overlay-surface: hsl(222 38.5% 5.1% / 0.96);
-   --backdrop: hsl(220 60% 2% / 0.54);
-   --backdrop-strong: hsl(225 57.1% 2.7% / 0.58);
-   --frame-veil: 0.82;
-   --class-surface: hsl(222.4 33.3% 10% / 0.96);
-   --class-border: hsl(226 100% 84.9% / 0.16);
-   --class-border-raised: hsl(from var(--class-border) h s l / 0.28);
-   --class-surface-cancelled: hsl(334.3 30.4% 9% / 0.96);
+   --surface: hsl(232 16% 11%);
+   --highlight: hsl(230 40% 85%);
+   --overlay-surface: hsl(232 16% 14%);
+   --backdrop: hsl(232 30% 3% / 0.6);
+   --class-surface: hsl(230 26% 26%);
    --shadow: 0 24px 80px hsl(0 0% 0% / 0.35);
-   --page-canvas: hsl(229.4 37.8% 8.8%);
-   --page-background:
-      radial-gradient(circle at 50% 0, hsl(228.8 59.4% 42.5% / 0.16), transparent 30%),
-      linear-gradient(180deg, hsl(229.4 37.8% 8.8%) 0%, hsl(0 0% 0%) 52%, hsl(224 34.9% 8.4%) 100%);
+   --page-canvas: hsl(232 18% 7%);
+   --page-background: var(--page-canvas);
 
    --swatch-background: var(--surface);
 }

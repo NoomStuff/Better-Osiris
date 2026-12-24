@@ -136,6 +136,7 @@ export function NextUpCard({ weeks, timeOverride, isOpen, onChangeOpen, onSelect
             type="button"
             aria-expanded={isOpen}
             aria-controls={cardId}
+            data-phase={phase}
             data-status={schoolClass.status}
             onClick={handleToggleClick}
             onPointerDown={startDrag}

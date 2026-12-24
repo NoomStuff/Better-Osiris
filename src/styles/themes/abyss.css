@@ -21,8 +21,6 @@ html[data-theme="abyss"],
 
    --surface: hsl(200.7 74.4% 7.6%);
    --backdrop: hsl(207.7 86.7% 2.9% / 0.6);
-   --class-surface: hsl(197 69.7% 12.9% / 0.97);
-   --class-surface-raised: hsl(195.5 67.4% 16.9% / 0.99);
-   --class-surface-cancelled: hsl(335.7 43.5% 16.7% / 0.97);
+   --class-surface: hsl(192 58% 19%);
    --shadow: 0 28px 88px hsl(207.7 100% 2.5% / 0.68);
 }

@@ -24,10 +24,7 @@ html[data-theme="noir"],
    --overlay-surface: hsl(0 0% 3.1% / 0.98);
    --backdrop: hsl(0 0% 0% / 0.56);
    --backdrop-strong: hsl(from var(--backdrop) h s l / calc(alpha + 0.04));
-   --class-surface: hsl(0 0% 6.3% / 0.98);
-   --class-surface-raised: hsl(0 0% 10.6% / 0.99);
-   --class-border: hsl(from var(--line) h s l / 0.15);
-   --class-surface-cancelled: hsl(356 34.9% 16.9% / 0.96);
+   --class-surface: hsl(0 0% 17%);
    --shadow: 0 28px 90px hsl(0 0% 0% / 0.8);
    --swatch-icon: var(--text-strong);
 }

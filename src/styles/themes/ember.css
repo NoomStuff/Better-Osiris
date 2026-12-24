@@ -23,8 +23,6 @@ html[data-theme="ember"],
 
    --surface: hsl(300 26.3% 7.5%);
    --backdrop: hsl(5.5 73.3% 2.9% / 0.58);
-   --class-surface: hsl(331.4 29.6% 13.9% / 0.96);
-   --class-border-raised: hsl(from var(--class-border) h s l / 0.38);
-   --class-surface-cancelled: hsl(357.9 56% 19.6% / 0.97);
+   --class-surface: hsl(352 36% 22%);
    --shadow: 0 26px 84px hsl(270 71.4% 2.7% / 0.64);
 }

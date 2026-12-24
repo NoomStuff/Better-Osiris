@@ -4,7 +4,7 @@
    flex-shrink: 0;
    height: var(--control-height);
    padding: 0.125rem;
-   border: 2px solid var(--line);
+   border: 2px solid transparent;
    border-radius: var(--control-radius);
    background: var(--fill);
    transition:

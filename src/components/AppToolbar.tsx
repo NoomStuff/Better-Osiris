@@ -24,8 +24,6 @@ const zoomOptions: ActionOption<GridZoom>[] = [
    { id: "quarter", label: "15m", tooltip: "Use 15 minute grid rows", shortcut: "Ctrl + 3", activationId: "zoom-quarter" },
 ];
 
-const SCHOOL_NAME = import.meta.env.VITE_SCHOOL_NAME.trim();
-
 export const AppToolbar = memo(function AppToolbar({
    viewMode,
    gridZoom,
@@ -41,7 +39,6 @@ export const AppToolbar = memo(function AppToolbar({
    return (
       <header className="app-toolbar">
          <div className="app-toolbar__identity">
-            {SCHOOL_NAME ? <p className="app-toolbar__school">{SCHOOL_NAME}</p> : null}
             <h1>Better Osiris</h1>
             {isRefreshing ? <span className="spinner" aria-label="Refreshing your timetable" role="status" /> : null}
          </div>

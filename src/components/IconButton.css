@@ -27,24 +27,18 @@
    display: grid;
    flex: 1;
    place-items: center;
-   border: 2px solid var(--line);
    border-radius: inherit;
    background: var(--fill);
    pointer-events: none;
    transition:
       transform 260ms var(--bounce-overshoot),
-      border-color 220ms ease-out,
       background-color 220ms ease-out,
       color 220ms ease-out;
 }
 
-.icon-button--ghost .icon-button__surface {
-   background: transparent;
-}
-
 .icon-button:is(.icon-button--primary, .is-selected) .icon-button__surface {
-   border-color: var(--accent-line);
    background: var(--accent-fill);
+   color: var(--accent);
 }
 
 .icon-button:disabled {
@@ -53,12 +47,10 @@
 }
 
 .icon-button:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]):not(:disabled) .icon-button__surface {
-   border-color: var(--line-strong);
-   background: var(--accent-fill);
+   background: hsl(from var(--accent) h s l / 0.3);
    color: var(--text-strong);
    transition:
       transform 260ms var(--bounce-overshoot),
-      border-color 0s,
       background-color 0s,
       color 0s;
 

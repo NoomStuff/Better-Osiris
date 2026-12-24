@@ -7,7 +7,7 @@ test("a fresh theme follows the system color scheme", async ({ page }) => {
    await page.goto("/");
 
    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "hsl(216 71.4% 98.6%)");
+   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "hsl(231 26% 92%)");
 });
 
 test("the theme picker starts on the saved theme category and remembers the last browsed tab", async ({ page }) => {

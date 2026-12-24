@@ -10,6 +10,12 @@ export interface TimelineSegment {
 }
 export const isActiveClass = (item: Class) => item.status !== "cancelled";
 
+/** A cancelled class is never in session. */
+export function getClassPhase(item: PositionedClass, now: Date): "past" | "current" | "upcoming" {
+   if (item.endDate <= now) return "past";
+   return isActiveClass(item) && item.startDate <= now ? "current" : "upcoming";
+}
+
 export function getDayTimeline(classes: readonly PositionedClass[]) {
    const active = classes.filter(isActiveClass).sort((a, b) => a.startDate.getTime() - b.startDate.getTime());
    const breaksBefore = new Map<string, TimelineSegment>();
