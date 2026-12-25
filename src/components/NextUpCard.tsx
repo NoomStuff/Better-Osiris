@@ -1,6 +1,6 @@
 import { useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from "react";
 import { clamp } from "../lib/clamp";
-import { DETAILS_SEPARATOR, getClassLabel } from "../lib/classFormat";
+import { DETAILS_SEPARATOR, getClassDestination, getClassLabel } from "../lib/classFormat";
 import { timeLabel } from "../lib/date";
 import { haptic } from "../lib/haptics";
 import { getNextUpDayLabel, getNextUpSuggestion, type NextUpEntry } from "../lib/nextUp";
@@ -111,9 +111,8 @@ export function NextUpCard({ entries, timeOverride, isOpen, onChangeOpen, onSele
    const schoolClass = target.schoolClass;
    const room = schoolClass.room.trim();
    const location = schoolClass.location.trim();
-   // The room is the primary destination; the campus location only stands in when no room is set.
-   const destination = room || location || null;
-   const followingPlace = following ? following.schoolClass.room.trim() || following.schoolClass.location.trim() : "";
+   const destination = getClassDestination(schoolClass) || null;
+   const followingPlace = following ? getClassDestination(following.schoolClass) : "";
    const handleText = following ? `then ${followingPlace || getClassLabel(following.schoolClass)}` : destination;
    const detailsLocation = room && location && room.toLowerCase() !== location.toLowerCase() ? location : "";
    const dayLabel = getNextUpDayLabel(target, now);

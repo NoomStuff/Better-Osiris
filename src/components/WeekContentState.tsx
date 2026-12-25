@@ -1,5 +1,8 @@
 import { retrySessionSettings } from "../lib/sessionStore";
+import { DETAILS_SEPARATOR, getClassDestination, getClassLabel } from "../lib/classFormat";
+import { fullDayLabel, timeLabel } from "../lib/date";
 import { getEmptyWeekMessage } from "../lib/flavor";
+import type { NextUpEntry } from "../lib/nextUp";
 import type { Week, WeekMeta } from "../types/weeks";
 import type { WeekLoadError } from "../lib/weekLoadError";
 import type { OsirisTokenValidationStatus } from "../lib/osirisToken";
@@ -28,12 +31,32 @@ interface WeekContentStateProps {
    refresh: () => void;
    weekNotReturned: boolean;
    displayedData: Week | null;
+   /** The class that ends an empty week's gap, or null when it is not loaded. */
+   firstClassBack: NextUpEntry | null;
+   onGoToFirstClass: () => void;
 }
 
-function EmptyWeekState({ week }: { week: WeekMeta }) {
+interface EmptyWeekStateProps {
+   week: WeekMeta;
+   firstClass: NextUpEntry | null;
+   onGoToFirstClass: () => void;
+}
+
+function EmptyWeekState({ week, firstClass, onGoToFirstClass }: EmptyWeekStateProps) {
    const message = getEmptyWeekMessage(week.start);
 
-   return <WeekOverlayState icon={message.icon} title={message.title} detail={message.detail} />;
+   return (
+      <WeekOverlayState icon={message.icon} title={message.title} detail={message.detail}>
+         {firstClass ? (
+            <button className="roster-overlay-state__first-class" type="button" onClick={onGoToFirstClass}>
+               <span className="link">
+                  Back on {fullDayLabel.format(firstClass.startDate)} at {timeLabel.format(firstClass.startDate)}
+               </span>
+               <span>{[getClassLabel(firstClass.schoolClass), getClassDestination(firstClass.schoolClass)].filter(Boolean).join(DETAILS_SEPARATOR)}</span>
+            </button>
+         ) : null}
+      </WeekOverlayState>
+   );
 }
 
 export function WeekContentState({
@@ -53,6 +76,8 @@ export function WeekContentState({
    refresh,
    weekNotReturned,
    displayedData,
+   firstClassBack,
+   onGoToFirstClass,
 }: WeekContentStateProps) {
    const hasDisplayedData = displayedData !== null;
    if (!rosterTimeZone.isKnown) {
@@ -113,7 +138,7 @@ export function WeekContentState({
       );
    }
    if (displayedData?.classes.length === 0) {
-      return <EmptyWeekState week={displayedData.week} />;
+      return <EmptyWeekState week={displayedData.week} firstClass={firstClassBack} onGoToFirstClass={onGoToFirstClass} />;
    }
    return null;
 }

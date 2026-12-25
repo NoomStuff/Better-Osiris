@@ -67,6 +67,14 @@ export function getNextUpSuggestion(entries: NextUpEntry[], now: Date): NextUpSu
    return upcomingVisible ? getUpcomingSuggestion(upcoming, now) : null;
 }
 
+/** The first class still to come from this week on, or null when a week before it is not loaded. */
+export function getFirstClassFromWeek(weeks: Week[], weekOffset: number, now: Date): (NextUpEntry & { weekOffset: number }) | null {
+   const week = weeks.find((item) => item.week.offset === weekOffset);
+   if (!week) return null;
+   const first = collectNextUpEntries([week]).find((entry) => entry.startDate > now);
+   return first ? { ...first, weekOffset } : getFirstClassFromWeek(weeks, weekOffset + 1, now);
+}
+
 function findFollowing(entries: NextUpEntry[], running: NextUpEntry) {
    const day = toDayKey(running.startDate);
    return entries.find((entry) => entry.startDate >= running.endDate && toDayKey(entry.startDate) === day) ?? null;
