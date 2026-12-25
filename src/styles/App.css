@@ -37,6 +37,7 @@
 }
 
 .app-content-frame--grid {
+   overflow-anchor: none;
    height: max(var(--grid-min-height), calc(var(--frame-height) * var(--grid-zoom)));
 }
 
