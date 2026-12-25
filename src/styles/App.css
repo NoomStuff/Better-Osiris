@@ -146,6 +146,15 @@
          border-color 260ms ease-out;
    }
 
+   /* Stretching the page past its end lifts the bar, so it runs on below the screen instead of leaving a gap. */
+   .mobile-bottom-bar::after {
+      content: "";
+      position: absolute;
+      inset: 100% 0 auto;
+      height: 50vh;
+      background: inherit;
+   }
+
    .mobile-bottom-bar[data-docked="true"] {
       background: var(--surface);
    }

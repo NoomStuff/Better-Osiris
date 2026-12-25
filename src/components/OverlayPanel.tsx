@@ -113,6 +113,7 @@ export function OverlayPanel({
                </div>
             </section>
             <div className="overlay-panel__tooltips" ref={setTooltipRoot} />
+            {closeOnSwipeDown ? <div className="home-indicator-color" /> : null}
          </div>
       </TooltipPortalProvider>,
       document.body

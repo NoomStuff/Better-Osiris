@@ -110,17 +110,26 @@ body::before {
    background: var(--page-background);
 }
 
-/* An installed iOS app colors its status bar after a fixed element at the top of the page. It has to be
-   a real element over 10px tall. Clipped to text it never has, it paints nothing itself. */
-.status-bar-color {
+/* An installed iOS app fills the clock and home indicator areas with the color of the topmost fixed element at that
+   edge. It has to be a real element over 10px tall. Clipped to text it never has, it paints nothing itself. */
+.status-bar-color,
+.home-indicator-color {
    display: none;
    position: fixed;
-   inset: 0 0 auto;
-   z-index: 20;
+   z-index: 100;
    height: 12px;
-   background-color: var(--page-canvas);
    background-clip: text;
    pointer-events: none;
+}
+
+.status-bar-color {
+   inset: 0 0 auto;
+   background-color: var(--page-canvas);
+}
+
+.home-indicator-color {
+   inset: auto 0 0;
+   background-color: hsl(from var(--overlay-surface) h s l / 1);
 }
 
 @media (display-mode: standalone) and (pointer: coarse) {
@@ -128,8 +137,20 @@ body::before {
       display: block;
    }
 
+   /* Shows above the page while it is stretched down, where a gradient leaves iOS without a color. */
+   html {
+      background: var(--page-canvas);
+   }
+
    body::before {
       background: linear-gradient(var(--page-canvas), transparent 6rem), var(--page-background);
+   }
+}
+
+/* Only there is a panel a sheet that covers the bottom bar. */
+@media (display-mode: standalone) and (pointer: coarse) and (max-width: 480px) {
+   .home-indicator-color {
+      display: block;
    }
 }
 

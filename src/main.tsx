@@ -9,6 +9,7 @@ import { attachKeyboardFocus } from "./lib/keyboardFocus";
 import { notifyError } from "./lib/notyf";
 import { discardStaleOverlayHistoryEntry } from "./lib/overlayHistory";
 import { attachOverlayScrollbar } from "./lib/overlayScrollbar";
+import { attachSystemBarColors } from "./lib/systemBarColors";
 import { applyTheme, getStoredTheme } from "./lib/theme";
 import "@fontsource-variable/quicksand/index.css";
 import "virtual:app-icons.css";
@@ -36,6 +37,7 @@ if (!rootElement) {
 applyTheme(getStoredTheme());
 attachKeyboardFocus();
 attachHoverSupport();
+attachSystemBarColors();
 attachOverlayScrollbar(document.body);
 discardStaleOverlayHistoryEntry();
 
