@@ -269,7 +269,7 @@ test("an empty week on a phone shows every day and swipes straight to the next w
 });
 
 for (const view of ["agenda", "grid"] as const) {
-   test(`an empty week names the first class after it and opens it in the ${view}, also offline`, async ({ page }) => {
+   test(`the next-up card says when classes start again after a break in the ${view}, also offline`, async ({ page }) => {
       await page.setViewportSize({ width: 393, height: 852 });
       await page.addInitScript((mode) => {
          window.localStorage.setItem("roster-view-mode", mode);
@@ -280,32 +280,30 @@ for (const view of ["agenda", "grid"] as const) {
       await routeWeeks(page, (offset, limit) => {
          if (isOffline) return { status: 503, json: { error: "Offline", retryable: true } };
          requested.push(offset);
-         // Offset 27 from the fixture week is 21 December. The first class after the gap is on Thursday 7 January.
+         // Offset 27 from the fixture week is 21 December. The first class after the break is on Tuesday 5 January.
          const batch = createShiftedRosterBatch(offset, limit, 27);
          batch.weeks.forEach((week) => {
             if (week.week.offset < 2) week.classes = [];
-            week.classes.forEach((item) => {
-               item.start = item.start.replace("2027-01-05", "2027-01-07");
-               item.end = item.end.replace("2027-01-05", "2027-01-07");
-            });
          });
          return batch;
       });
       await page.goto("/");
-      const firstClass = page.getByRole("button", { name: "Back on Thursday 7 January at 09:00 SOURCE_TITLE_29_1 · SOURCE_ROOM" });
-      await expect(firstClass).toBeVisible();
+      const handle = page.locator(".next-up__handle");
+      await expect(handle).toHaveText("Back Tue 5 Jan, 09:00");
       await expect.poll(() => requested).toEqual([0, 5]);
 
       isOffline = true;
       await page.reload();
-      await firstClass.click();
-      await expect(page.getByRole("heading", { name: /Week 1:/ })).toBeVisible();
-      await expect(page.getByRole("button", { name: /SOURCE_TITLE_29_1/ })).toBeInViewport({ ratio: 0.9 });
+      await handle.click();
+      const card = page.locator(".next-up__card");
+      await expect(card).toContainText("SOURCE_ROOM");
+      await card.click();
+      await expect(page.getByRole("dialog")).toContainText("SOURCE_TITLE_29_1");
       expect(requested).toEqual([0, 5]);
    });
 }
 
-test("an empty week does not promise a class when none is loaded", async ({ page }) => {
+test("the next-up card promises nothing when no class is loaded", async ({ page }) => {
    await routeWeeks(page, (offset, limit) => {
       const batch = createRosterBatch(offset, limit);
       batch.weeks.forEach((week) => (week.classes = []));
@@ -313,7 +311,7 @@ test("an empty week does not promise a class when none is loaded", async ({ page
    });
    await page.goto("/");
    await expect(page.locator(".roster-overlay-state h3")).toBeVisible();
-   await expect(page.getByRole("button", { name: /^Back on/ })).toHaveCount(0);
+   await expect(page.locator(".next-up")).toHaveCount(0);
 });
 
 test("the grid keeps its scroll position when the week changes", async ({ page }) => {

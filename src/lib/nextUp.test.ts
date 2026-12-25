@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { classAt, createWeek, TODAY } from "../../tests/support/roster";
 import type { Class, Week } from "../types/weeks";
-import { collectNextUpEntries, getFirstClassFromWeek, getLeadLabel, getNextUpDayLabel, getNextUpSuggestion } from "./nextUp";
+import { collectNextUpEntries, getBreakSuggestion, getLeadLabel, getNextUpDayLabel, getNextUpSuggestion } from "./nextUp";
 
 const at = (time: string) => new Date(`${TODAY}T${time}:00+02:00`);
 function suggest(time: string, ...classes: Class[]) {
@@ -76,9 +76,8 @@ void describe("next up labels", () => {
    });
 });
 
-void describe("first class from an empty week", () => {
-   const now = new Date("2026-12-25T10:00:00+01:00");
-   const lastDay = createWeek([classAt("before", "2026-12-24", "09:00-10:00")], "2026-12-21");
+void describe("the class that ends a break", () => {
+   const lastWeek = createWeek([classAt("before", "2026-12-24", "09:00-10:00")], "2026-12-21");
    const week53 = createWeek([], "2026-12-28");
    const back = createWeek(
       [
@@ -88,18 +87,25 @@ void describe("first class from an empty week", () => {
       ],
       "2027-01-04"
    );
-   const find = (weeks: Week[], from: Week) => {
-      const first = getFirstClassFromWeek(weeks, from.week.offset, now);
-      return first && [first.schoolClass.id, first.weekOffset];
+   const find = (day: string, ...weeks: Week[]) => {
+      const suggestion = getBreakSuggestion(weeks, new Date(`${day}T10:00:00+01:00`));
+      return suggestion && [suggestion.phase, suggestion.target.schoolClass.id, suggestion.lead];
    };
+   const answer = ["break", "back", "Back Mon 4 Jan, 09:00"];
 
-   void it("skips empty weeks, past classes and cancelled classes across the year change", () => {
-      assert.deepEqual(find([lastDay, week53, back], week53), ["back", back.week.offset]);
-      assert.deepEqual(find([lastDay, week53, back], lastDay), ["back", back.week.offset]);
+   void it("skips empty weeks, past and cancelled classes across the year change", () => {
+      assert.deepEqual(find("2026-12-25", back, week53, lastWeek), answer);
+      assert.deepEqual(find("2026-12-26", week53, back), answer);
    });
 
-   void it("stays silent when no class is loaded or a week in between is missing", () => {
-      assert.equal(find([lastDay, week53], week53), null);
-      assert.equal(find([lastDay, back], lastDay), null);
+   void it("stays silent once the home week shows the class", () => {
+      assert.equal(find("2026-12-28", week53, back), null);
+      assert.equal(find("2026-12-23", lastWeek, week53, back), null);
+   });
+
+   void it("stays silent when no class is loaded or a week before it is missing", () => {
+      assert.equal(find("2026-12-25", lastWeek, week53), null);
+      assert.equal(find("2026-12-25", lastWeek, back), null);
+      assert.equal(find("2026-12-25", week53, back), null);
    });
 });

@@ -31,7 +31,7 @@ import { useWeekNavigation } from "./hooks/useWeekNavigation";
 import { useClock } from "./hooks/useClock";
 import { useLiveTab } from "./hooks/useLiveTab";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
-import { collectNextUpEntries, getFirstClassFromWeek } from "./lib/nextUp";
+import { collectNextUpEntries, getBreakSuggestion } from "./lib/nextUp";
 import { arePanelsDocked } from "./lib/dockedPanel";
 import { restoredPageState } from "./lib/pageState";
 import { dayLabel, getIsoWeekday, parseIsoDateToLocal, toDayKey } from "./lib/date";
@@ -128,7 +128,10 @@ export default function App() {
       [knownWeeks, statusPreviewMode]
    );
    const nextUpEntries = useMemo(() => collectNextUpEntries(previewedWeeks), [previewedWeeks]);
-   const firstClassBack = useMemo(() => getFirstClassFromWeek(previewedWeeks, weekOffset, perceivedNow), [previewedWeeks, weekOffset, perceivedNow]);
+   const breakSuggestion = useMemo(
+      () => (rosterTimeZone.isKnown ? getBreakSuggestion(previewedWeeks, perceivedNow) : null),
+      [previewedWeeks, perceivedNow, rosterTimeZone.isKnown]
+   );
    useLiveTab(nextUpEntries, timeOverride);
    const errorDetail = useMemo(() => {
       if (!error) {
@@ -224,11 +227,6 @@ export default function App() {
 
    const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
    const gridDayRef = useRef<number | null>(restoredPageState?.gridDay ?? null);
-   const goToFirstClass = () => {
-      if (!firstClassBack) return;
-      gridDayRef.current = Math.max(0, shownWeekdays.indexOf(getIsoWeekday(toDayKey(firstClassBack.startDate))));
-      goToWeek(firstClassBack.weekOffset, "next");
-   };
    useAppUpdates({
       isBusy: hasOpenOverlay || alertedClassId !== null || bearerTokenInput !== "" || isTokenValidationPending,
       getPageState: () => ({
@@ -349,7 +347,14 @@ export default function App() {
 
             {/* Floating free of both views: the strip anchors to the content frame's top edge without occupying layout space. */}
             {rosterTimeZone.isKnown ? (
-               <NextUpCard entries={nextUpEntries} timeOverride={timeOverride} isOpen={nextUpOpen} onChangeOpen={setNextUpOpen} onSelectClass={selectClass} />
+               <NextUpCard
+                  entries={nextUpEntries}
+                  breakSuggestion={breakSuggestion}
+                  timeOverride={timeOverride}
+                  isOpen={nextUpOpen}
+                  onChangeOpen={setNextUpOpen}
+                  onSelectClass={selectClass}
+               />
             ) : null}
 
             <section
@@ -413,8 +418,6 @@ export default function App() {
                   refresh={refresh}
                   weekNotReturned={weekNotReturned}
                   displayedData={displayedData}
-                  firstClassBack={firstClassBack}
-                  onGoToFirstClass={goToFirstClass}
                />
             </section>
          </main>

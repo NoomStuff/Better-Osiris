@@ -48,20 +48,6 @@
    color: var(--accent);
 }
 
-.roster-overlay-state__first-class {
-   display: grid;
-   gap: 0.25rem;
-   padding: 0.5rem;
-   border-radius: var(--control-radius);
-   color: inherit;
-   font-weight: inherit;
-   cursor: pointer;
-}
-
-.roster-overlay-state__first-class:hover .link {
-   text-decoration-thickness: 2px;
-}
-
 .roster-overlay-state__log {
    color: var(--text-muted);
    font-size: 0.875rem;

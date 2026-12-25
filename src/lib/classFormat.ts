@@ -19,11 +19,6 @@ export function getClassLocationLabel(schoolClass: Class): string {
    return room || location;
 }
 
-/** The room, or the location when no room is set. */
-export function getClassDestination(schoolClass: Class): string {
-   return schoolClass.room.trim() || schoolClass.location.trim();
-}
-
 export function getClassLabel(schoolClass: Class): string {
    return schoolClass.title || schoolClass.subject;
 }
