@@ -61,16 +61,16 @@ const setVisibility = (page: Page, state: "visible" | "hidden") =>
 const touch = (page: Page) => page.keyboard.press("Shift");
 /** Long enough for a saved build to be noticed and for a wrong reload to happen. */
 const waitForReload = (page: Page) => page.waitForTimeout(1500);
-const waitForSavedBuild = (page: Page, count = 2) =>
-   page.waitForFunction(
-      async (expected) => {
-         const names = (await caches.keys()).filter((name) => name.startsWith("osiris-shell-"));
-         const pages = await Promise.all(names.map(async (name) => (await caches.open(name)).match("/")));
-         return pages.filter(Boolean).length >= expected;
-      },
-      count,
-      { polling: 100 }
-   );
+const waitForSavedBuild = (page: Page) =>
+   expect
+      .poll(() =>
+         page.evaluate(async () => {
+            const names = (await caches.keys()).filter((name) => name.startsWith("osiris-shell-"));
+            const pages = await Promise.all(names.map(async (name) => (await caches.open(name)).match("/")));
+            return pages.filter(Boolean).length;
+         })
+      )
+      .toBe(2);
 
 test("a new build replaces an untouched page once, without a second open", async ({ phone: { site, open } }) => {
    site.deploy("B");
