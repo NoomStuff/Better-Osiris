@@ -1,4 +1,4 @@
-import type { Class, ClassSnapshot, ClassStatus, OsirisTokenSettings, RosterConfig, WeekBatch, Week, WeekMeta } from "./weeks.js";
+import type { Class, ClassSnapshot, ClassStatus, OsirisTokenSettings, RosterConfig, UnreadableClass, WeekBatch, Week, WeekMeta } from "./weeks.js";
 import { MAX_WEEK_LIMIT } from "./weeks.js";
 import { isValidTimeZone, resolveCanonicalTimeZone } from "./timeZone.js";
 import { isoWeekNumber, shiftCalendarDate } from "./calendar.js";
@@ -96,9 +96,14 @@ function readTimeZone(value: unknown, path: string) {
 
 export function parseWeek(value: unknown, path = "roster response"): Week {
    const record = readRecord(value, path);
-   const parsed = {
+   const parsed: Week = {
       week: parseWeekMeta(record["week"], `${path}.week`),
       classes: readArray(record["classes"], `${path}.classes`).map((schoolClass, index) => parseClass(schoolClass, `${path}.classes[${index}]`)),
+      ...(record["unreadable"] === undefined
+         ? {}
+         : {
+              unreadable: readArray(record["unreadable"], `${path}.unreadable`).map((row, index) => parseUnreadableClass(row, `${path}.unreadable[${index}]`)),
+           }),
    };
    const ids = new Set<string>();
    parsed.classes.forEach((schoolClass) => {
@@ -110,6 +115,17 @@ export function parseWeek(value: unknown, path = "roster response"): Week {
       }
    });
    return parsed;
+}
+
+function parseUnreadableClass(value: unknown, path: string): UnreadableClass {
+   const record = readRecord(value, path);
+   const readKnown = (key: "id" | "time") => (record[key] === null ? null : readString(record[key], `${path}.${key}`));
+   return {
+      id: readKnown("id"),
+      title: readString(record["title"], `${path}.title`),
+      day: record["day"] === null ? null : readIsoDate(record["day"], `${path}.day`),
+      time: readKnown("time"),
+   };
 }
 
 function parseWeekMeta(value: unknown, path: string): WeekMeta {

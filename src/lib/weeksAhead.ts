@@ -3,6 +3,7 @@ import type { ClassStatus, Week } from "../types/weeks";
 import { getIsoWeekday, getMinutesFromMidnight, type IsoWeekday } from "./date";
 import { isActiveClass } from "./dayTimeline";
 import { getSmartGridHours } from "./gridHours";
+import { getUnreadableClasses } from "./unreadableClasses";
 import { getPositionedClasses, getWeekdaysWithClasses } from "./weekLayout";
 
 export interface WeekShape {
@@ -22,7 +23,7 @@ export function getWeekShapes(weeks: readonly Week[], shownWeekdays: readonly Is
          const classes = getPositionedClasses(week.classes);
          return {
             week: week.week,
-            classCount: classes.filter(isActiveClass).length,
+            classCount: classes.filter(isActiveClass).length + getUnreadableClasses(week).missing.length,
             days: weekdays.map((weekday) => {
                const key = shiftCalendarDate(week.week.start, weekday - getIsoWeekday(week.week.start));
                return {

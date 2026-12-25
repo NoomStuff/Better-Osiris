@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { monthDayLabel, timeLabel } from "../lib/date";
 import { formatGridHour, type GridHourRange } from "../lib/gridHours";
+import { getUnreadableClasses, getUnreadableClassLabels } from "../lib/unreadableClasses";
+import type { Week } from "../types/weeks";
 import { Button } from "./Button";
 import "./WarningBanner.css";
 
@@ -47,14 +49,14 @@ export function SyncWarning({ fetchedAt, isOnline, errorDetail, isAuthError, onR
    );
 }
 
-function joinDayLabels(labels: readonly string[]) {
+function joinLabels(labels: readonly string[]) {
    const last = labels.at(-1);
    return labels.length <= 1 || last === undefined ? labels.join(", ") : `${labels.slice(0, -1).join(", ")} and ${last}`;
 }
 
 /** `labels` are long weekday names, e.g. ["Saturday", "Sunday"]. */
 export function HiddenDaysWarning({ labels, onShow }: { labels: readonly string[]; onShow: () => void }) {
-   const dayList = joinDayLabels(labels);
+   const dayList = joinLabels(labels);
    const dayWord = labels.length === 1 ? "that day is" : "those days are";
 
    return (
@@ -71,6 +73,26 @@ export function HiddenGridHoursWarning({ count, targetRange, onShow }: { count: 
    return (
       <WarningBanner action={{ label: `Show ${rangeLabel}`, onClick: onShow }}>
          <strong>{count}</strong> {classWord} outside the grid's shown hours.
+      </WarningBanner>
+   );
+}
+
+export function UnreadableClassesWarning({ week }: { week: Week }) {
+   const { missing, uncertain } = getUnreadableClasses(week);
+
+   return (
+      <WarningBanner>
+         {missing.length > 0 ? (
+            <>
+               Can't show <strong>{joinLabels(getUnreadableClassLabels(missing))}</strong>.{" "}
+            </>
+         ) : null}
+         {uncertain.length > 0 ? (
+            <>
+               <strong>{joinLabels(getUnreadableClassLabels(uncertain))}</strong> may have changed or been cancelled.{" "}
+            </>
+         ) : null}
+         Check OSIRIS.
       </WarningBanner>
    );
 }

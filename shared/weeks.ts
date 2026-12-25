@@ -44,9 +44,19 @@ export interface WeekMeta {
    end: string;
 }
 
+/** What is known about a class OSIRIS listed with values the app can't read. `day` is an ISO date, `time` its start as HH:MM. */
+export interface UnreadableClass {
+   id: string | null;
+   title: string;
+   day: string | null;
+   time: string | null;
+}
+
 export interface Week {
    week: WeekMeta;
    classes: Class[];
+   /** An ID that is also in `classes` marks a class that is shown but may be out of date. Any other row is missing there. */
+   unreadable?: UnreadableClass[];
 }
 
 export interface WeekBatch {
