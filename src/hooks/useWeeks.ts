@@ -8,7 +8,13 @@ import { isRosterTimeZoneKnown } from "../lib/rosterTimeZone";
 
 export function useWeeks(offset: number, options: WeekRepositoryOptions) {
    const [repository] = useState(() => new WeekRepository());
-   const { entries, knownWeeks: contentWeeks, lastSuccessfulResetKey, sourceShift } = useSyncExternalStore(repository.subscribe, repository.getSnapshot);
+   const {
+      anchor,
+      entries,
+      knownWeeks: contentWeeks,
+      lastSuccessfulResetKey,
+      sourceShift,
+   } = useSyncExternalStore(repository.subscribe, repository.getSnapshot);
    useEffect(() => repository.start(), [repository]);
    const { enabled, clearCache, contextId, resetKey, timeZone, verifiedBatch, shownWeekdays = DEFAULT_SHOWN_WEEKDAYS } = options;
    useEffect(
@@ -39,6 +45,7 @@ export function useWeeks(offset: number, options: WeekRepositoryOptions) {
       [knownWeeks, firstOffset, clearCache]
    );
    return {
+      anchor,
       data,
       fetchedAt: active?.fetchedAt ?? 0,
       error,

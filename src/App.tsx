@@ -88,6 +88,7 @@ export default function App() {
       refresh,
       title,
       weekOffset,
+      weekStart,
       transition: weekTransitionDirection,
       setTransition: setWeekTransitionDirection,
       homeRevision,
@@ -117,7 +118,7 @@ export default function App() {
    const perceivedDay = useMemo(() => (perceivedDayKey ? parseIsoDateToLocal(perceivedDayKey) : null), [perceivedDayKey]);
    const displayedData = useMemo(() => applyDevClassStatusPreview(data, statusPreviewMode), [data, statusPreviewMode]);
    // Grid rows are the same hours every week, so the grid keeps its scroll position across weeks.
-   useWeekScrollRestoration(viewMode === "grid" ? "grid" : `agenda-${weekOffset}`, displayedData !== null);
+   useWeekScrollRestoration(viewMode === "grid" ? "grid" : weekStart && `agenda-${weekStart}`, displayedData !== null);
    const previewedWeeks = useMemo(
       () => (statusPreviewMode === "none" ? knownWeeks : knownWeeks.flatMap((week) => applyDevClassStatusPreview(week, statusPreviewMode) ?? [])),
       [knownWeeks, statusPreviewMode]

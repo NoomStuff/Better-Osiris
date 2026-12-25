@@ -26,7 +26,6 @@ export interface OsirisDay {
 }
 
 export interface OsirisWeek {
-   week: number;
    startdatum: string;
    dagen: OsirisDay[];
 }
@@ -47,7 +46,6 @@ export function parseOsirisRosterResponse(value: unknown): OsirisRosterResponse 
 function parseWeek(value: unknown, path: string): OsirisWeek {
    const record = readRecord(value, path);
    return {
-      week: readInteger(record["week"], `${path}.week`),
       startdatum: readDate(record["startdatum"], `${path}.startdatum`),
       dagen: readArray(record["dagen"], `${path}.dagen`).map((day, index) => parseDay(day, `${path}.dagen[${index}]`)),
    };
