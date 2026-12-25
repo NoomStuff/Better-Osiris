@@ -69,7 +69,7 @@
    font-weight: 500;
 }
 
-.number-field button:is(:hover, [data-keyboard-focus]):not(:disabled) {
+.number-field button:is(:active, :hover:where([data-can-hover] *), [data-keyboard-focus]):not(:disabled) {
    background: hsl(from var(--accent) h s l / 0.1);
    color: var(--text-strong);
 }

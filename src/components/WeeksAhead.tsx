@@ -26,6 +26,11 @@ interface WeeksAheadProps {
 /** Touch devices open on the weeks. Focusing the field there would cover them with the keyboard. */
 const INITIAL_FOCUS = window.matchMedia("(pointer: coarse)").matches ? "[aria-current]" : "input";
 
+/** iOS lays the keyboard over the results, so dragging them puts it away. */
+const dismissKeyboard = () => {
+   if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+};
+
 /** Every loaded week at a glance. Typing swaps the weeks for matching classes. */
 export function WeeksAhead({ weeks, shownWeekdays, selectedOffset, now, onSelect, onSelectClass, onClose }: WeeksAheadProps) {
    const { isClosing, close } = usePanelClose(true, onClose);
@@ -91,7 +96,7 @@ export function WeeksAhead({ weeks, shownWeekdays, selectedOffset, now, onSelect
                   <span key={day.weekday}>{dayShortLabel.format(parseIsoDateToLocal(day.key))}</span>
                ))}
             </div>
-            <div className="weeks-ahead__rows" ref={attachScrollbar}>
+            <div className="weeks-ahead__rows" ref={attachScrollbar} onTouchMove={dismissKeyboard}>
                {matches.map((match) => {
                   const { schoolClass } = match;
                   const start = parseLocalDateTime(schoolClass.start);

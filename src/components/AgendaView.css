@@ -57,7 +57,7 @@
    transition: background 220ms ease-out;
 }
 
-.day-group__header:hover {
+.day-group__header:is(:active, :hover:where([data-can-hover] *)) {
    background: var(--fill-hover);
    transition: none;
 }
@@ -102,7 +102,7 @@
    color: var(--text-muted);
 }
 
-.day-group__header:hover .day-group__meta {
+.day-group__header:is(:active, :hover:where([data-can-hover] *)) .day-group__meta {
    color: var(--accent);
 }
 
@@ -114,7 +114,7 @@
    transform: rotate(180deg);
 }
 
-.day-group__header:hover .day-group__meta .day-group__chevron {
+.day-group__header:is(:active, :hover:where([data-can-hover] *)) .day-group__meta .day-group__chevron {
    scale: 1.2;
 }
 
@@ -178,7 +178,7 @@
       background 220ms ease-out;
 }
 
-.agenda-class:hover {
+.agenda-class:is(:active, :hover:where([data-can-hover] *)) {
    background: var(--fill-hover);
    transition:
       scale 220ms var(--bounce-overshoot),
@@ -200,7 +200,7 @@
    background: var(--class-fill);
 }
 
-.agenda-class[data-phase="current"]:hover {
+.agenda-class[data-phase="current"]:is(:active, :hover:where([data-can-hover] *)) {
    background: var(--class-fill-raised);
 }
 
@@ -301,7 +301,7 @@
    opacity: 0.5;
 }
 
-.agenda-class:hover .agenda-class__icon {
+.agenda-class:is(:active, :hover:where([data-can-hover] *)) .agenda-class__icon {
    transform: none;
    color: var(--accent);
    opacity: 1;

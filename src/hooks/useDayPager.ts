@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { prefersReducedMotion } from "../lib/motion";
 import type { SwipeDirection } from "./useHorizontalSwipe";
 
 /** How far ahead a release is projected, so a hard swipe travels further than a gentle one. */
@@ -102,7 +103,7 @@ export function useDayPager(shellRef: RefObject<HTMLElement | null>, { dayCount,
       // A lightly damped spring that starts at the finger's speed, so a release never stalls or jumps.
       const settleTo = (shell: HTMLElement, target: number, velocity: number) => {
          cancelAnimationFrame(frameRef.current);
-         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+         if (prefersReducedMotion()) {
             apply(shell, target);
             return;
          }

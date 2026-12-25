@@ -1,4 +1,5 @@
 import { useMemo, useRef, type RefObject } from "react";
+import { springBack } from "../lib/motion";
 import type { DayPager } from "./useDayPager";
 import { useHorizontalSwipe, type SwipeHandlers } from "./useHorizontalSwipe";
 
@@ -14,7 +15,7 @@ export function useWeekSwipe(regionRef: RefObject<HTMLElement | null>, enabled: 
          if (!frame) return;
          const from = frame.style.translate;
          frame.style.translate = offset ? `${offset}px 0` : "";
-         if (animate && from) frame.animate([{ translate: from }, { translate: "0 0" }], { duration: 320, easing: "cubic-bezier(0.3, 1.3, 0.5, 1)" });
+         if (animate && from) springBack(frame, from);
       };
       return {
          drag: (deltaX) => moveFrame((pagerRef.current?.drag(deltaX) ?? deltaX) * FRAME_DRAG_RESISTANCE, false),

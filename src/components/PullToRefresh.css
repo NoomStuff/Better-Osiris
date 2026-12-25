@@ -1,13 +1,15 @@
 .pull-to-refresh {
    position: fixed;
    top: env(safe-area-inset-top);
-   left: 50%;
+   right: 0;
+   left: 0;
    z-index: 30;
    display: none;
-   place-items: center;
-   width: 2.375rem;
+   align-items: center;
+   width: fit-content;
    height: 2.375rem;
-   margin-left: -1.25rem;
+   margin-inline: auto;
+   padding-inline: 0.5625rem;
    border: 1px solid var(--line);
    border-radius: 9999px;
    background: var(--overlay-surface);
@@ -19,7 +21,7 @@
 }
 
 .pull-to-refresh:not([data-phase="idle"]) {
-   display: grid;
+   display: flex;
 }
 
 .pull-to-refresh[data-phase="refreshing"],
@@ -48,6 +50,21 @@
    font-size: 1.125rem;
    rotate: calc(var(--pull-progress, 0) * 300deg);
    transition: scale 220ms var(--bounce-overshoot);
+}
+
+.pull-to-refresh__age {
+   padding-inline: 0.5rem 0.3125rem;
+   color: var(--text-dim);
+   font-size: 0.8rem;
+   font-weight: 600;
+   white-space: nowrap;
+   animation: pull-to-refresh-age 300ms var(--ease-out) both;
+}
+
+@keyframes pull-to-refresh-age {
+   from {
+      opacity: 0;
+   }
 }
 
 .pull-to-refresh:not([data-phase="refreshing"]) .spinner {

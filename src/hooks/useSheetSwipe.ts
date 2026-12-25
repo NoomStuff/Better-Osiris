@@ -1,4 +1,5 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { prefersReducedMotion } from "../lib/motion";
 
 const LOCK_DISTANCE_PX = 8;
 /** How far ahead a release is projected, so a flick counts for where it was heading. */
@@ -66,7 +67,6 @@ export function useSheetSwipe(
       const sheet = sheetRef.current;
       if (!enabled || !root || !sheet) return;
       const backdrop = root.querySelector<HTMLElement>(":scope > .overlay-panel__backdrop");
-      const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       // The part below the screen edge (a negative bottom margin) never counts toward the sheet's height.
       const visibleHeight = () => sheet.offsetHeight + Math.min(0, Number.parseFloat(getComputedStyle(sheet).marginBottom) || 0);
       const backdropOpacity = (offset: number) => 1 - Math.min(1, Math.max(0, offset) / visibleHeight()) * 0.8;
@@ -140,7 +140,7 @@ export function useSheetSwipe(
 
       const settle = (from: number, velocity: number) => {
          setOffset(0);
-         if (reducedMotion()) return;
+         if (prefersReducedMotion()) return;
          const { keyframes, duration } = springFrames(from, 0, velocity);
          sheet.animate(keyframes, { id: "sheet-settle", duration, easing: "linear" });
          if (from > 0) backdrop?.animate([{ opacity: backdropOpacity(from) }, { opacity: 1 }], { duration: Math.min(duration, 320), easing: "ease-out" });
@@ -150,7 +150,7 @@ export function useSheetSwipe(
          const to = visibleHeight() + 40;
          root.setAttribute("data-swiped", "true");
          sheet.style.translate = `0 ${to}px`;
-         if (!reducedMotion()) {
+         if (!prefersReducedMotion()) {
             // Leaves at least as fast as the finger was moving, and always within the close window.
             const duration = Math.min(220, Math.max(120, (to - from) / Math.max(velocity, 1.4)));
             sheet.animate([{ translate: `0 ${from}px` }, { translate: `0 ${to}px` }], { duration, easing: "cubic-bezier(0.25, 0.6, 0.4, 1)" });

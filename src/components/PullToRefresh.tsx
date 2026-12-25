@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { monthDayLabel, timeLabel, toDayKey } from "../lib/date";
 import { haptic } from "../lib/haptics";
+import { isOutdated } from "../lib/weekPolicy";
 import "./PullToRefresh.css";
 
 const LOCK_DISTANCE_PX = 10;
@@ -8,6 +10,7 @@ const MAX_PULL_PX = 110;
 const HOLD_PX = 56;
 const MIN_REFRESH_MS = 600;
 const SETTLE_MS = 420;
+const SLOW_REFRESH_MS = 3000;
 
 type Phase = "idle" | "pulling" | "refreshing" | "settling";
 
@@ -23,13 +26,21 @@ interface PullToRefreshProps {
    regionRef: RefObject<HTMLElement | null>;
    enabled: boolean;
    isRefreshing: boolean;
+   /** When the timetable on screen was fetched, or 0 to leave its age out. */
+   savedAt: number;
    onRefresh: () => void;
+}
+
+function formatSavedAt(savedAt: number) {
+   const date = new Date(savedAt);
+   const day = toDayKey(date) === toDayKey(new Date()) ? "" : `${monthDayLabel.format(date)}, `;
+   return `Saved ${day}${timeLabel.format(date)}`;
 }
 
 /** Rubber-band resistance: follows the finger early, then flattens out towards MAX_PULL_PX. */
 const dampen = (distance: number) => MAX_PULL_PX * (1 - Math.exp(-distance / (MAX_PULL_PX * 1.4)));
 
-export function PullToRefresh({ regionRef, enabled, isRefreshing, onRefresh }: PullToRefreshProps) {
+export function PullToRefresh({ regionRef, enabled, isRefreshing, savedAt, onRefresh }: PullToRefreshProps) {
    const [phase, setPhase] = useState<Phase>("idle");
    const [isPulled, setIsPulled] = useState(false);
    const [wasRefreshing, setWasRefreshing] = useState(false);
@@ -155,11 +166,26 @@ export function PullToRefresh({ regionRef, enabled, isRefreshing, onRefresh }: P
       return () => window.clearTimeout(timer);
    }, [isRefreshing, phase]);
 
+   const [ageLabel, setAgeLabel] = useState<string | null>(null);
+   useEffect(() => {
+      if (phase !== "refreshing" || !savedAt) return;
+      const timer = window.setTimeout(() => {
+         if (isOutdated(savedAt, Date.now())) setAgeLabel(formatSavedAt(savedAt));
+      }, SLOW_REFRESH_MS);
+      return () => window.clearTimeout(timer);
+   }, [phase, savedAt]);
+
    useEffect(() => {
       if (phase !== "settling") return;
       const wasPulled = offsetRef.current >= 1;
       setOffset(0);
-      const timer = window.setTimeout(() => setPhase("idle"), wasPulled ? SETTLE_MS : 0);
+      const timer = window.setTimeout(
+         () => {
+            setPhase("idle");
+            setAgeLabel(null);
+         },
+         wasPulled ? SETTLE_MS : 0
+      );
       return () => window.clearTimeout(timer);
    }, [phase, setOffset]);
 
@@ -171,8 +197,9 @@ export function PullToRefresh({ regionRef, enabled, isRefreshing, onRefresh }: P
    }, [isPulled, phase, regionRef]);
 
    return (
-      <div ref={indicatorRef} className="pull-to-refresh" data-phase={phase} data-source={isPulled ? "pull" : "auto"} aria-hidden="true">
-         <span className="spinner" />
+      <div ref={indicatorRef} className="pull-to-refresh" data-phase={phase} data-source={isPulled ? "pull" : "auto"}>
+         <span className="spinner" aria-hidden="true" />
+         {ageLabel ? <span className="pull-to-refresh__age">{ageLabel}</span> : null}
       </div>
    );
 }
