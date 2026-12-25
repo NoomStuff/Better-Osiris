@@ -1,5 +1,5 @@
 import { shiftCalendarDate } from "../../shared/calendar";
-import { parseLocalDateTime, toDayKey } from "./date";
+import { dayShortLabel, monthDayLabel, parseLocalDateTime, timeLabel, toDayKey } from "./date";
 import type { Class, Week } from "../types/weeks";
 
 /** A class with its times resolved to instants, ready to compare against "now". */
@@ -10,8 +10,8 @@ export interface NextUpEntry {
 }
 
 export interface NextUpSuggestion {
-   /** "now" while the target class is running, "upcoming" before it starts. */
-   phase: "now" | "upcoming";
+   /** "now" while the target class is running, "upcoming" on the day before it starts, "break" when it ends a break. */
+   phase: "now" | "upcoming" | "break";
    target: NextUpEntry;
    /** The primary lead shown in the pill. */
    lead: string;
@@ -21,7 +21,7 @@ export interface NextUpSuggestion {
 
 /** How long before a change the card turns to what comes next. */
 const ADVANCE_SWITCH_MS = 10 * 60_000;
-/** The card only cares about the next day: classes further out than this never surface. */
+/** The card only cares about the next day: classes further out than this only surface when they end a break. */
 const VISIBILITY_LIMIT_MS = 24 * 3_600_000;
 /** Hours above this round to whole hours instead of carrying minutes. */
 const MINUTES_IN_LEAD_LIMIT_MS = 3 * 3_600_000;
@@ -65,6 +65,31 @@ export function getNextUpSuggestion(entries: NextUpEntry[], now: Date): NextUpSu
    }
 
    return upcomingVisible ? getUpcomingSuggestion(upcoming, now) : null;
+}
+
+/**
+ * The first class after a break that reaches past next week, which is as far as the home week looks.
+ * Null when a week up to that class is not loaded or holds an unreadable class, because an earlier one could be hidden there.
+ */
+export function getBreakSuggestion(weeks: Week[], now: Date): NextUpSuggestion | null {
+   const today = toDayKey(now);
+   const ahead = weeks.filter(({ week }) => week.end >= today).sort((a, b) => a.week.offset - b.week.offset);
+   const [first] = ahead;
+   // OSIRIS can drop the current week during its weekend, so a list that starts on Monday is still complete.
+   if (!first || first.week.start > shiftCalendarDate(today, 2)) return null;
+
+   for (const [index, week] of ahead.entries()) {
+      if (week.week.offset !== first.week.offset + index || week.unreadable) return null;
+      const target = collectNextUpEntries([week]).find((entry) => entry.startDate > now);
+      if (!target) continue;
+      if (week.week.start <= shiftCalendarDate(today, 7)) return null;
+      return { phase: "break", target, lead: `Back ${getShortDate(target)}, ${timeLabel.format(target.startDate)}`, following: null };
+   }
+   return null;
+}
+
+function getShortDate({ startDate }: NextUpEntry) {
+   return `${dayShortLabel.format(startDate)} ${monthDayLabel.format(startDate)}`;
 }
 
 function findFollowing(entries: NextUpEntry[], running: NextUpEntry) {

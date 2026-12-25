@@ -321,6 +321,52 @@ test("an empty week on a phone shows every day and swipes straight to the next w
    await expect(label).toHaveText("In 2 weeks");
 });
 
+for (const view of ["agenda", "grid"] as const) {
+   test(`the next-up card says when classes start again after a break in the ${view}, also offline`, async ({ page }) => {
+      await page.setViewportSize({ width: 393, height: 852 });
+      await page.addInitScript((mode) => {
+         window.localStorage.setItem("roster-view-mode", mode);
+         window.localStorage.setItem("test-clock", "2026-12-25T10:00:00+01:00");
+      }, view);
+      const requested: number[] = [];
+      let isOffline = false;
+      await routeWeeks(page, (offset, limit) => {
+         if (isOffline) return { status: 503, json: { error: "Offline", retryable: true } };
+         requested.push(offset);
+         // Offset 27 from the fixture week is 21 December. The first class after the break is on Tuesday 5 January.
+         const batch = createShiftedRosterBatch(offset, limit, 27);
+         batch.weeks.forEach((week) => {
+            if (week.week.offset < 2) week.classes = [];
+         });
+         return batch;
+      });
+      await page.goto("/");
+      const handle = page.locator(".next-up__handle");
+      await expect(handle).toHaveText("Back Tue 5 Jan, 09:00");
+      await expect.poll(() => requested).toEqual([0, 5]);
+
+      isOffline = true;
+      await page.reload();
+      await handle.click();
+      const card = page.locator(".next-up__card");
+      await expect(card).toContainText("SOURCE_ROOM");
+      await card.click();
+      await expect(page.getByRole("dialog")).toContainText("SOURCE_TITLE_29_1");
+      expect(requested).toEqual([0, 5]);
+   });
+}
+
+test("the next-up card promises nothing when no class is loaded", async ({ page }) => {
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
+      batch.weeks.forEach((week) => (week.classes = []));
+      return batch;
+   });
+   await page.goto("/");
+   await expect(page.locator(".roster-overlay-state h3")).toBeVisible();
+   await expect(page.locator(".next-up")).toHaveCount(0);
+});
+
 test("the grid keeps its scroll position when the week changes", async ({ page }) => {
    await page.setViewportSize({ width: 1000, height: 400 });
    await page.goto("/");

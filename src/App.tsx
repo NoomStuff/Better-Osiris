@@ -32,7 +32,7 @@ import { useWeekNavigation } from "./hooks/useWeekNavigation";
 import { useClock } from "./hooks/useClock";
 import { useLiveTab } from "./hooks/useLiveTab";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
-import { collectNextUpEntries } from "./lib/nextUp";
+import { collectNextUpEntries, getBreakSuggestion } from "./lib/nextUp";
 import { arePanelsDocked } from "./lib/dockedPanel";
 import { restoredPageState } from "./lib/pageState";
 import { dayLabel, getIsoWeekday, parseIsoDateToLocal, toDayKey } from "./lib/date";
@@ -129,6 +129,10 @@ export default function App() {
       [knownWeeks, statusPreviewMode]
    );
    const nextUpEntries = useMemo(() => collectNextUpEntries(previewedWeeks), [previewedWeeks]);
+   const breakSuggestion = useMemo(
+      () => (rosterTimeZone.isKnown ? getBreakSuggestion(previewedWeeks, perceivedNow) : null),
+      [previewedWeeks, perceivedNow, rosterTimeZone.isKnown]
+   );
    useLiveTab(nextUpEntries, timeOverride);
    const errorDetail = useMemo(() => {
       if (!error) {
@@ -345,7 +349,14 @@ export default function App() {
 
             {/* Floating free of both views: the strip anchors to the content frame's top edge without occupying layout space. */}
             {rosterTimeZone.isKnown ? (
-               <NextUpCard entries={nextUpEntries} timeOverride={timeOverride} isOpen={nextUpOpen} onChangeOpen={setNextUpOpen} onSelectClass={selectClass} />
+               <NextUpCard
+                  entries={nextUpEntries}
+                  breakSuggestion={breakSuggestion}
+                  timeOverride={timeOverride}
+                  isOpen={nextUpOpen}
+                  onChangeOpen={setNextUpOpen}
+                  onSelectClass={selectClass}
+               />
             ) : null}
 
             <section

@@ -3,7 +3,7 @@ import { clamp } from "../lib/clamp";
 import { DETAILS_SEPARATOR, getClassLabel } from "../lib/classFormat";
 import { timeLabel } from "../lib/date";
 import { haptic } from "../lib/haptics";
-import { getNextUpDayLabel, getNextUpSuggestion, type NextUpEntry } from "../lib/nextUp";
+import { getNextUpDayLabel, getNextUpSuggestion, type NextUpEntry, type NextUpSuggestion } from "../lib/nextUp";
 import { useClock } from "../hooks/useClock";
 import { ClassStatusMarker } from "./ClassStatusMarker";
 import "./NextUpCard.css";
@@ -11,6 +11,8 @@ import type { Class } from "../types/weeks";
 
 interface NextUpCardProps {
    entries: NextUpEntry[];
+   /** Shown while nothing else is coming up. */
+   breakSuggestion: NextUpSuggestion | null;
    timeOverride: Date | null;
    isOpen: boolean;
    onChangeOpen: (open: boolean) => void;
@@ -34,9 +36,9 @@ interface DragState {
  * clicking it, reveals the panel with the exact times, location, and teacher. Tapping the panel
  * opens the class, swiping it back down furls it. Everything is derived from cached weeks.
  */
-export function NextUpCard({ entries, timeOverride, isOpen, onChangeOpen, onSelectClass }: NextUpCardProps) {
+export function NextUpCard({ entries, breakSuggestion, timeOverride, isOpen, onChangeOpen, onSelectClass }: NextUpCardProps) {
    const now = useClock(isOpen ? 1000 : 5000, timeOverride);
-   const suggestion = useMemo(() => getNextUpSuggestion(entries, now), [entries, now]);
+   const suggestion = useMemo(() => getNextUpSuggestion(entries, now) ?? breakSuggestion, [entries, breakSuggestion, now]);
    const cardId = useId();
    const [dragProgress, setDragProgress] = useState<number | null>(null);
    const dragRef = useRef<DragState | null>(null);
@@ -114,7 +116,7 @@ export function NextUpCard({ entries, timeOverride, isOpen, onChangeOpen, onSele
    // The room is the primary destination; the campus location only stands in when no room is set.
    const destination = room || location || null;
    const followingPlace = following ? following.schoolClass.room.trim() || following.schoolClass.location.trim() : "";
-   const handleText = following ? `then ${followingPlace || getClassLabel(following.schoolClass)}` : destination;
+   const handleText = following ? `then ${followingPlace || getClassLabel(following.schoolClass)}` : phase === "break" ? null : destination;
    const detailsLocation = room && location && room.toLowerCase() !== location.toLowerCase() ? location : "";
    const dayLabel = getNextUpDayLabel(target, now);
    const details = [dayLabel, detailsLocation, schoolClass.teacher.trim()].filter(Boolean).join(DETAILS_SEPARATOR);
