@@ -106,7 +106,7 @@
 }
 
 /* A changed class borrows the warning accent, matching the grid's changed cards. */
-.next-up__handle[data-status="changed"] .next-up__lead,
+.next-up__handle:not([data-phase="now"])[data-status="changed"] .next-up__lead,
 .next-up__card[data-status="changed"] .next-up__lead {
    color: var(--warning);
 }
@@ -117,7 +117,9 @@
 }
 
 .next-up__destination {
+   overflow: hidden;
    color: var(--text-strong);
+   text-overflow: ellipsis;
 }
 
 /* Countdown and class changes swap with a soft fade; the per-minute text ticks stay still. */
@@ -228,19 +230,17 @@
 }
 
 .next-up__hero .next-up__lead {
-   min-width: 0;
-   overflow: hidden;
+   flex: none;
    color: var(--accent);
    font-size: 1.25rem;
    font-weight: 700;
    line-height: 1.15;
    letter-spacing: -0.02em;
-   text-overflow: ellipsis;
    white-space: nowrap;
 }
 
 .next-up__roomchip {
-   flex: 0 0 auto;
+   min-width: 0;
    margin-left: auto;
    padding: 0.25rem 0.625rem;
    border-radius: 0.5rem;
@@ -249,6 +249,7 @@
    font-size: 1rem;
    font-weight: 700;
    letter-spacing: 0.01em;
+   overflow-wrap: anywhere;
 }
 
 .next-up__title {

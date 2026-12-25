@@ -91,6 +91,21 @@ test("a new build replaces an untouched page once, without a second open", async
    expect(await next.locator("html").getAttribute("data-build")).toBe("B");
 });
 
+test("a mouse resting on the page does not hold back a new build, moving it does", async ({ phone: { site, open } }) => {
+   site.deploy("B");
+   const page = await open();
+   await page.evaluate(() => window.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse" })));
+   await expectBuild(page, "B");
+
+   site.deploy("C");
+   await setVisibility(page, "visible");
+   await page.mouse.move(100, 100);
+   await page.mouse.move(120, 110);
+   await expect.poll(() => page.evaluate(async () => Boolean(await (await caches.open("osiris-versions")).match("/candidate")))).toBe(true);
+   await waitForReload(page);
+   await expectBuild(page, "B");
+});
+
 test("a page in use updates in the background and keeps its week, open days and scroll position", async ({ phone: { site, open } }) => {
    const page = await open();
    await page.setViewportSize({ width: 393, height: 420 });
