@@ -1,23 +1,34 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { shiftCalendarDate, weekDistance } from "../../shared/calendar";
 import { onSessionInvalidated } from "../lib/sessionStore";
+import { getLocalWeekStartIso } from "../lib/date";
+import type { PageState } from "../lib/pageState";
+import { isRosterTimeZoneKnown } from "../lib/rosterTimeZone";
 import type { WeekRepositoryOptions } from "../lib/weekRepository";
 import { formatWeekLabel, getOffsetAfterRollover } from "../lib/weekPolicy";
 import { useWeeks } from "./useWeeks";
 
 export type WeekTransitionDirection = "default" | "previous" | "next" | "settled";
 
+/** The saved week as an offset from today. A phone can finish a background reload days after it started. */
+function getRestoredOffset(week: PageState["week"]) {
+   if (!week || !isRosterTimeZoneKnown()) return null;
+   const weeksPassed = weekDistance(week.anchor, getLocalWeekStartIso(new Date()));
+   return weeksPassed === 0 ? week.offset : getOffsetAfterRollover(week.offset, weeksPassed);
+}
+
 /**
  * Owns which week is shown and every way of moving between weeks: buttons, shortcuts, the
  * chooser, startup Home seeking and session resets. `onNavigate` runs on each user-visible move.
  */
-export function useWeekNavigation(options: WeekRepositoryOptions, onNavigate: () => void) {
-   const [weekOffset, setWeekOffset] = useState(0);
-   const weekOffsetRef = useRef(0);
-   const [transition, setTransition] = useState<WeekTransitionDirection>("default");
-   const [seekingHome, setSeekingHome] = useState(true);
+export function useWeekNavigation(options: WeekRepositoryOptions, onNavigate: () => void, restoredWeek: PageState["week"] = null) {
+   const [restoredOffset] = useState(() => getRestoredOffset(restoredWeek));
+   const [weekOffset, setWeekOffset] = useState(restoredOffset ?? 0);
+   const weekOffsetRef = useRef(weekOffset);
+   const [transition, setTransition] = useState<WeekTransitionDirection>(restoredOffset === null ? "default" : "settled");
+   const [seekingHome, setSeekingHome] = useState(restoredOffset === null);
    // Bumped whenever Home is applied, so the agenda re-applies its automatic folding.
-   const [homeRevision, setHomeRevision] = useState(0);
+   const [homeRevision, setHomeRevision] = useState(restoredOffset === null ? 0 : 1);
    const weeks = useWeeks(weekOffset, options);
    const { anchor, homeWeekOffset, homePendingOffset, previousWeekOffset, nextWeekOffset, isWeekNavigable, loading, title } = weeks;
 

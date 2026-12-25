@@ -16,6 +16,7 @@ import { useAppKeyboardShortcuts } from "./hooks/useAppKeyboardShortcuts";
 import { getNextClassDay } from "./lib/agendaPolicy";
 import { useAlertedClass } from "./hooks/useAlertedClass";
 import { useAgendaState } from "./hooks/useAgendaState";
+import { useAppUpdates } from "./hooks/useAppUpdates";
 import { useOsirisTokenSettings } from "./hooks/useOsirisTokenSettings";
 import { usePreferences } from "./hooks/preferences";
 import { useRosterTimeZone } from "./hooks/useRosterTimeZone";
@@ -32,6 +33,7 @@ import { useLiveTab } from "./hooks/useLiveTab";
 import { useOnlineStatus } from "./hooks/useOnlineStatus";
 import { collectNextUpEntries } from "./lib/nextUp";
 import { arePanelsDocked } from "./lib/dockedPanel";
+import { restoredPageState } from "./lib/pageState";
 import { dayLabel, getIsoWeekday, parseIsoDateToLocal, toDayKey } from "./lib/date";
 import { getDisplayedWeekdays, getHiddenDaysWithClasses, getWeekdaysWithClasses } from "./lib/weekLayout";
 import { countClassesOutsideGridHours, getRequiredGridHours, getSmartGridHours, mergeGridHourRanges } from "./lib/gridHours";
@@ -49,7 +51,7 @@ export default function App() {
    const { agendaFoldingMode, phoneGridDays, devPreview, gridHours, setGridHours, setShownWeekdays, setViewMode, shownWeekdays, viewMode } = usePreferences();
    const appContentRef = useRef<HTMLElement>(null);
    const isBarDocked = useDockedMobileBar(appContentRef);
-   const { gridZoom, animateGridHeight, changeGridZoom, handleGridHeightTransitionEnd } = useGridZoom(viewMode);
+   const { gridZoom, animateGridHeight, changeGridZoom, handleGridHeightTransitionEnd } = useGridZoom(viewMode, restoredPageState?.gridZoom);
    const [overlay, setOverlay] = useState<AppOverlay>(null);
    const selectedClassId = overlay?.kind === "class" ? overlay.id : null;
    const isSettingsOpen = overlay?.kind === "settings";
@@ -89,6 +91,7 @@ export default function App() {
       title,
       weekOffset,
       weekStart,
+      anchor,
       transition: weekTransitionDirection,
       setTransition: setWeekTransitionDirection,
       homeRevision,
@@ -108,7 +111,8 @@ export default function App() {
          shownWeekdays,
          timeZone: rosterTimeZone.declaredTimeZone,
       },
-      clearClassSelection
+      clearClassSelection,
+      restoredPageState?.week
    );
    const nextClassDay = useMemo(
       () => (rosterTimeZone.isKnown ? getNextClassDay(knownWeeks, perceivedNow) : null),
@@ -159,13 +163,14 @@ export default function App() {
    const visibleWeekdays = getDisplayedWeekdays(displayedData, shownWeekdays);
    const visibleAgendaFoldingMode = hasBlankWeekUnderlay && agendaFoldingMode !== "single" ? "all" : agendaFoldingMode;
    const { allDays, visibleDays } = useWeekDays(displayedData, weekOffset, perceivedDay, visibleWeekdays);
-   const { animateAgenda, collapseAllDays, expandAllDays, toggleDay, visibleExpandedDays } = useAgendaState(
+   const { animateAgenda, collapseAllDays, expandAllDays, expandedOverrides, toggleDay, visibleExpandedDays } = useAgendaState(
       visibleDays,
       perceivedDay,
       visibleAgendaFoldingMode,
       weekOffset === homeWeekOffset,
       nextClassDay,
-      { weekOffset, homeRevision, foldingPreference: agendaFoldingMode }
+      { weekOffset, homeRevision, foldingPreference: agendaFoldingMode },
+      restoredPageState?.openDays
    );
 
    const hiddenDays = useMemo(() => getHiddenDaysWithClasses(allDays, shownWeekdays), [allDays, shownWeekdays]);
@@ -217,7 +222,16 @@ export default function App() {
    }, [alertedClassId, alertedOffset, clearAlertedClass, homeRevision, selectWeek]);
 
    const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
-   const gridDayRef = useRef<number | null>(null);
+   const gridDayRef = useRef<number | null>(restoredPageState?.gridDay ?? null);
+   useAppUpdates({
+      isBusy: hasOpenOverlay || alertedClassId !== null || bearerTokenInput !== "" || isTokenValidationPending,
+      getPageState: () => ({
+         week: anchor && homeRevision > 0 ? { offset: weekOffset, anchor } : null,
+         openDays: [...expandedOverrides],
+         gridDay: gridDayRef.current,
+         gridZoom,
+      }),
+   });
    const gridPagerRef = useWeekSwipe(appContentRef, !hasOpenOverlay, goPreviousWeek, goNextWeek);
 
    const handleWeekTransitionEnd = useCallback(

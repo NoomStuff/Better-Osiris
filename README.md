@@ -55,7 +55,7 @@ To self-host instead, set the environment variables, run `bun run build`, then `
 
 Production builds save the public app files for offline launch after the first successful visit. Downloaded weeks remain available through the existing account cache. A warning shows the saved timetable's fetch time when updates fail or the browser goes offline. Normal browsing has no freshness label.
 
-Host over HTTPS, except for local development. App updates wait until the previous version's tabs close. The service worker never caches API responses. Removing a token clears that account's saved timetable.
+Host over HTTPS, except for local development. The saved app opens first and downloads a new build in the background. The page switches to it while untouched or hidden. A build that does not start within 3 seconds is dropped for the previous one. The service worker never caches API responses. Removing a token clears that account's saved timetable.
 
 Keep `COOKIE_SECRET` stable across restarts and identical across instances serving the same site. Rotating it makes existing token cookies unreadable, so users must enter their tokens again. Store the secret in your hosting provider's environment settings. The cookie lasts up to one year, but OSIRIS can reject the token earlier.
 

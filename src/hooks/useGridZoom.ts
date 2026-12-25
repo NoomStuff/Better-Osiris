@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type TransitionEvent } from "react";
 import type { GridZoom, ViewMode } from "../types/weeks";
 
-export function useGridZoom(viewMode: ViewMode) {
-   const [gridZoom, setGridZoom] = useState<GridZoom>("hour");
+export function useGridZoom(viewMode: ViewMode, initialZoom: GridZoom = "hour") {
+   const [gridZoom, setGridZoom] = useState(initialZoom);
    const [animateGridHeight, setAnimateGridHeight] = useState(false);
    const changeGridZoom = useCallback(
       (nextZoom: GridZoom) => {

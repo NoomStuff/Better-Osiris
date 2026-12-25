@@ -8,6 +8,8 @@ export function offlineShell(): Plugin {
       name: "offline-app-shell",
       apply: "build",
       enforce: "post",
+      // Keeps an empty page off the screen until the app has drawn.
+      transformIndexHtml: { order: "post", handler: (html) => html.replace('<script type="module"', '<script type="module" blocking="render"') },
       generateBundle(_options, bundle) {
          const worker = readFileSync("public/notifications-sw.js", "utf8");
          const hash = createHash("sha256").update(worker);

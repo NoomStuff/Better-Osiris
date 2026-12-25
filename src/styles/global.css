@@ -276,6 +276,20 @@ button {
    }
 }
 
+/* Set while an updated page replaces the previous one: it appears finished instead of entering again. */
+[data-updated] *,
+[data-updated] *::before,
+[data-updated] *::after {
+   animation-duration: 0s !important;
+   animation-delay: 0s !important;
+   transition-duration: 0s !important;
+}
+
+/* The previous page had just refreshed, so the check that follows needs no attention. */
+[data-updated] .pull-to-refresh[data-source="auto"] {
+   visibility: hidden;
+}
+
 .link {
    color: var(--accent);
    font-weight: 700;
