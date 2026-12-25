@@ -108,4 +108,10 @@ void describe("the class that ends a break", () => {
       assert.equal(find("2026-12-25", lastWeek, back), null);
       assert.equal(find("2026-12-25", week53, back), null);
    });
+
+   void it("stays silent when an unreadable class could come first", () => {
+      const unreadable = [{ id: null, title: "Maths", day: "2026-12-30", time: null }];
+      assert.equal(find("2026-12-25", lastWeek, { ...week53, unreadable }, back), null);
+      assert.equal(find("2026-12-25", lastWeek, week53, { ...back, unreadable }), null);
+   });
 });

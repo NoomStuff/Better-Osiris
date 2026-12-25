@@ -69,7 +69,7 @@ export function getNextUpSuggestion(entries: NextUpEntry[], now: Date): NextUpSu
 
 /**
  * The first class after a break that reaches past next week, which is as far as the home week looks.
- * Null when a week before that class is not loaded, because it could hold an earlier one.
+ * Null when a week up to that class is not loaded or holds an unreadable class, because an earlier one could be hidden there.
  */
 export function getBreakSuggestion(weeks: Week[], now: Date): NextUpSuggestion | null {
    const today = toDayKey(now);
@@ -79,7 +79,7 @@ export function getBreakSuggestion(weeks: Week[], now: Date): NextUpSuggestion |
    if (!first || first.week.start > shiftCalendarDate(today, 2)) return null;
 
    for (const [index, week] of ahead.entries()) {
-      if (week.week.offset !== first.week.offset + index) return null;
+      if (week.week.offset !== first.week.offset + index || week.unreadable) return null;
       const target = collectNextUpEntries([week]).find((entry) => entry.startDate > now);
       if (!target) continue;
       if (week.week.start <= shiftCalendarDate(today, 7)) return null;
