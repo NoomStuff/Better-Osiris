@@ -110,6 +110,29 @@ body::before {
    background: var(--page-background);
 }
 
+/* An installed iOS app colors its status bar after a fixed element at the top of the page. It has to be
+   a real element over 10px tall. Clipped to text it never has, it paints nothing itself. */
+.status-bar-color {
+   display: none;
+   position: fixed;
+   inset: 0 0 auto;
+   z-index: 20;
+   height: 12px;
+   background-color: var(--page-canvas);
+   background-clip: text;
+   pointer-events: none;
+}
+
+@media (display-mode: standalone) and (pointer: coarse) {
+   .status-bar-color {
+      display: block;
+   }
+
+   body::before {
+      background: linear-gradient(var(--page-canvas), transparent 6rem), var(--page-background);
+   }
+}
+
 #app {
    position: relative;
 }

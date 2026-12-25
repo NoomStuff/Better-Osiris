@@ -107,7 +107,6 @@
    --chrome-line: var(--line);
    --chrome-line-strong: var(--line-strong);
    --chrome-surface: hsl(from var(--surface) h s l / 0.92);
-   --status-bar: hsl(from var(--chrome-surface) h s l / 1);
 }
 
 /* The bar can sit on another surface than the content, so inside it the content colors become the

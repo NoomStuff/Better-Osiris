@@ -8,16 +8,6 @@
       max(var(--app-padding), env(safe-area-inset-left));
 }
 
-/* An installed iOS app draws its white clock over the page. The area has no height in a browser tab. */
-.shell::before {
-   content: "";
-   position: fixed;
-   inset: 0 0 auto;
-   z-index: 20;
-   height: env(safe-area-inset-top);
-   background: var(--status-bar);
-}
-
 .mobile-bottom-bar {
    display: flex;
    flex-direction: column;

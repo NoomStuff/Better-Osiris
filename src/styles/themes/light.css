@@ -18,7 +18,6 @@ html[data-theme="light"],
    --highlight: hsl(231 35% 48%);
    --backdrop: hsl(231 25% 15% / 0.42);
    --class-surface: hsl(230 60% 91%);
-   --status-bar: var(--text-strong);
    --shadow: 0 24px 80px hsl(225 50% 22% / 0.16);
 
    --swatch-background: hsl(217.5 44.4% 96.5%);
