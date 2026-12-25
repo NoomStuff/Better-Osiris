@@ -161,6 +161,26 @@ test("a removed location is not presented as changing into the Room fallback lab
    await expect(context).not.toContainText("Room");
 });
 
+test("a long teacher change stays clear of its label", async ({ page }) => {
+   await page.setViewportSize({ width: 393, height: 852 });
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
+      batch.weeks.forEach((week) => {
+         const first = week.classes[0];
+         if (!first) return;
+         const teacher = "Prof. dr. A. van den Berg-Hoogenboom";
+         Object.assign(first, { status: "changed", teacher: "J. de Vries, M. Bakker, K. Visser", previous: { ...first, status: "scheduled", teacher } });
+      });
+      return batch;
+   });
+   await page.goto("/");
+   await page.getByRole("button", { name: /SOURCE_TITLE_0_1/ }).click();
+   const row = page.getByRole("region", { name: "Teacher" });
+   const label = await row.getByText("Teacher", { exact: true }).boundingBox();
+   const value = await row.locator(".class-panel__change-values").boundingBox();
+   expect(value?.x).toBeGreaterThanOrEqual((label?.x ?? Infinity) + (label?.width ?? 0));
+});
+
 test("cancelled class details strike through place, date and time", async ({ page }) => {
    await page.addInitScript(() => {
       window.localStorage.setItem("roster-devtools-enabled", "true");
@@ -324,6 +344,24 @@ test("the next-up handle stays above its open card on a phone", async ({ page })
    await page.mouse.up();
 });
 
+test("a long room name leaves the start time readable and wraps instead of running off the card", async ({ page }) => {
+   const room = "Hoofdgebouw vleugel C, verdieping 2, praktijklokaal 2.20";
+   await page.setViewportSize({ width: 393, height: 852 });
+   await page.addInitScript(() => localStorage.setItem("roster-next-up-open", "true"));
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
+      batch.weeks.forEach((week) => week.classes.forEach((schoolClass) => (schoolClass.room = room)));
+      return batch;
+   });
+   await page.goto("/");
+   const card = page.locator(".next-up__card");
+   await expect(card).toHaveAttribute("data-open", "true");
+   const isCutOff = (selector: string) => page.locator(selector).evaluate((element) => element.scrollWidth > element.clientWidth);
+   expect(await isCutOff(".next-up__card .next-up__lead")).toBe(false);
+   expect(await isCutOff(".next-up__card")).toBe(false);
+   expect(await isCutOff(".next-up__handle")).toBe(false);
+});
+
 test("next-up cancellation and lost capture discard the gesture without activating", async ({ page }) => {
    await page.goto("/");
    const handle = page.locator(".next-up__handle");
@@ -450,6 +488,13 @@ test("status rows expose readable text in both views across themes", async ({ pa
    await page.getByRole("button", { name: "Agenda view", exact: true }).click();
    await expect(page.locator(".agenda-class.status-cancelled")).toBeVisible();
    expect(await findUnreadableText(page, ".agenda-view", themes)).toEqual([]);
+   await page.addInitScript(() => localStorage.setItem("test-clock", "2026-06-16T11:30:00+02:00"));
+   await page.reload();
+   const handle = page.locator('.next-up__handle[data-phase="now"][data-status="changed"]');
+   const colorOf = (selector: string) => handle.locator(selector).evaluate((element) => getComputedStyle(element).color);
+   await expect(handle).toContainText("Now");
+   // Axe skips text in exactly its background's color, so compare it with the room next to it.
+   expect(await colorOf(".next-up__lead")).toBe(await colorOf(".next-up__destination"));
 });
 
 /** Firefox drops the initial about:blank from history, so back needs a real page to land on. */

@@ -38,6 +38,7 @@ export function startAppUpdates({ isBusy, save }: UpdatingPage) {
    let isCancelling = false;
    // At most one reload on screen per visit.
    let isTouched = restoredPageState !== null;
+   let pointerPosition: { x: number; y: number } | null = null;
    let quietChecks = 0;
    let timer: number | undefined;
 
@@ -83,7 +84,15 @@ export function startAppUpdates({ isBusy, save }: UpdatingPage) {
    const handlePageHide = () => {
       if (isReloading) save();
    };
-   const handleInput = () => {
+   /** A page that opens under a resting mouse gets a move event anyway. WebKit can report `movementX` as 0 for real movement. */
+   const isRestingPointer = (event: Event) => {
+      if (event.type !== "pointermove" || !(event instanceof PointerEvent)) return false;
+      const previous = pointerPosition;
+      pointerPosition = { x: event.clientX, y: event.clientY };
+      return !previous || (previous.x === event.clientX && previous.y === event.clientY);
+   };
+   const handleInput = (event: Event) => {
+      if (isRestingPointer(event)) return;
       isTouched = true;
       if (!isReloading || isCancelling) return;
       isCancelling = true;
