@@ -10,7 +10,7 @@ import "./GridView.css";
 import { ChangedStart, ChangedValue } from "./ChangedValue";
 import { ClassStatusMarker } from "./ClassStatusMarker";
 import type { WeekTransitionDirection } from "../hooks/useWeekNavigation";
-import { useDayPager, type DayPager } from "../hooks/useDayPager";
+import { useDayPager, type DayPager, type GridDay } from "../hooks/useDayPager";
 
 interface GridViewProps {
    inert: boolean;
@@ -20,7 +20,7 @@ interface GridViewProps {
    /** Fits every day on a phone instead of paging through them. */
    squishDays: boolean;
    /** The day a paged phone grid rests on, kept across weeks. */
-   dayRef: RefObject<number | null>;
+   dayRef: RefObject<GridDay | null>;
    days: Day[];
    zoom: GridZoom;
    hours: GridHourRange;
@@ -67,7 +67,7 @@ export function GridView({ inert, entered, pagerRef, squishDays, dayRef, days, z
    // Another week opens on the same days as the one before it. Opening the app or going home shows today.
    const [keepsDay] = useState(entered !== "default");
    const todayIndex = days.findIndex((day) => day.key === todayKey);
-   useDayPager(shellRef, { dayCount: days.length, enabled: isPaged, dayRef, firstDay: Math.max(0, todayIndex), keepsDay, pagerRef });
+   useDayPager(shellRef, { dayCount: days.length, enabled: isPaged, dayRef, keepsDay, pagerRef, todayKey, todayIndex });
 
    useEffect(() => {
       if (previousZoomRef.current && previousZoomRef.current !== zoomId) {

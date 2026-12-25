@@ -97,4 +97,45 @@ void describe("changes seen during a session", () => {
       assert.deepEqual(displayed("2026-06-22"), [["new", "scheduled", null]]);
       assert.deepEqual(displayed(), [["old", "scheduled", null]]);
    });
+
+   void it("keeps the saved version of a class whose row can't be read, without calling it cancelled", () => {
+      const saved = classAt("maths", TODAY, "09:00-10:00", { title: "Maths" });
+      const gone = classAt("gone", TODAY, "11:00-12:00", { title: "Physics" });
+      const row = { id: "maths", title: "Maths", day: TODAY, time: null };
+      receive(createWeek([saved, gone]));
+      assert.deepEqual(receive({ ...createWeek(), unreadable: [row] }), [["gone", "cancelled", "B12"]]);
+      assert.deepEqual(raw.get("2026-06-15")?.classes, [saved]);
+      assert.deepEqual(raw.get("2026-06-15")?.unreadable, [{ ...row, time: "09:00" }]);
+
+      assert.deepEqual(receive(createWeek([{ ...saved, room: "C1" }])), [["maths", "changed", "B12"]]);
+      assert.equal(raw.get("2026-06-15")?.unreadable, undefined);
+   });
+
+   void it("reports both places when an unreadable row names another time than the saved version", () => {
+      receive(createWeek([classAt("maths", TODAY, "09:00-10:00", { title: "Maths" })]));
+      const moved = { id: "maths", title: "Maths", day: "2026-06-18", time: null };
+      receive({ ...createWeek(), unreadable: [moved] });
+      assert.deepEqual(raw.get("2026-06-15")?.unreadable, [
+         { ...moved, id: null },
+         { id: "maths", title: "Maths", day: TODAY, time: "09:00" },
+      ]);
+   });
+
+   void it("keeps every class that is no longer listed while a row without an ID could be one of them", () => {
+      const classes = [classAt("maths", TODAY, "09:00-10:00", { title: "Maths" }), classAt("physics", TODAY, "11:00-12:00", { title: "Physics" })];
+      receive(createWeek(classes));
+      assert.deepEqual(receive({ ...createWeek(), unreadable: [{ id: null, title: "Maths", day: TODAY, time: "09:00" }] }), []);
+      assert.deepEqual(raw.get("2026-06-15")?.classes, classes);
+      assert.deepEqual(
+         raw.get("2026-06-15")?.unreadable?.map((row) => row.id),
+         ["maths", "physics"]
+      );
+   });
+
+   void it("keeps a cancelled class cancelled while its new status can't be read", () => {
+      const saved = createClass({ status: "cancelled" });
+      receive(createWeek([saved]));
+      assert.deepEqual(receive({ ...createWeek([createClass()]), unreadable: [{ id: "class", title: saved.title, day: TODAY, time: "10:30" }] }), []);
+      assert.deepEqual(displayed(), [["class", "cancelled", null]]);
+   });
 });

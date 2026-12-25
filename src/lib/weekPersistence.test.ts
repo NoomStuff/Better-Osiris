@@ -106,6 +106,11 @@ void describe("date and account scoped persistence", () => {
       assert.ok(stored.weeks.some((row) => row.data.week.start === "2026-06-15"));
       assert.ok(stored.weeks.some((row) => row.data.week.start === "2026-06-08"));
    });
+   void it("remembers which classes couldn't be read", () => {
+      const data = { ...createWeek(), unreadable: [{ id: null, title: "Maths", day: TODAY, time: null }] };
+      storeWeekCache({ contextId: "A", timeZone: "Europe/Amsterdam", weeks: [{ data, fetchedAt: 1, checkedAt: 1, changedAt: 1 }] }, "2026-06-15");
+      assert.deepEqual(readWeekCache()?.weeks[0]?.data, data);
+   });
    void it("discards corrupt cached data", () => {
       window.localStorage.setItem(WEEK_CACHE_KEY, '{"contextId":"A","timeZone":"Europe/Amsterdam","weeks":[{}]}');
       assert.equal(readWeekCache(), null);

@@ -246,6 +246,59 @@ test("a paged phone grid slides through its days before it changes week and keep
    await expect.poll(slid).toBe(0);
 });
 
+test("a phone grid opens on today again once a new day starts", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));
+   const today = page.locator('.grid-header__day[data-today="true"]');
+   const expectToday = async (name: string) => {
+      await expect(today).toHaveText(name);
+      await expect(today).toBeInViewport({ ratio: 0.99 });
+   };
+   const resumeAt = (iso: string) =>
+      page.evaluate((time) => {
+         (Date as DateConstructor & { setTestTime: (iso: string) => void }).setTestTime(time);
+         document.dispatchEvent(new Event("visibilitychange"));
+      }, iso);
+   await page.goto("/");
+   await expectToday("Tue16");
+
+   await resumeAt("2026-06-19T08:00:00+02:00");
+   await expectToday("Fri19");
+   await resumeAt("2026-06-22T08:00:00+02:00");
+   await expect(page.locator(".weekbar__label")).toHaveText("This week");
+   await expectToday("Mon22");
+
+   // The days of another week stay put, until that week becomes this one.
+   await swipeWeek(page, "next", ".grid-shell");
+   await swipeWeek(page, "next", ".grid-shell");
+   await expect(page.locator(".weekbar__label")).toHaveText("Next week");
+   await expect(page.locator("#grid-day-2026-07-03")).toBeInViewport({ ratio: 0.99 });
+   await resumeAt("2026-06-23T08:00:00+02:00");
+   await expect(page.locator("#grid-day-2026-07-03")).toBeInViewport({ ratio: 0.99 });
+   await resumeAt("2026-06-29T08:00:00+02:00");
+   await expectToday("Mon29");
+});
+
+test("an update that finishes a day later opens the phone grid on the new day", async ({ page }) => {
+   await page.setViewportSize({ width: 390, height: 844 });
+   await page.addInitScript(() => {
+      window.localStorage.setItem("roster-view-mode", "grid");
+      window.localStorage.setItem("roster-time-zone-v1", "Europe/Amsterdam");
+      const gridDay = { index: 0, today: localStorage.getItem("saved-on") ?? "2026-06-15" };
+      window.sessionStorage.setItem(
+         "roster-page-state",
+         JSON.stringify({ week: { offset: 0, anchor: "2026-06-15" }, openDays: [], gridDay, gridZoom: "hour" })
+      );
+      window.localStorage.setItem("saved-on", "2026-06-16");
+   });
+   const monday = page.locator("#grid-day-2026-06-15");
+   await page.goto("/");
+   await expect(page.locator(".grid-class").first()).toBeVisible();
+   await expect(monday).not.toBeInViewport({ ratio: 0.99 });
+   await page.reload();
+   await expect(monday).toBeInViewport({ ratio: 0.99 });
+});
+
 test("an empty week on a phone shows every day and swipes straight to the next week", async ({ page }) => {
    await page.setViewportSize({ width: 390, height: 844 });
    await page.addInitScript(() => window.localStorage.setItem("roster-view-mode", "grid"));

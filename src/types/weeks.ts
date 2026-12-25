@@ -1,6 +1,6 @@
 import type { Class } from "../../shared/weeks";
 
-export type { Class, ClassDetails, ClassSnapshot, ClassStatus, WeekBatch, Week, WeekMeta } from "../../shared/weeks";
+export type { Class, ClassDetails, ClassSnapshot, ClassStatus, UnreadableClass, WeekBatch, Week, WeekMeta } from "../../shared/weeks";
 
 export type ViewMode = "agenda" | "grid";
 export type GridZoom = "hour" | "half" | "quarter";

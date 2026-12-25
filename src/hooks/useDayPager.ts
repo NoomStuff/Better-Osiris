@@ -15,15 +15,22 @@ export interface DayPager {
    release: (direction: SwipeDirection | null, velocity: number) => boolean;
 }
 
+/** The day the grid rests on, and the date it was put there. */
+export interface GridDay {
+   index: number;
+   today: string;
+}
+
 interface DayPagerOptions {
    dayCount: number;
    enabled: boolean;
    /** The day the grid rests on, kept across weeks. */
-   dayRef: RefObject<number | null>;
-   /** The day to open on when no earlier one is kept. */
-   firstDay: number;
+   dayRef: RefObject<GridDay | null>;
    keepsDay: boolean;
    pagerRef: RefObject<DayPager | null>;
+   todayKey: string;
+   /** Where today sits in the shown week, or -1. The grid opens there and moves there once a new day starts. */
+   todayIndex: number;
 }
 
 interface Layout {
@@ -56,16 +63,20 @@ const nearestStop = (stops: number[], position: number) =>
  * Slides the grid card sideways by translating it, pinning the hour column to the screen edge.
  * `dayRef` holds the day the card rests on, so the next week can open on the same days.
  */
-export function useDayPager(shellRef: RefObject<HTMLElement | null>, { dayCount, enabled, dayRef, firstDay, keepsDay, pagerRef }: DayPagerOptions) {
+export function useDayPager(shellRef: RefObject<HTMLElement | null>, { dayCount, enabled, dayRef, keepsDay, pagerRef, todayKey, todayIndex }: DayPagerOptions) {
    const positionRef = useRef(0);
    const stopRef = useRef<number | null>(null);
-   const firstDayRef = useRef(firstDay);
+   const followedTodayRef = useRef<string | null>(null);
    const dragBaseRef = useRef<number | null>(null);
    const frameRef = useRef(0);
 
    useLayoutEffect(() => {
       const shell = shellRef.current;
       if (!shell) return;
+      if (todayIndex >= 0 && followedTodayRef.current !== todayKey) {
+         followedTodayRef.current = todayKey;
+         stopRef.current = keepsDay && dayRef.current?.today === todayKey ? dayRef.current.index : todayIndex;
+      }
       const apply = (position: number) => {
          positionRef.current = position;
          moveTo(shell, position);
@@ -77,10 +88,11 @@ export function useDayPager(shellRef: RefObject<HTMLElement | null>, { dayCount,
             return;
          }
          const { stops } = measure(shell, dayCount);
-         const day = stopRef.current ?? (keepsDay ? dayRef.current : null) ?? firstDayRef.current;
+         const day = stopRef.current ?? (keepsDay ? dayRef.current?.index : null) ?? 0;
          const stop = Math.min(day, stops.length - 1);
          stopRef.current = stop;
-         dayRef.current = stop;
+         // Another week cannot follow today, so its day stays marked as old for when that week becomes this one.
+         dayRef.current = { index: stop, today: todayIndex < 0 && dayRef.current ? dayRef.current.today : todayKey };
          apply(stops[stop] ?? 0);
       };
       align();
@@ -89,7 +101,7 @@ export function useDayPager(shellRef: RefObject<HTMLElement | null>, { dayCount,
          window.removeEventListener("resize", align);
          cancelAnimationFrame(frameRef.current);
       };
-   }, [dayCount, dayRef, enabled, keepsDay, shellRef]);
+   }, [dayCount, dayRef, enabled, keepsDay, shellRef, todayIndex, todayKey]);
 
    useEffect(() => {
       const getShell = () => {
@@ -151,7 +163,7 @@ export function useDayPager(shellRef: RefObject<HTMLElement | null>, { dayCount,
             const moved = target >= 0 && target < stops.length && target !== from;
             if (!moved) target = from;
             stopRef.current = target;
-            dayRef.current = target;
+            dayRef.current = { index: target, today: todayKey };
             settleTo(shell, stops[target] ?? 0, -velocity);
             return moved;
          },
@@ -159,5 +171,5 @@ export function useDayPager(shellRef: RefObject<HTMLElement | null>, { dayCount,
       return () => {
          pagerRef.current = null;
       };
-   }, [dayCount, dayRef, enabled, pagerRef, shellRef]);
+   }, [dayCount, dayRef, enabled, pagerRef, shellRef, todayKey]);
 }

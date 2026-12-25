@@ -1,4 +1,4 @@
-import type { Class, ClassSnapshot, Week } from "../types/weeks";
+import type { Class, ClassSnapshot, UnreadableClass, Week } from "../types/weeks";
 import { isSameClassDetails, toClassSnapshot } from "./classSnapshot";
 
 export interface SessionClassDiff {
@@ -27,12 +27,44 @@ function same(left: ClassSnapshot, right: ClassSnapshot) {
    return left.status === right.status && isSameClassDetails(left, right);
 }
 
+/**
+ * A row that can't be read doesn't prove its class is gone, moved or back on. The saved version stays and is marked as
+ * uncertain. A row without an ID could be any class that is no longer listed, so then all of those stay.
+ */
+function keepSavedClasses(week: Week, saved: Week | undefined, incomingIds: ReadonlySet<string>): Week {
+   if (!week.unreadable || !saved) return week;
+   const ids = new Set(week.unreadable.map((row) => row.id));
+   const cancelledIds = new Set(saved.classes.filter((item) => item.status === "cancelled" && ids.has(item.id)).map((item) => item.id));
+   const kept = saved.classes.filter((item) => !incomingIds.has(item.id) && (ids.has(null) || ids.has(item.id)));
+   const keptRows = kept.map<UnreadableClass>(({ id, title, start }) => ({ id, title, day: start.slice(0, 10), time: start.slice(11, 16) }));
+   const isKept = (row: UnreadableClass) =>
+      keptRows.some(
+         (item) =>
+            (row.id === null ? row.title === item.title : row.id === item.id) &&
+            (row.day === null || row.day === item.day) &&
+            (row.time === null || row.time === item.time)
+      );
+   return {
+      ...week,
+      classes: [
+         ...week.classes.map<Class>((item) => (cancelledIds.has(item.id) ? { ...toClassSnapshot(item), status: "cancelled" } : item)),
+         ...kept.map(toClassSnapshot),
+      ],
+      unreadable: [
+         // A row that names another day or time than the saved version is a class the timetable doesn't show.
+         ...week.unreadable.filter((row) => !isKept(row)).map((row) => (keptRows.some((item) => item.id === row.id) ? { ...row, id: null } : row)),
+         ...keptRows,
+      ],
+   };
+}
+
 /** Pure reconciliation. Stable IDs establish moves; changed IDs remain separate removals/additions. */
-export function reconcileWeeks(previous: ReadonlyMap<string, Week>, incoming: readonly Week[], previousChanges: SessionClassDiffsByWeek) {
+export function reconcileWeeks(previous: ReadonlyMap<string, Week>, received: readonly Week[], previousChanges: SessionClassDiffsByWeek) {
    const rawWeeks = new Map(previous);
    const changes: SessionClassDiffsByWeek = new Map([...previousChanges].map(([date, diffs]) => [date, new Map(diffs)]));
    const notifications: SessionClassDiff[] = [];
-   const incomingIds = new Set(incoming.flatMap((week) => week.classes.map((item) => item.id)));
+   const incomingIds = new Set(received.flatMap((week) => week.classes.map((item) => item.id)));
+   const incoming = received.map((week) => keepSavedClasses(week, previous.get(week.week.start), incomingIds));
    const incomingDates = new Set(incoming.map((week) => week.week.start));
    const previousById = new Map([...previous.values()].flatMap((week) => week.classes.map((item) => [item.id, item] as const)));
    const oldDiffsById = new Map([...changes.values()].flatMap((diffs) => [...diffs]));

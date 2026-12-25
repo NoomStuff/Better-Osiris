@@ -74,10 +74,16 @@
 }
 
 .class-panel__teacher {
-   grid-template-columns: 1fr auto;
+   grid-template-columns: auto minmax(0, 1fr);
    align-items: center;
+   column-gap: 1rem;
    color: var(--text-strong);
    font-weight: 700;
+}
+
+.class-panel__teacher > :last-child {
+   justify-content: flex-end;
+   text-align: right;
 }
 
 .class-panel__label {

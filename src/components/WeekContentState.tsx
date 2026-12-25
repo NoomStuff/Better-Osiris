@@ -112,6 +112,18 @@ export function WeekContentState({
          </WeekOverlayState>
       );
    }
+   if (displayedData?.classes.length === 0 && displayedData.unreadable) {
+      return (
+         <WeekOverlayState
+            title="Classes missing"
+            detail="OSIRIS sent them in a way this app can't read."
+            icon="fa-solid fa-triangle-exclamation"
+            role="status"
+         >
+            <Button onClick={refresh}>Try again</Button>
+         </WeekOverlayState>
+      );
+   }
    if (displayedData?.classes.length === 0) {
       return <EmptyWeekState week={displayedData.week} />;
    }

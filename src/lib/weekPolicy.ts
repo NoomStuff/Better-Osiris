@@ -145,7 +145,8 @@ export function isSameWeekData(left: Week | null | undefined, right: Week) {
       left?.week.number !== right.week.number ||
       left.week.start !== right.week.start ||
       left.week.end !== right.week.end ||
-      left.classes.length !== right.classes.length
+      left.classes.length !== right.classes.length ||
+      JSON.stringify(left.unreadable) !== JSON.stringify(right.unreadable)
    ) {
       return false;
    }

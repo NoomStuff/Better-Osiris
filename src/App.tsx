@@ -4,7 +4,7 @@ import { AgendaView } from "./components/AgendaView";
 import { AppToolbar } from "./components/AppToolbar";
 import { GridView } from "./components/GridView";
 import { ClassDrawer } from "./components/ClassDrawer";
-import { HiddenDaysWarning, HiddenGridHoursWarning, SyncWarning } from "./components/WarningBanner";
+import { HiddenDaysWarning, HiddenGridHoursWarning, SyncWarning, UnreadableClassesWarning } from "./components/WarningBanner";
 import { WeekContentState } from "./components/WeekContentState";
 import { ShortcutList } from "./components/ShortcutList";
 import { SettingsDialog } from "./components/SettingsDialog";
@@ -20,6 +20,7 @@ import { useAppUpdates } from "./hooks/useAppUpdates";
 import { useOsirisTokenSettings } from "./hooks/useOsirisTokenSettings";
 import { usePreferences } from "./hooks/preferences";
 import { useRosterTimeZone } from "./hooks/useRosterTimeZone";
+import type { GridDay } from "./hooks/useDayPager";
 import { useDockedMobileBar } from "./hooks/useDockedMobileBar";
 import { booleanCodec, usePersistentState } from "./hooks/usePersistentState";
 import { useWeekDays } from "./hooks/useWeekDays";
@@ -226,7 +227,7 @@ export default function App() {
    }, [alertedClassId, alertedOffset, clearAlertedClass, homeRevision, selectWeek]);
 
    const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
-   const gridDayRef = useRef<number | null>(restoredPageState?.gridDay ?? null);
+   const gridDayRef = useRef<GridDay | null>(restoredPageState?.gridDay ?? null);
    useAppUpdates({
       isBusy: hasOpenOverlay || alertedClassId !== null || bearerTokenInput !== "" || isTokenValidationPending,
       getPageState: () => ({
@@ -340,6 +341,7 @@ export default function App() {
                   }}
                />
             ) : null}
+            {displayedData?.unreadable ? <UnreadableClassesWarning week={displayedData} /> : null}
             {hiddenDays.length > 0 ? <HiddenDaysWarning labels={hiddenDays.map((day) => dayLabel.format(day.date))} onShow={showHiddenDays} /> : null}
             {viewMode === "grid" && expandedGridHours && hiddenGridClassCount > 0 ? (
                <HiddenGridHoursWarning count={hiddenGridClassCount} targetRange={expandedGridHours} onShow={showHiddenGridClasses} />

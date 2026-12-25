@@ -1,4 +1,4 @@
-import type { SourceClass, SourceClassStatus, Week } from "../../shared/weeks.js";
+import type { SourceClass, SourceClassStatus, UnreadableClass, Week } from "../../shared/weeks.js";
 import { isoWeekNumber, shiftCalendarDate } from "../../shared/calendar.js";
 import { getZoneDateFormatter } from "../../shared/timeZone.js";
 import { ApiError } from "./errors.js";
@@ -28,44 +28,45 @@ function toDateOnly(date: string) {
    return getZoneDateFormatter(getRosterTimeZone()).format(new Date(date));
 }
 
-function toLocalDateTime(date: string, time: string) {
+function padTime(time: string) {
    const [hours = "", minutes = "", seconds = "00"] = time.split(":");
-   return `${toDateOnly(date)}T${hours.padStart(2, "0")}:${minutes}:${seconds}`;
+   return `${hours.padStart(2, "0")}:${minutes}:${seconds}`;
 }
 
-function normalizeClass(item: OsirisRosterEntry): SourceClass {
-   const parsed = splitSubject(item.onderwerp);
-   const status = resolveClassStatus(item);
-
-   const start = toLocalDateTime(item.datum, item.tijd_vanaf);
-   const end = toLocalDateTime(item.datum, item.tijd_tm);
-   if (end <= start) {
-      throw new ApiError(`OSIRIS class ${item.id_rooster} has an invalid time range.`, {
-         code: "UPSTREAM_INVALID_RESPONSE",
-         status: 502,
-      });
-   }
+/** The row as a class when its ID, day and times are all known, and what is known about it when they are not. */
+function normalizeEntry(item: OsirisRosterEntry, week: Week["week"]): { schoolClass: SourceClass | null; known: UnreadableClass } {
+   const parsed = splitSubject(item.onderwerp.trim() ? item.onderwerp : item.subonderwerp);
+   const date = item.datum && toDateOnly(item.datum);
+   const day = date && date >= week.start && date <= week.end ? date : null;
+   const from = item.tijd_vanaf && padTime(item.tijd_vanaf);
+   const until = item.tijd_tm && padTime(item.tijd_tm);
+   // An end before the start leaves no way to tell which of the two is wrong.
+   const time = from && (!until || until >= from) ? from.slice(0, 5) : null;
+   const known = { id: item.id_rooster, title: parsed.title, day, time };
+   if (!item.id_rooster || !day || !from || !until || until <= from) return { schoolClass: null, known };
 
    return {
-      id: item.id_rooster,
-      title: parsed.title,
-      subject: parsed.subject,
-      start,
-      end,
-      teacher: item.docenten
-         .map((teacher) => teacher.naam.trim())
-         .filter(Boolean)
-         .join(", "),
-      room: item.locatie.trim(),
-      location: item.locatie_adres.trim() || item.locatie.trim(),
-      description: item.subonderwerp.trim() || parsed.description,
-      status,
+      schoolClass: {
+         id: item.id_rooster,
+         title: parsed.title || "Untitled class",
+         subject: parsed.subject,
+         start: `${day}T${from}`,
+         end: `${day}T${until}`,
+         teacher: item.docenten
+            .map((teacher) => teacher.trim())
+            .filter(Boolean)
+            .join(", "),
+         room: item.locatie.trim(),
+         location: item.locatie_adres.trim() || item.locatie.trim(),
+         description: item.subonderwerp.trim() || parsed.description,
+         status: resolveClassStatus(item),
+      },
+      known,
    };
 }
 
 function resolveClassStatus(item: OsirisRosterEntry): SourceClassStatus {
-   const hints = [item.status, item.roosterstatus, item.status_omschrijving, item.statusomschrijving];
-   if (hints.some((hint) => hint !== undefined && /cancel|vervallen|geannuleerd/i.test(hint))) {
+   if (item.status.some((hint) => /cancel|vervallen|geannuleerd/i.test(hint))) {
       return "cancelled";
    }
 
@@ -74,17 +75,24 @@ function resolveClassStatus(item: OsirisRosterEntry): SourceClassStatus {
    return "scheduled";
 }
 
-function normalizeRosterWeekItem(week: OsirisWeek, requestedOffset: number): Week {
-   const start = toDateOnly(week.startdatum);
-   return {
-      week: {
-         offset: requestedOffset,
-         number: isoWeekNumber(start),
-         start,
-         end: shiftCalendarDate(start, 6),
-      },
-      classes: week.dagen.flatMap((day) => day.rooster.map(normalizeClass)),
-   };
+function normalizeRosterWeekItem(item: OsirisWeek, requestedOffset: number, seen: Map<string, SourceClass>): Week {
+   const start = toDateOnly(item.startdatum);
+   const week = { offset: requestedOffset, number: isoWeekNumber(start), start, end: shiftCalendarDate(start, 6) };
+   const classes: SourceClass[] = [];
+   const unreadable: UnreadableClass[] = [];
+   for (const row of item.dagen.flatMap((day) => day.rooster)) {
+      const { schoolClass, known } = normalizeEntry(row, week);
+      const twin = schoolClass && seen.get(schoolClass.id);
+      if (!schoolClass || (row.hasUnreadableStatus && schoolClass.status !== "cancelled")) unreadable.push(known);
+      if (schoolClass && !twin) {
+         seen.set(schoolClass.id, schoolClass);
+         classes.push(schoolClass);
+      } else if (twin && JSON.stringify(twin) !== JSON.stringify(schoolClass)) {
+         // Two versions of one class at the same time contradict each other. At another time it is a class of its own.
+         unreadable.push(twin.start === schoolClass.start ? known : { ...known, id: null });
+      }
+   }
+   return { week, classes, ...(unreadable.length ? { unreadable } : {}) };
 }
 
 export function normalizeWeeksResponse(rawData: OsirisRosterResponse, requestedOffset: number, requestedLimit: number): Week[] {
@@ -97,5 +105,11 @@ export function normalizeWeeksResponse(rawData: OsirisRosterResponse, requestedO
       });
    }
 
-   return rawData.items.map((week, index) => normalizeRosterWeekItem(week, requestedOffset + index));
+   const seen = new Map<string, SourceClass>();
+   const weeks = rawData.items.map((week, index) => normalizeRosterWeekItem(week, requestedOffset + index, seen));
+   // One bad row is a bad row. Several without a single good one means the format changed.
+   if (seen.size === 0 && weeks.flatMap((week) => week.unreadable ?? []).length > 1) {
+      throw new ApiError("OSIRIS returned no readable classes.", { code: "UPSTREAM_INVALID_RESPONSE", status: 502 });
+   }
+   return weeks;
 }
