@@ -1,5 +1,5 @@
 import type { SourceClass, SourceClassStatus, Week } from "../../shared/weeks.js";
-import { shiftCalendarDate } from "../../shared/calendar.js";
+import { isoWeekNumber, shiftCalendarDate } from "../../shared/calendar.js";
 import { getZoneDateFormatter } from "../../shared/timeZone.js";
 import { ApiError } from "./errors.js";
 import { getRosterTimeZone } from "./osirisConfig.js";
@@ -79,7 +79,7 @@ function normalizeRosterWeekItem(week: OsirisWeek, requestedOffset: number): Wee
    return {
       week: {
          offset: requestedOffset,
-         number: week.week,
+         number: isoWeekNumber(start),
          start,
          end: shiftCalendarDate(start, 6),
       },

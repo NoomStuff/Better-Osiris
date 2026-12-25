@@ -36,20 +36,20 @@ void describe("OSIRIS client", () => {
       process.env["OSIRIS_ROSTER_URL"] = "https://example.test/roster";
       const pending: ((response: Response) => void)[] = [];
       globalThis.fetch = () => new Promise<Response>((resolve) => pending.push(resolve));
-      const response = (week: number) => Response.json({ items: [{ week, startdatum: "2026-06-15", dagen: [] }], offset: 0 });
+      const response = (startdatum: string) => Response.json({ items: [{ startdatum, dagen: [] }], offset: 0 });
 
       const old = fetchOsirisRosterWeeks(0, 1, "Bearer test-token");
       clearOsirisRosterCache();
       const replacement = fetchOsirisRosterWeeks(0, 1, "Bearer test-token");
-      pending[0]?.(response(24));
+      pending[0]?.(response("2026-06-08"));
       await old;
       const joined = fetchOsirisRosterWeeks(0, 1, "Bearer test-token");
       assert.equal(pending.length, 2);
-      pending[1]?.(response(25));
+      pending[1]?.(response("2026-06-15"));
       const [fresh, concurrent] = await Promise.all([replacement, joined]);
-      assert.equal(fresh.roster.items[0]?.week, 25);
-      assert.equal(concurrent.roster.items[0]?.week, 25);
-      assert.equal((await fetchOsirisRosterWeeks(0, 1, "Bearer test-token")).roster.items[0]?.week, 25);
+      assert.equal(fresh.roster.items[0]?.startdatum, "2026-06-15");
+      assert.equal(concurrent.roster.items[0]?.startdatum, "2026-06-15");
+      assert.equal((await fetchOsirisRosterWeeks(0, 1, "Bearer test-token")).roster.items[0]?.startdatum, "2026-06-15");
       assert.equal(pending.length, 2);
    });
 
@@ -84,7 +84,7 @@ void describe("OSIRIS client", () => {
       globalThis.fetch = () => {
          upstreamCalls += 1;
          return Promise.resolve(
-            new Response(JSON.stringify({ items: [{ week: 25, startdatum: "2026-06-15", dagen: [] }], offset: 0 }), {
+            new Response(JSON.stringify({ items: [{ startdatum: "2026-06-15", dagen: [] }], offset: 0 }), {
                status: 200,
                headers: { "Content-Type": "application/json" },
             })

@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { shiftCalendarDate, weekDistance } from "../../shared/calendar";
 import { onSessionInvalidated } from "../lib/sessionStore";
 import type { WeekRepositoryOptions } from "../lib/weekRepository";
-import { formatWeekLabel } from "../lib/weekPolicy";
+import { formatWeekLabel, getOffsetAfterRollover } from "../lib/weekPolicy";
 import { useWeeks } from "./useWeeks";
 
 export type WeekTransitionDirection = "default" | "previous" | "next" | "settled";
@@ -18,7 +19,21 @@ export function useWeekNavigation(options: WeekRepositoryOptions, onNavigate: ()
    // Bumped whenever Home is applied, so the agenda re-applies its automatic folding.
    const [homeRevision, setHomeRevision] = useState(0);
    const weeks = useWeeks(weekOffset, options);
-   const { homeWeekOffset, homePendingOffset, previousWeekOffset, nextWeekOffset, isWeekNavigable, loading, title } = weeks;
+   const { anchor, homeWeekOffset, homePendingOffset, previousWeekOffset, nextWeekOffset, isWeekNavigable, loading, title } = weeks;
+
+   // Offsets count from the calendar week, so a new week changes which week each one means.
+   const [seenAnchor, setSeenAnchor] = useState(anchor);
+   if (seenAnchor !== anchor) {
+      setSeenAnchor(anchor);
+      if (seenAnchor && anchor) {
+         const offset = getOffsetAfterRollover(weekOffset, weekDistance(seenAnchor, anchor));
+         setWeekOffset(offset ?? 0);
+         if (offset === null) setSeekingHome(true);
+      }
+   }
+   useLayoutEffect(() => {
+      weekOffsetRef.current = weekOffset;
+   }, [weekOffset]);
 
    const selectWeek = useCallback(
       (next: number, direction: WeekTransitionDirection = "default") => {
@@ -98,5 +113,6 @@ export function useWeekNavigation(options: WeekRepositoryOptions, onNavigate: ()
       if (!isFirstOrRepeat) setAnnouncement(`${formatWeekLabel(weekOffset)}, ${title}`);
    }, [loading, title, weekOffset]);
 
-   return { ...weeks, weekOffset, transition, setTransition, homeRevision, announcement, selectWeek, goPreviousWeek, goNextWeek, goHome, goToWeek };
+   const weekStart = anchor ? shiftCalendarDate(anchor, weekOffset * 7) : null;
+   return { ...weeks, weekOffset, weekStart, transition, setTransition, homeRevision, announcement, selectWeek, goPreviousWeek, goNextWeek, goHome, goToWeek };
 }

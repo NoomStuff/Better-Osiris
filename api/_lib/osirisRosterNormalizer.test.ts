@@ -22,7 +22,7 @@ function createRoster(overrides: Partial<OsirisRosterEntry> = {}): OsirisRosterR
       docenten: [{ naam: "First" }, { naam: " " }, { naam: "Second" }],
       ...overrides,
    };
-   return { offset: 3, items: [{ week: 25, startdatum: "2026-06-15", dagen: [{ datum: "2026-06-16", rooster: [entry] }] }] };
+   return { offset: 3, items: [{ startdatum: "2026-06-15", dagen: [{ datum: "2026-06-16", rooster: [entry] }] }] };
 }
 
 const normalizeClass = (overrides?: Partial<OsirisRosterEntry>) => normalizeWeeksResponse(createRoster(overrides), 3, 1)[0]?.classes[0];
@@ -55,6 +55,15 @@ void describe("OSIRIS roster normalizer", () => {
       assert.equal(normalizeClass({ status: "", status_omschrijving: "Geannuleerd" })?.status, "cancelled");
       assert.equal(normalizeClass({ roosterstatus: "VERVALLEN" })?.status, "cancelled");
       assert.equal(normalizeClass({ status_omschrijving: "Gewijzigd" })?.status, "scheduled");
+   });
+
+   void it("numbers weeks from their Monday, so week 53 needs nothing from OSIRIS", () => {
+      const items = ["2026-12-21", "2026-12-28", "2027-01-04"].map((startdatum) => ({ startdatum, dagen: [] }));
+      const weeks = normalizeWeeksResponse({ offset: 0, items }, 0, 5);
+      assert.deepEqual(
+         weeks.map(({ week }) => week.number),
+         [52, 53, 1]
+      );
    });
 
    void it("rejects batches that do not answer the request", () => {

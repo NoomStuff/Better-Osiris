@@ -9,6 +9,7 @@ import {
    createWeekEntry,
    getHomeWeek,
    getAdjacentWeekOffset,
+   getOffsetAfterRollover,
    getBatchOffsets,
    getBatchStart,
    isSameWeekData,
@@ -68,6 +69,13 @@ void describe("upcoming week selection", () => {
       assert.equal(getHomeWeek(entries, 0, new Date("2026-06-20T08:00:00+02:00")).offset, 1);
       assert.equal(getHomeWeek(entries, 0, new Date("2026-06-20T08:00:00+02:00"), [6]).offset, 0);
       assert.equal(getHomeWeek(entries, 0, new Date("2026-06-21T08:00:00+02:00"), [6]).offset, 1);
+   });
+   void it("keeps a week that is still ahead when the calendar moves on, and otherwise returns to Home", () => {
+      assert.equal(getOffsetAfterRollover(3, 1), 2);
+      assert.equal(getOffsetAfterRollover(0, 1), null, "A page left open on Friday must not show last week on Monday");
+      assert.equal(getOffsetAfterRollover(1, 1), null);
+      assert.equal(getOffsetAfterRollover(0, -1), 1, "Correcting a fast clock moves back a week");
+      assert.equal(getOffsetAfterRollover(0, -2900), null);
    });
    void it("waits for the target week without requiring classes", () => {
       const entries = { 0: createWeekEntry(week(0, [lesson("2026-06-16")])) };
