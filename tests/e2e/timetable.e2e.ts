@@ -161,6 +161,26 @@ test("a removed location is not presented as changing into the Room fallback lab
    await expect(context).not.toContainText("Room");
 });
 
+test("a long teacher change stays clear of its label", async ({ page }) => {
+   await page.setViewportSize({ width: 393, height: 852 });
+   await routeWeeks(page, (offset, limit) => {
+      const batch = createRosterBatch(offset, limit);
+      batch.weeks.forEach((week) => {
+         const first = week.classes[0];
+         if (!first) return;
+         const teacher = "Prof. dr. A. van den Berg-Hoogenboom";
+         Object.assign(first, { status: "changed", teacher: "J. de Vries, M. Bakker, K. Visser", previous: { ...first, status: "scheduled", teacher } });
+      });
+      return batch;
+   });
+   await page.goto("/");
+   await page.getByRole("button", { name: /SOURCE_TITLE_0_1/ }).click();
+   const row = page.getByRole("region", { name: "Teacher" });
+   const label = await row.getByText("Teacher", { exact: true }).boundingBox();
+   const value = await row.locator(".class-panel__change-values").boundingBox();
+   expect(value?.x).toBeGreaterThanOrEqual((label?.x ?? Infinity) + (label?.width ?? 0));
+});
+
 test("cancelled class details strike through place, date and time", async ({ page }) => {
    await page.addInitScript(() => {
       window.localStorage.setItem("roster-devtools-enabled", "true");
