@@ -450,6 +450,13 @@ test("status rows expose readable text in both views across themes", async ({ pa
    await page.getByRole("button", { name: "Agenda view", exact: true }).click();
    await expect(page.locator(".agenda-class.status-cancelled")).toBeVisible();
    expect(await findUnreadableText(page, ".agenda-view", themes)).toEqual([]);
+   await page.addInitScript(() => localStorage.setItem("test-clock", "2026-06-16T11:30:00+02:00"));
+   await page.reload();
+   const handle = page.locator('.next-up__handle[data-phase="now"][data-status="changed"]');
+   const colorOf = (selector: string) => handle.locator(selector).evaluate((element) => getComputedStyle(element).color);
+   await expect(handle).toContainText("Now");
+   // Axe skips text in exactly its background's color, so compare it with the room next to it.
+   expect(await colorOf(".next-up__lead")).toBe(await colorOf(".next-up__destination"));
 });
 
 /** Firefox drops the initial about:blank from history, so back needs a real page to land on. */

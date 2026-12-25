@@ -106,7 +106,7 @@
 }
 
 /* A changed class borrows the warning accent, matching the grid's changed cards. */
-.next-up__handle[data-status="changed"] .next-up__lead,
+.next-up__handle:not([data-phase="now"])[data-status="changed"] .next-up__lead,
 .next-up__card[data-status="changed"] .next-up__lead {
    color: var(--warning);
 }
