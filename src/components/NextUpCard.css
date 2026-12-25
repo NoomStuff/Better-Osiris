@@ -52,6 +52,15 @@
    animation: next-up-arrive 560ms var(--spring-soft) both;
 }
 
+/* Invisible hit area around the visible handle, for fingers. */
+@media (pointer: coarse) {
+   .next-up__handle::after {
+      content: "";
+      position: absolute;
+      inset: -0.375rem 0;
+   }
+}
+
 @keyframes next-up-arrive {
    from {
       opacity: 0;
@@ -64,7 +73,7 @@
    }
 }
 
-.next-up__handle:hover {
+.next-up__handle:is(:active, :hover:where([data-can-hover] *)) {
    background: color-mix(in oklab, var(--accent) 14%, var(--overlay-surface));
 }
 

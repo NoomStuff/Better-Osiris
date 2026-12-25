@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo } from "react";
 import { useHorizontalSwipe, type SwipeDirection, type SwipeHandlers } from "../hooks/useHorizontalSwipe";
+import { springBack } from "../lib/motion";
 import { getAlertPermission } from "../lib/notificationDelivery";
 import { needsTokenAttention, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import type { IsoWeekday } from "../lib/date";
@@ -93,7 +94,7 @@ export function SettingsDialog({
                changeTab(tab.id);
                return true;
             }
-            if (from) content.animate([{ translate: from }, { translate: "0 0" }], { duration: 300, easing: "cubic-bezier(0.3, 1.3, 0.5, 1)" });
+            if (from) springBack(content, from);
             return false;
          },
       };

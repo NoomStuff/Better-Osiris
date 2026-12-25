@@ -31,6 +31,7 @@ The remaining colors have defaults. Override only where the palette needs it:
 | `--backdrop-strong`                    | Backdrop with 6 percentage points more opacity                               |
 | `--overlay-surface`                    | Surface with 2 percentage points more HSL lightness, at 97% opacity          |
 | `--chrome-*`                           | Corresponding content colors; chrome surface uses the surface at 92% opacity |
+| `--status-bar`                         | Opaque chrome surface; must be dark, iOS draws its clock on it in white      |
 | `--swatch-background`, `--swatch-icon` | Page canvas and accent                                                       |
 
 These defaults suit a cohesive dark palette. Light palettes and themes with contrasting chrome override the relevant colors. Preserve deliberate differences between page, panels, and cards instead of forcing every shade into one hue family. When only opacity differs, reference the original color rather than writing a second HSL literal.

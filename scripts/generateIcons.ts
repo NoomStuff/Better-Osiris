@@ -29,4 +29,12 @@ for (const variant of variants) {
    console.log(`Wrote ${variant.file} (${variant.size}x${variant.size})`);
 }
 
+// iOS ignores the manifest's background color and launches on white without an image of the exact screen size.
+await page.setViewportSize({ width: 1179, height: 2556 });
+await page.setContent(
+   `<!doctype html><body style="margin:0;height:100vh;display:grid;place-items:center;background:${TILE_BACKGROUND}"><div style="width:384px;height:384px">${svg}</div></body>`
+);
+await page.screenshot({ path: "public/launch-1179x2556.png" });
+console.log("Wrote public/launch-1179x2556.png");
+
 await browser.close();

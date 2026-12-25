@@ -14,7 +14,7 @@
 }
 
 /* Finished classes step back a little so what is still ahead reads first. Hover restores them. */
-:is(.grid-class, .agenda-class)[data-phase="past"]:not(:hover, [data-keyboard-focus]) {
+:is(.grid-class, .agenda-class)[data-phase="past"]:not(:active, :hover:where([data-can-hover] *), [data-keyboard-focus]) {
    --class-highlight: color-mix(in oklab, var(--class-accent) 50%, var(--text-dim));
    --class-fill: light-dark(hsl(from var(--class-surface) h s calc(l + 4)), hsl(from var(--class-surface) h s calc(l - 6)));
 

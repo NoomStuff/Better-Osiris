@@ -22,6 +22,7 @@ html[data-theme="paper"],
    --overlay-surface: hsl(44 36% 97% / 0.99);
    --backdrop: hsl(33.8 25% 12.5% / 0.48);
    --class-surface: hsl(40 20% 86%);
+   --status-bar: var(--text-strong);
    --shadow: 0 20px 62px hsl(34.3 37.6% 18.2% / 0.24);
 
    --swatch-background: hsl(43 26% 90%);

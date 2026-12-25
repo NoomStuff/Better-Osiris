@@ -136,6 +136,10 @@ try {
       await page.getByLabel("Bearer token", { exact: true }).fill(token);
       await page.getByRole("button", { name: "Load timetable", exact: true }).click();
       await expect(page.locator(".grid-class").first()).toContainText("Smoke class");
+      await context.route(`${base}/**`, () => undefined);
+      await page.reload({ waitUntil: "commit", timeout: 5000 });
+      await expect(page.locator(".grid-class").first(), "A stalled connection must not hold back the saved timetable").toContainText("Smoke class");
+      await context.unroute(`${base}/**`);
       await stopServer();
       await page.reload();
       await expect(page.locator(".grid-class").first()).toContainText("Smoke class");

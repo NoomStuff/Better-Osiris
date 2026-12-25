@@ -31,7 +31,7 @@
       background-color 220ms ease-out;
 }
 
-.weekbar__content:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]) {
+.weekbar__content:is(:active, :hover:where([data-can-hover] *), [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]) {
    background: hsl(from var(--accent) h s l / 0.08);
    transition:
       transform 220ms var(--spring),

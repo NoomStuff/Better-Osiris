@@ -265,6 +265,7 @@ export default function App() {
 
    const hasDisplayedData = Boolean(displayedData);
    const isRefreshing = refreshing || retrying || (isTokenSettingsLoading && hasDisplayedData && !tokenSettingsLoadError);
+   const hasSyncWarning = hasDisplayedData && (!isOnline || Boolean(error) || Boolean(tokenSettingsLoadError) || Boolean(rosterTimeZone.configError));
    const hasTokenAccessError = Boolean(error?.isAuthRelated && !data);
    const shouldShowTokenEntry = !isTokenSettingsLoading && (!hasBearerToken || isTokenValidationPending || hasTokenAccessError);
    const hasBlockingTokenState = isTokenSettingsLoading ? !hasDisplayedData : shouldShowTokenEntry;
@@ -306,7 +307,7 @@ export default function App() {
          </div>
 
          <main className="app-content" ref={appContentRef}>
-            {(error || !isOnline || tokenSettingsLoadError || rosterTimeZone.configError) && displayedData ? (
+            {hasSyncWarning ? (
                <SyncWarning
                   fetchedAt={fetchedAt}
                   isOnline={isOnline}
@@ -413,7 +414,13 @@ export default function App() {
             />
          ) : null}
          {overlay?.kind === "shortcuts" ? <ShortcutList onClose={closeOverlay} /> : null}
-         <PullToRefresh regionRef={appContentRef} enabled={!hasOpenOverlay && hasBearerToken} isRefreshing={isRefreshing} onRefresh={refresh} />
+         <PullToRefresh
+            regionRef={appContentRef}
+            enabled={!hasOpenOverlay && hasBearerToken}
+            isRefreshing={isRefreshing}
+            savedAt={hasDisplayedData && !hasSyncWarning ? fetchedAt : 0}
+            onRefresh={refresh}
+         />
          <ClassDrawer schoolClass={selectedClass} onClose={closeOverlay} />
          <SettingsDialog
             isOpen={isSettingsOpen}

@@ -1,4 +1,5 @@
 import { readBrowserStorage } from "./browserStorage";
+import { prefersReducedMotion } from "./motion";
 import { THEMES_BY_MODE, type Theme, type ThemeId } from "../styles/themes/registry";
 
 const ALL_THEMES: readonly Theme[] = [...THEMES_BY_MODE.dark, ...THEMES_BY_MODE.light];
@@ -30,7 +31,7 @@ export function applyTheme(theme: ThemeId, options: { animate?: boolean } = {}) 
       return;
    }
 
-   if (options.animate === true && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+   if (options.animate === true && !prefersReducedMotion()) {
       root.classList.add(THEME_FADE_CLASS);
 
       if (fadeTimeoutId !== null) {

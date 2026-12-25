@@ -29,10 +29,20 @@
 }
 
 .button__control {
+   position: relative;
    width: 100%;
    padding: 0;
    border-radius: var(--btn-radius);
    cursor: pointer;
+}
+
+/* Invisible hit area around the visible button, for fingers. */
+@media (pointer: coarse) {
+   .button__control::after {
+      content: "";
+      position: absolute;
+      inset: -0.25rem 0;
+   }
 }
 
 .button__control:disabled {
@@ -58,7 +68,7 @@
       color 220ms ease-out;
 }
 
-.button__control:is(:hover, [data-keyboard-focus]):not(:disabled) .button__surface {
+.button__control:is(:active, :hover:where([data-can-hover] *), [data-keyboard-focus]):not(:disabled) .button__surface {
    background: var(--btn-bg-hover);
    transform: translateY(-1px);
 }

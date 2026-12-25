@@ -79,6 +79,7 @@ body {
 }
 
 html {
+   -webkit-tap-highlight-color: transparent;
    overflow-x: clip;
    background: var(--page-background);
    background-attachment: fixed;

@@ -8,6 +8,16 @@
       max(var(--app-padding), env(safe-area-inset-left));
 }
 
+/* An installed iOS app draws its white clock over the page. The area has no height in a browser tab. */
+.shell::before {
+   content: "";
+   position: fixed;
+   inset: 0 0 auto;
+   z-index: 20;
+   height: env(safe-area-inset-top);
+   background: var(--status-bar);
+}
+
 .mobile-bottom-bar {
    display: flex;
    flex-direction: column;
@@ -165,6 +175,36 @@
       bar collapses mid-scroll. */
    .app-content-frame--grid:not(.app-content-frame--zoom-hour) {
       --viewport-height: 100svh;
+   }
+}
+
+/* A browser's larger text setting narrows the page instead. The view controls then get a row of their own. */
+@media (max-width: 300px) {
+   :root {
+      --mobile-toolbar-clearance: calc(12rem + env(safe-area-inset-bottom));
+   }
+
+   .app-toolbar__actions {
+      flex-wrap: wrap;
+      justify-content: space-between;
+   }
+
+   .app-toolbar .action-group {
+      flex-basis: 100%;
+   }
+
+   .app-toolbar__divider {
+      display: none;
+   }
+
+   .weekbar__title {
+      text-wrap: balance;
+      white-space: normal;
+   }
+
+   /* Squeezed into what is left, the classes would lose their rooms. */
+   .app-content-frame--grid.app-content-frame--zoom-hour {
+      height: max(var(--grid-min-height), var(--frame-height));
    }
 }
 

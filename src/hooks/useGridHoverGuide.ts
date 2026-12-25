@@ -1,4 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from "react";
+import { prefersReducedMotion } from "../lib/motion";
 import { clamp } from "../lib/clamp";
 import { formatClock } from "../lib/date";
 import type { GridHourRange } from "../lib/gridHours";
@@ -52,7 +53,7 @@ export function useGridHoverGuide(hours: GridHourRange) {
       if (motion.frame) {
          return;
       }
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (prefersReducedMotion()) {
          motion.top = motion.target;
          renderGuide();
          return;

@@ -22,8 +22,8 @@
 .weeks-ahead__names {
    display: flex;
    gap: 0.375rem;
-   margin: 0.75rem -1.125rem 0;
-   padding-inline: 1.125rem;
+   margin: 0.5rem -1.125rem -0.25rem;
+   padding: 0.25rem 1.125rem;
    overflow-x: auto;
    overscroll-behavior-x: contain;
    scrollbar-width: none;
@@ -74,7 +74,7 @@
    cursor: pointer;
 }
 
-.weeks-ahead__week:is(:hover, [data-keyboard-focus]) {
+.weeks-ahead__week:is(:active, :hover:where([data-can-hover] *), [data-keyboard-focus]) {
    background: var(--fill-hover);
 }
 
@@ -140,7 +140,7 @@
    cursor: pointer;
 }
 
-.weeks-ahead__match:is(:hover, [data-keyboard-focus]) {
+.weeks-ahead__match:is(:active, :hover:where([data-can-hover] *), [data-keyboard-focus]) {
    background: var(--fill-hover);
 }
 
@@ -221,5 +221,16 @@
 
    .weeks-ahead__week {
       height: 5.25rem;
+   }
+}
+
+/* The weeks run to the bottom edge of a phone, with room to scroll the last one above the home indicator. */
+@media (max-width: 480px) {
+   .weeks-ahead .overlay-panel__card {
+      padding-bottom: var(--sheet-overhang);
+   }
+
+   .weeks-ahead__rows {
+      padding-bottom: calc(0.625rem + env(safe-area-inset-bottom));
    }
 }

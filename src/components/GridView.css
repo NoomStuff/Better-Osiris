@@ -210,7 +210,7 @@
       width 180ms var(--ease-out);
 }
 
-.grid-class:hover {
+.grid-class:is(:active, :hover:where([data-can-hover] *)) {
    z-index: 6;
    background: var(--class-fill-raised) border-box;
    transition:

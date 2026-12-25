@@ -47,7 +47,7 @@
    inset: -0.5rem 0;
 }
 
-.action-group__item:is(:hover, [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]) {
+.action-group__item:is(:active, :hover:where([data-can-hover] *), [data-keyboard-focus], [data-tooltip-open="true"], [data-shortcut-active="true"]) {
    background: hsl(from var(--accent) h s l / 0.08);
    color: var(--text-strong);
    transition:
