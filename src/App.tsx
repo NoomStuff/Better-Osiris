@@ -4,7 +4,7 @@ import { AgendaView } from "./components/AgendaView";
 import { AppToolbar } from "./components/AppToolbar";
 import { GridView } from "./components/GridView";
 import { ClassDrawer } from "./components/ClassDrawer";
-import { HiddenDaysWarning, HiddenGridHoursWarning, SyncWarning } from "./components/WarningBanner";
+import { HiddenDaysWarning, HiddenGridHoursWarning, SyncWarning, UnreadableClassesWarning } from "./components/WarningBanner";
 import { WeekContentState } from "./components/WeekContentState";
 import { ShortcutList } from "./components/ShortcutList";
 import { SettingsDialog } from "./components/SettingsDialog";
@@ -337,6 +337,7 @@ export default function App() {
                   }}
                />
             ) : null}
+            {displayedData?.unreadable ? <UnreadableClassesWarning week={displayedData} /> : null}
             {hiddenDays.length > 0 ? <HiddenDaysWarning labels={hiddenDays.map((day) => dayLabel.format(day.date))} onShow={showHiddenDays} /> : null}
             {viewMode === "grid" && expandedGridHours && hiddenGridClassCount > 0 ? (
                <HiddenGridHoursWarning count={hiddenGridClassCount} targetRange={expandedGridHours} onShow={showHiddenGridClasses} />
