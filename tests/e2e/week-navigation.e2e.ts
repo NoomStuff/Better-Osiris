@@ -509,6 +509,31 @@ test("a weekend source week becomes this week on Monday", async ({ page }) => {
    await expect(page.locator(".status-changed, .status-cancelled")).toHaveCount(0);
 });
 
+test("a page left open keeps showing the same week when the calendar week changes", async ({ page }) => {
+   await page.addInitScript(() => localStorage.setItem("test-clock", "2026-06-21T23:55:00+02:00"));
+   const resumeAt = (iso: string) =>
+      page.evaluate((time) => {
+         (Date as DateConstructor & { setTestTime: (iso: string) => void }).setTestTime(time);
+         document.dispatchEvent(new Event("visibilitychange"));
+      }, iso);
+   const label = page.locator(".weekbar__label");
+   await page.goto("/");
+   await expect(label).toHaveText("Next week");
+   await expect(page.getByRole("heading", { name: /Week 26:/ })).toBeVisible();
+
+   await resumeAt("2026-06-22T08:00:00+02:00");
+   await expect(label).toHaveText("This week");
+   await expect(page.getByRole("heading", { name: /Week 26:/ })).toBeVisible();
+   await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
+
+   await page.getByRole("button", { name: "Next week", exact: true }).click();
+   await page.getByRole("button", { name: "Next week", exact: true }).click();
+   await expect(page.getByRole("heading", { name: /Week 28:/ })).toBeVisible();
+   await resumeAt("2026-06-29T08:00:00+02:00");
+   await expect(label).toHaveText("Next week");
+   await expect(page.getByRole("heading", { name: /Week 28:/ })).toBeVisible();
+});
+
 test("reset can return to today's classes if a later response restores that week", async ({ page }) => {
    let shift = 1;
    await routeWeeks(page, (offset, limit) => createShiftedRosterBatch(offset, limit, shift));

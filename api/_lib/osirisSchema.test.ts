@@ -14,7 +14,7 @@ const entry = {
    docenten: [],
 };
 const parseEntry = (value: unknown) =>
-   parseOsirisRosterResponse({ offset: 0, items: [{ week: 25, startdatum: "2026-06-15", dagen: [{ datum: "2026-06-16", rooster: [value] }] }] });
+   parseOsirisRosterResponse({ offset: 0, items: [{ startdatum: "2026-06-15", dagen: [{ datum: "2026-06-16", rooster: [value] }] }] });
 
 void describe("OSIRIS response schema", () => {
    void it("ignores fields the timetable does not use", () => {

@@ -31,6 +31,8 @@ export interface WeekRepositoryOptions {
    shownWeekdays?: readonly IsoWeekday[];
 }
 interface Snapshot {
+   /** Monday of offset zero, empty until the roster time zone is known. */
+   anchor: string;
    entries: WeekEntries;
    knownWeeks: Week[];
    lastSuccessfulResetKey: number | null;
@@ -53,7 +55,7 @@ const REFRESH_MS = 5 * 60_000;
 
 /** Owns asynchronous work and date-keyed raw data. React only subscribes to snapshots. */
 export class WeekRepository {
-   private snapshot: Snapshot = { entries: {}, knownWeeks: [], lastSuccessfulResetKey: null, sourceShift: null };
+   private snapshot: Snapshot = { anchor: "", entries: {}, knownWeeks: [], lastSuccessfulResetKey: null, sourceShift: null };
    // OSIRIS offset zero can advance before the calendar week ends.
    private sourceShift: number | null = null;
    private sourceFetchedAt = 0;
@@ -109,7 +111,7 @@ export class WeekRepository {
       const weeks = Object.values(entries).flatMap((entry) => (entry?.data ? [entry.data] : []));
       const previous = this.snapshot.knownWeeks;
       const knownWeeks = weeks.length === previous.length && weeks.every((week, index) => week === previous[index]) ? previous : weeks;
-      this.snapshot = { entries, knownWeeks, lastSuccessfulResetKey: successfulKey, sourceShift: this.sourceShift };
+      this.snapshot = { anchor: this.anchor, entries, knownWeeks, lastSuccessfulResetKey: successfulKey, sourceShift: this.sourceShift };
       this.listeners.forEach((listener) => listener());
    }
    private abort() {
@@ -175,14 +177,15 @@ export class WeekRepository {
    start = () => {
       const unsubscribe = onSessionInvalidated(this.invalidate);
       const refreshActive = () => {
-         if (document.visibilityState !== "visible" || !this.enabled) return;
+         if (document.visibilityState !== "visible") return;
          this.rollover();
+         if (!this.enabled) return;
          this.load(0, true, true);
          this.load(getBatchStart(this.activeOffset), true, true);
       };
       const timer = setInterval(refreshActive, REFRESH_MS);
       const calendarTimer = setInterval(() => {
-         if (this.enabled && this.rollover()) this.loadActive();
+         if (this.rollover() && this.enabled) this.loadActive();
       }, 30_000);
       window.addEventListener("online", refreshActive);
       document.addEventListener("visibilitychange", refreshActive);
@@ -204,7 +207,7 @@ export class WeekRepository {
       this.anchor = anchor;
       this.sourceShift = null;
       this.sourceFetchedAt = 0;
-      this.snapshot = { entries: {}, knownWeeks: [], lastSuccessfulResetKey: null, sourceShift: null };
+      this.snapshot = { anchor, entries: {}, knownWeeks: [], lastSuccessfulResetKey: null, sourceShift: null };
       this.prune();
       this.publishWeeks(true);
       this.persist();

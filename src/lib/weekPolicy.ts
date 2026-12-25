@@ -115,6 +115,12 @@ export function getHomeWeek(
    return entries[offset]?.data ? { offset, pendingOffset: null } : { offset: null, pendingOffset: offset };
 }
 
+/** Where the shown week sits once the calendar moves on, or null when only Home still makes sense. */
+export function getOffsetAfterRollover(offset: number, weeksPassed: number) {
+   const moved = offset - weeksPassed;
+   return moved > 0 && moved <= MAX_WEEK_OFFSET ? moved : null;
+}
+
 export function canNavigateToWeek(offset: number, entries: WeekEntries, sourceShift: number | null = null) {
    if (offset < MIN_WEEK_OFFSET || offset > MAX_WEEK_OFFSET) {
       return false;
