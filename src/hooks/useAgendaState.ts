@@ -19,9 +19,10 @@ export function useAgendaState(
    foldingMode: AgendaFoldingMode,
    isHomeWeek: boolean,
    nextClassDay: string | null,
-   resetKey: AgendaResetKey
+   resetKey: AgendaResetKey,
+   initialOverrides: readonly [day: string, isOpen: boolean][] = []
 ) {
-   const [expandedOverrides, setExpandedOverrides] = useState<ReadonlyMap<string, boolean>>(new Map());
+   const [expandedOverrides, setExpandedOverrides] = useState<ReadonlyMap<string, boolean>>(() => new Map(initialOverrides));
    const [animateAgenda, setAnimateAgenda] = useState(true);
    const [seenResetKey, setSeenResetKey] = useState(resetKey);
    if (
@@ -70,6 +71,7 @@ export function useAgendaState(
       animateAgenda,
       collapseAllDays,
       expandAllDays,
+      expandedOverrides,
       toggleDay,
       visibleExpandedDays: expandedDays,
    };

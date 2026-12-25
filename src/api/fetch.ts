@@ -2,6 +2,9 @@ import { isDummyDataEnabled } from "../lib/devDummyData";
 
 const DEFAULT_TIMEOUT_MS = 20_000;
 
+let pendingRequests = 0;
+export const getPendingRequestCount = () => pendingRequests;
+
 export async function fetchWithTimeout(path: string, init: RequestInit = {}, timeoutMs = DEFAULT_TIMEOUT_MS) {
    // The flag has to be spelled out next to the import, or the bundler ships the dummy data to production.
    if (import.meta.env.VITE_DEV_TOOLS && isDummyDataEnabled) {
@@ -16,9 +19,19 @@ export async function fetchWithTimeout(path: string, init: RequestInit = {}, tim
    callerSignal?.addEventListener("abort", abortForCaller);
    const timeoutId = window.setTimeout(() => controller.abort(new DOMException("The request timed out.", "TimeoutError")), timeoutMs);
 
+   pendingRequests += 1;
    try {
-      return await fetch(path, { ...init, signal: controller.signal });
+      const response = await fetch(path, { ...init, signal: controller.signal });
+      // Headers arrive first. The request lasts until its body is in as well.
+      pendingRequests += 1;
+      void response
+         .clone()
+         .arrayBuffer()
+         .catch(() => undefined)
+         .finally(() => (pendingRequests -= 1));
+      return response;
    } finally {
+      pendingRequests -= 1;
       window.clearTimeout(timeoutId);
       callerSignal?.removeEventListener("abort", abortForCaller);
    }

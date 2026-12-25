@@ -1,8 +1,10 @@
 import React from "react";
+import { flushSync } from "react-dom";
 import ReactDOM from "react-dom/client";
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PreferencesProvider } from "./hooks/PreferencesProvider";
+import { hideUpdateReload } from "./lib/appUpdates";
 import { isAppScriptError } from "./lib/errorSource";
 import { attachHoverSupport } from "./lib/hoverSupport";
 import { attachKeyboardFocus } from "./lib/keyboardFocus";
@@ -35,20 +37,24 @@ if (!rootElement) {
 }
 
 applyTheme(getStoredTheme());
+hideUpdateReload();
 attachKeyboardFocus();
 attachHoverSupport();
 attachSystemBarColors();
 attachOverlayScrollbar(document.body);
 discardStaleOverlayHistoryEntry();
 
-ReactDOM.createRoot(rootElement).render(
-   <React.StrictMode>
-      <ErrorBoundary>
-         <PreferencesProvider>
-            <App />
-         </PreferencesProvider>
-      </ErrorBoundary>
-   </React.StrictMode>
+// The page paints once this script is done, so its first frame already holds the timetable.
+flushSync(() =>
+   ReactDOM.createRoot(rootElement).render(
+      <React.StrictMode>
+         <ErrorBoundary>
+            <PreferencesProvider>
+               <App />
+            </PreferencesProvider>
+         </ErrorBoundary>
+      </React.StrictMode>
+   )
 );
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
