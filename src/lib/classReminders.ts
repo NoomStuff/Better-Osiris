@@ -53,7 +53,7 @@ export function getClassReminderExpiry(item: Class, classes: Class[], minutes: n
 export function getClassReminderBody(item: Pick<Class, "title" | "room" | "start">, now: number) {
    const minutes = Math.max(1, Math.ceil((parseLocalDateTime(item.start).getTime() - now) / 60_000));
    const room = item.room.trim();
-   return `${item.title} is starting in ${minutes} minute${minutes === 1 ? "" : "s"}${room ? ` in room ${room}` : ""}`;
+   return `${item.title} starts in ${minutes} minute${minutes === 1 ? "" : "s"}${room ? ` in room ${room}` : ""}`;
 }
 
 export async function notifyUpcomingClasses(classes: Class[], contextId: string, isActive: () => boolean) {

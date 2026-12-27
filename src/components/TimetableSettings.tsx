@@ -19,7 +19,7 @@ interface TimetableSettingsProps {
 
 const AGENDA_FOLDING_OPTIONS: readonly ActionOption<AgendaFoldingMode>[] = [
    { id: "single", label: "Single", tooltip: "Open only the day of your next class" },
-   { id: "smart", label: "Smart", tooltip: "Open today and days with classes, and close days that have passed" },
+   { id: "smart", label: "Smart", tooltip: "Open today and later days with classes" },
    { id: "all", label: "All", tooltip: "Open every day" },
 ];
 
@@ -84,7 +84,7 @@ export function TimetableSettings({ isSmartDaysReady, onOpenShortcuts, smartGrid
                   return (
                      <Button
                         key={weekday}
-                        title={isLastShownDay ? "At least one day must stay shown" : undefined}
+                        title={isLastShownDay ? "Keep at least one day" : undefined}
                         pressed={isShown}
                         disabled={isLastShownDay}
                         onClick={() => toggleWeekday(weekday)}
@@ -105,7 +105,7 @@ export function TimetableSettings({ isSmartDaysReady, onOpenShortcuts, smartGrid
                      {
                         id: "smart",
                         label: "Smart",
-                        tooltip: "Fit the hours to your loaded classes",
+                        tooltip: "Fit the hours to your classes",
                         disabled: !isSmartDaysReady,
                         onPress: () => setGridHours(smartGridHours),
                      },
@@ -129,20 +129,20 @@ export function TimetableSettings({ isSmartDaysReady, onOpenShortcuts, smartGrid
 
          <SettingsItem
             title="Agenda folding"
-            detail="Which days start open."
+            detail="Which days start open"
             control={<ActionSelector label="Agenda folding" options={AGENDA_FOLDING_OPTIONS} value={agendaFoldingMode} onChange={setAgendaFoldingMode} />}
          />
 
          {isPhone() && shownWeekdays.length > 3 ? (
             <SettingsItem
                title="Days on a phone"
-               detail="Fit every day, or slide through three at a time."
+               detail="All at once, or three at a time"
                control={<ActionSelector label="Days on a phone" options={PHONE_GRID_DAYS_OPTIONS} value={phoneGridDays} onChange={setPhoneGridDays} />}
             />
          ) : null}
 
          {hasKeyboard() ? (
-            <SettingsItem title="Keyboard shortcuts" detail="Press ? anywhere." control={<Button onClick={onOpenShortcuts}>Show</Button>} />
+            <SettingsItem title="Keyboard shortcuts" detail="Press ? anywhere" control={<Button onClick={onOpenShortcuts}>Show</Button>} />
          ) : null}
       </SettingsCard>
    );

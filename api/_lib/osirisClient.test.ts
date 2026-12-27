@@ -126,7 +126,7 @@ void describe("OSIRIS client", () => {
       };
 
       await fetchOsirisRosterWeeks(0, 1, "Bearer known-token");
-      await assert.rejects(fetchOsirisRosterWeeks(0, 1, null), /Bearer token is missing/);
+      await assert.rejects(fetchOsirisRosterWeeks(0, 1, null), /No bearer token/);
       // The anonymous request must not evict the cached entry for the known token.
       await fetchOsirisRosterWeeks(0, 1, "Bearer known-token");
       assert.equal(upstreamCalls, 1);

@@ -58,7 +58,7 @@ async function loadSettings(delay = 250): Promise<void> {
       publish({ settings, isInitialLoading: false, initialLoadError: null });
    } catch (error) {
       if (requestGeneration !== generation || epoch !== getSessionEpoch()) return;
-      publish({ initialLoadError: error instanceof Error ? error.message : "Bearer token settings could not be loaded." });
+      publish({ initialLoadError: error instanceof Error ? error.message : "Couldn't load your token settings." });
       timer = setTimeout(() => {
          void loadSettings(Math.min(delay * 2, 5000));
       }, delay);
@@ -116,7 +116,7 @@ export function startSession() {
 }
 
 async function mutate(run: () => Promise<OsirisTokenSettings & { verifiedBatch?: WeekBatch }>) {
-   if (state.isMutating) throw new Error("A bearer token update is already in progress.");
+   if (state.isMutating) throw new Error("Your token is already being saved.");
    // Reads dispatched before the cookie changes must not restore the old credential state.
    generation += 1;
    clearTimeout(timer);

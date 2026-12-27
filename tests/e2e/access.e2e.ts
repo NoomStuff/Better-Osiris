@@ -20,7 +20,7 @@ test("settings dialog opens, resets token state, and closes", async ({ page }) =
    await expect(page.getByRole("group", { name: "Shown weekdays" }).getByRole("button", { name: "Sun", exact: true })).toHaveAttribute("aria-pressed", "true");
 
    await page.getByRole("tab", { name: "Access" }).click();
-   await expect(page.getByText("Your timetable loads with your saved bearer token.")).toBeVisible();
+   await expect(page.getByText("Your token is saved.")).toBeVisible();
    await expect(page.getByRole("link", { name: "How to get one" })).toHaveAttribute("href", OSIRIS_BEARER_TOKEN_HELP_URL);
    await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
 
@@ -30,7 +30,7 @@ test("settings dialog opens, resets token state, and closes", async ({ page }) =
    await page.getByRole("button", { name: "Remove token" }).click();
    await expect(page.getByRole("alertdialog", { name: "Remove bearer token?" })).toBeHidden();
    await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
-   await expect(page.getByText("Add a bearer token to load your timetable.")).toBeVisible();
+   await expect(page.getByText("Add a token to see your timetable.")).toBeVisible();
 
    await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Close settings" }).click();
    await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
@@ -40,7 +40,7 @@ test("grid hours and agenda folding preferences control the timetable", async ({
    await page.addInitScript(() => window.localStorage.setItem("roster-grid-hours", "10,11"));
    await page.goto("/");
 
-   const hiddenHoursWarning = page.getByRole("status").filter({ hasText: "2 classes are outside the grid's shown hours" });
+   const hiddenHoursWarning = page.getByRole("status").filter({ hasText: "2 classes fall outside the grid's hours" });
    await expect(hiddenHoursWarning).toBeVisible();
    await hiddenHoursWarning.getByRole("button", { name: "Show 09:00–12:00" }).click();
    await expect(hiddenHoursWarning).toBeHidden();
@@ -208,7 +208,7 @@ test("saving a replacement token refreshes roster data without reloading the pag
    const tokenSave = page.waitForResponse((response) => response.url().includes("/api/settings/osiris-token") && response.request().method() === "PUT");
    await saveButton.click();
 
-   await expect(settings.getByRole("button", { name: "Verifying..." })).toBeDisabled();
+   await expect(settings.getByRole("button", { name: "Checking..." })).toBeDisabled();
    await expect(tokenInput).toHaveValue("Bearer replacement-token");
    releaseReplacementRequest();
    await tokenSave;
@@ -240,7 +240,7 @@ test("settings keeps a rejected token editable", async ({ page }) => {
    rejectRosterRequest = true;
    await settings.getByRole("button", { name: "Save" }).click();
 
-   await expect(settings.getByText("OSIRIS rejected this token. Paste a fresh one and try again.")).toBeVisible();
+   await expect(settings.getByText("This token doesn't work. Paste a new one.")).toBeVisible();
    await expect(tokenInput).toHaveValue("Bearer rejected-replacement");
    await expect(settings.getByRole("button", { name: "Save" })).toBeEnabled();
 });
@@ -275,13 +275,13 @@ test("an expired saved token keeps the timetable, stops polling and asks for a f
    isExpired = true;
    await runRefreshTimer();
    const warning = page.locator(".warning-banner");
-   await expect(warning).toContainText("OSIRIS rejected your saved bearer token. It likely expired.");
+   await expect(warning).toContainText("Your bearer token probably expired.");
    await expect(savedClass).toBeVisible();
    expect(requests).toBe(3);
 
    await runRefreshTimer();
    await page.reload();
-   await expect(warning).toContainText("OSIRIS rejected your saved bearer token.");
+   await expect(warning).toContainText("OSIRIS rejected your bearer token.");
    await expect(savedClass).toBeVisible();
    await expect.poll(() => requests).toBe(5);
 
@@ -295,7 +295,7 @@ test("an expired saved token keeps the timetable, stops polling and asks for a f
 });
 
 test("an unclear refusal names both possible causes, with and without a saved timetable", async ({ page }) => {
-   const reason = "OSIRIS is down or your bearer token expired. It didn't say which.";
+   const reason = "OSIRIS is down or your token expired. You can replace the token in settings.";
    let isRefusing = true;
    await routeWeeks(page, (offset, limit) =>
       isRefusing
@@ -333,7 +333,7 @@ test("missing bearer token shows an entry overlay without requesting roster data
 
    await expect(page.getByRole("heading", { name: "Bearer token required" })).toBeVisible();
    await expect(page.locator(".grid-shell")).toHaveAttribute("inert", "");
-   await expect(page.getByRole("link", { name: "Learn how to get your bearer token" })).toHaveAttribute("href", OSIRIS_BEARER_TOKEN_HELP_URL);
+   await expect(page.getByRole("link", { name: "How to get your token" })).toHaveAttribute("href", OSIRIS_BEARER_TOKEN_HELP_URL);
    const tokenInput = page.getByLabel("Bearer token");
    const saveTokenButton = page.getByRole("button", { name: "Load timetable" });
    await expect(tokenInput).toBeVisible();

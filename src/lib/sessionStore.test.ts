@@ -77,7 +77,7 @@ void describe("session request ordering", () => {
 
    void it("rejects overlapping cookie mutations before sending a second request", async () => {
       const saving = saveSessionToken("first-token");
-      await assert.rejects(saveSessionToken("second-token"), /already in progress/);
+      await assert.rejects(saveSessionToken("second-token"), /already being saved/);
       assert.equal(pending.length, 1);
       respond("first-account");
       await saving;

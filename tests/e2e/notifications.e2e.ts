@@ -135,7 +135,7 @@ test("constructor reminders deliver once independently of change alerts when wor
    });
    await page.goto("/");
    const messages = () => page.evaluate(() => JSON.parse(localStorage.getItem("test-reminder-messages") ?? "[]") as string[]);
-   await expect.poll(messages).toEqual(["SOURCE_TITLE_0_2 is starting in 5 minutes in room SOURCE_ROOM"]);
+   await expect.poll(messages).toEqual(["SOURCE_TITLE_0_2 starts in 5 minutes in room SOURCE_ROOM"]);
    await page.getByRole("button", { name: "Next week" }).click();
    await openSettings(page, "Alerts");
    await expect(page.getByRole("switch", { name: "Notify me before class starts" })).toHaveAttribute("aria-checked", "true");

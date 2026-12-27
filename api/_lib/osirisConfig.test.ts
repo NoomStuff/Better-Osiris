@@ -25,8 +25,8 @@ void describe("OSIRIS configuration", () => {
    });
 
    void it("rejects whitespace inside bearer credentials", () => {
-      assert.throws(() => normalizeBearerToken("Bearer first second"), /without whitespace/);
-      assert.throws(() => normalizeBearerToken("Bearer\nsecond"), /without whitespace/);
+      assert.throws(() => normalizeBearerToken("Bearer first second"), /no other spaces/);
+      assert.throws(() => normalizeBearerToken("Bearer\nsecond"), /no other spaces/);
    });
 
    void it("requires a strong cookie secret", () => {

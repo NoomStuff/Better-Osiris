@@ -45,7 +45,7 @@ export function useAlertPreference(kind: AlertKind) {
             setState({ enabled: isGranted, permission: nextPermission });
 
             if (!isGranted) {
-               notifyWarning(nextPermission === "denied" ? "Notifications are blocked in your browser settings." : "Notifications were not enabled.");
+               notifyWarning(nextPermission === "denied" ? "Notifications are blocked in your browser settings." : "Notifications are still off.");
             }
          } finally {
             setIsUpdating(false);

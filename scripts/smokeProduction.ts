@@ -127,7 +127,7 @@ try {
       await page.getByRole("tab", { name: "Access" }).click();
       await page.getByRole("region", { name: "OSIRIS access" }).getByRole("button", { name: "Remove" }).click();
       await page.getByRole("button", { name: "Remove token", exact: true }).click();
-      await expect(page.getByText("Add a bearer token to load your timetable.")).toBeVisible();
+      await expect(page.getByText("Add a token to see your timetable.")).toBeVisible();
       await context.setOffline(true);
       await page.reload();
       await expect(page.locator(".grid-class")).toHaveCount(0);
@@ -143,7 +143,7 @@ try {
       await stopServer();
       await page.reload();
       await expect(page.locator(".grid-class").first()).toContainText("Smoke class");
-      await expect(page.locator(".warning-banner")).toContainText("Showing your saved timetable");
+      await expect(page.locator(".warning-banner")).toContainText("This timetable is from");
       await expect(page.locator(".warning-banner")).toContainText("Can't check for updates.");
    } finally {
       await browser.close();

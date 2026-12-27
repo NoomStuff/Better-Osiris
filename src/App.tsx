@@ -140,7 +140,7 @@ export default function App() {
       }
 
       if (error.isAuthRelated && tokenSettings?.hasCustomToken) {
-         return error.savedTokenExpired ? "OSIRIS rejected your saved bearer token. It likely expired." : "OSIRIS rejected your saved bearer token.";
+         return error.savedTokenExpired ? "Your bearer token probably expired." : "OSIRIS rejected your bearer token.";
       }
 
       return error.detail;

@@ -25,7 +25,7 @@ export function clearOsirisRosterCache() {
 
 export async function fetchOsirisRosterWeeks(offset: number, limit: number, token: string | null): Promise<FetchedRoster> {
    if (!token) {
-      throw new ApiError("Bearer token is missing. Set one in the app before using live OSIRIS data.", {
+      throw new ApiError("No bearer token is set.", {
          code: "AUTH_REQUIRED",
          status: 401,
       });

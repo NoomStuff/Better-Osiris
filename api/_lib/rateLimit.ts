@@ -25,7 +25,7 @@ export function enforceRateLimit(req: IncomingMessage, bucket: string, limit: nu
 
    current.count += 1;
    if (current.count > limit) {
-      throw new ApiError("Too many requests. Please try again later.", {
+      throw new ApiError("Too many requests. Try again later.", {
          code: "INVALID_REQUEST",
          status: 429,
          retryable: true,

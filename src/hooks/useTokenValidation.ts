@@ -52,7 +52,8 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
             revision: getSessionSnapshot().revision,
             reason: getSaveFailure(error),
          });
-         notifyError(error, "Couldn't save your bearer token.");
+         const isMalformed = error instanceof OsirisTokenSettingsError && error.status === 400;
+         notifyError(isMalformed ? error : "Couldn't save your bearer token.", undefined, true, error);
       }
    }, []);
    const clearFailure = useCallback(() => setState((current) => (current.phase === "failed" ? { phase: "idle" } : current)), []);

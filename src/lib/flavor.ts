@@ -13,12 +13,12 @@ const EMPTY_TODAY_MESSAGES = [
    {
       icon: "fa-regular fa-face-smile",
       title: "Nothing to see here.",
-      detail: "Looks like you got the day off.",
+      detail: "You've got the day off.",
    },
    {
       icon: "fa-regular fa-circle-check",
-      title: "All clear right now.",
-      detail: "You don't have anything on the calendar today.",
+      title: "All clear.",
+      detail: "No classes today.",
    },
    {
       icon: "fa-solid fa-magnifying-glass",
@@ -27,33 +27,33 @@ const EMPTY_TODAY_MESSAGES = [
    },
    {
       icon: "fa-solid fa-bolt",
-      title: "Zero classes found today.",
+      title: "Zero classes today.",
       detail: "Use this power irresponsibly.",
    },
    {
       icon: "fa-solid fa-bed",
       title: "Sleep in, it's a free day.",
-      detail: "0 classes today. Maybe catch up on some rest?",
+      detail: "Maybe catch up on some rest?",
    },
    {
       icon: "fa-solid fa-eraser",
       title: "A blank day.",
-      detail: "Nothing scheduled for today. A clean slate to fill as you wish.",
+      detail: "No classes. A clean slate to fill as you wish.",
    },
    {
       icon: "fa-solid fa-couch",
       title: "Relax, no classes today.",
-      detail: "Enjoy the break and maybe do something fun!",
+      detail: "Do something fun.",
    },
    {
       icon: "fa-solid fa-coffee",
       title: "No classes today.",
-      detail: "Kick up your feet and enjoy the free time.",
+      detail: "Kick up your feet.",
    },
    {
       icon: "fa-regular fa-clock",
       title: "All set for today.",
-      detail: "You can clock out already. You have no classes scheduled right now.",
+      detail: "No classes. You can clock out already.",
    },
 ] as const satisfies readonly EmptyMessage[];
 
@@ -66,32 +66,32 @@ const EMPTY_WEEK_MESSAGES = [
    {
       icon: "fa-solid fa-umbrella-beach",
       title: "Calendar vacation mode.",
-      detail: "Nothing for this week. Either you're free, or your schedule is shy.",
+      detail: "Either you're free, or your schedule is shy.",
    },
    {
       icon: "fa-regular fa-calendar-check",
       title: "Blank week. Beautiful.",
-      detail: "Enjoy the rare moment where the timetable has nothing to say.",
+      detail: "For once, the timetable has nothing to say.",
    },
    {
       icon: "fa-solid fa-mug-saucer",
       title: "No classes found.",
-      detail: "This week appears to be powered entirely by breaks.",
+      detail: "This week is powered entirely by breaks.",
    },
    {
       icon: "fa-regular fa-calendar",
       title: "Nothing scheduled this week.",
-      detail: "The timetable is empty, spend this time wisely.",
+      detail: "Spend it wisely.",
    },
    {
       icon: "fa-solid fa-door-open",
       title: "Week cleared.",
-      detail: "No classes are listed here. Maybe try touching some grass?",
+      detail: "No classes. Go touch some grass.",
    },
    {
       icon: "fa-regular fa-clock",
-      title: "Plans are all empty.",
-      detail: "There are no classes scheduled this week. Time to relax or catch up on work!",
+      title: "Nothing planned.",
+      detail: "Relax, or catch up on work.",
    },
    {
       icon: "fa-solid fa-check",
@@ -101,12 +101,12 @@ const EMPTY_WEEK_MESSAGES = [
    {
       icon: "fa-regular fa-compass",
       title: "Nothing on the map.",
-      detail: "No rooms, teachers, or time slots are attached to this week.",
+      detail: "No rooms, no teachers, no classes.",
    },
    {
       icon: "fa-solid fa-moon",
       title: "A quiet week.",
-      detail: "No classes are scheduled. Your schedule is taking it easy.",
+      detail: "No classes. Your schedule is taking it easy.",
    },
 ] as const satisfies readonly EmptyMessage[];
 

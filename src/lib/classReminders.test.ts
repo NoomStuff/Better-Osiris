@@ -16,9 +16,9 @@ void it("reminds only within the lead window", () => {
 
 void it("rounds the remaining minutes up and leaves out an unknown room", () => {
    const item = { title: "Math", room: "B12", start: `${TODAY}T10:30:00` };
-   assert.equal(getClassReminderBody(item, at("10:25")), "Math is starting in 5 minutes in room B12");
-   assert.equal(getClassReminderBody(item, at("10:30") - 45_000), "Math is starting in 1 minute in room B12");
-   assert.equal(getClassReminderBody({ ...item, room: " " }, at("10:28")), "Math is starting in 2 minutes");
+   assert.equal(getClassReminderBody(item, at("10:25")), "Math starts in 5 minutes in room B12");
+   assert.equal(getClassReminderBody(item, at("10:30") - 45_000), "Math starts in 1 minute in room B12");
+   assert.equal(getClassReminderBody({ ...item, room: " " }, at("10:28")), "Math starts in 2 minutes");
 });
 
 void it("expires at the next later reminder or the class end, ignoring cancelled and simultaneous classes", () => {

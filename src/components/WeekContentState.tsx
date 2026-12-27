@@ -57,12 +57,12 @@ export function WeekContentState({
    const hasDisplayedData = displayedData !== null;
    if (!rosterTimeZone.isKnown) {
       if (rosterTimeZone.isInitialLoading) {
-         return <LoadingState message="Checking your timetable's time zone." />;
+         return <LoadingState message="Checking the time zone." />;
       }
       return (
          <ErrorState
             title="Couldn't load your timetable"
-            detail="The server didn't say which time zone it uses, so the times could be wrong."
+            detail="The server didn't send its time zone, so the times could be wrong."
             log={rosterTimeZone.configError ?? "The time zone was not declared."}
             isRetrying={false}
             canRetry={false}
@@ -75,7 +75,7 @@ export function WeekContentState({
          return (
             <ErrorState
                title="Server unavailable"
-               detail="Your bearer token couldn't be checked. The app keeps trying on its own."
+               detail="Couldn't check your bearer token. Still trying."
                log={tokenSettingsLoadError}
                isRetrying={false}
                canRetry={false}
@@ -83,7 +83,7 @@ export function WeekContentState({
             />
          );
       }
-      return <LoadingState message="Checking bearer token." />;
+      return <LoadingState message="Checking your token." />;
    }
    if (shouldShowTokenEntry) {
       const tokenStatus = tokenValidationStatus === "ready" ? "required" : tokenValidationStatus;
@@ -107,19 +107,14 @@ export function WeekContentState({
    }
    if (weekNotReturned && !displayedData) {
       return (
-         <WeekOverlayState title="Week missing" detail="OSIRIS left this week out of its last answer." icon="fa-solid fa-triangle-exclamation" role="status">
+         <WeekOverlayState title="Week missing" detail="OSIRIS didn't send this week." icon="fa-solid fa-triangle-exclamation" role="status">
             <Button onClick={refresh}>Try again</Button>
          </WeekOverlayState>
       );
    }
    if (displayedData?.classes.length === 0 && displayedData.unreadable) {
       return (
-         <WeekOverlayState
-            title="Classes missing"
-            detail="OSIRIS sent them in a way this app can't read."
-            icon="fa-solid fa-triangle-exclamation"
-            role="status"
-         >
+         <WeekOverlayState title="Classes missing" detail="OSIRIS sent classes this app can't read." icon="fa-solid fa-triangle-exclamation" role="status">
             <Button onClick={refresh}>Try again</Button>
          </WeekOverlayState>
       );

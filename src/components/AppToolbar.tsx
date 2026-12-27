@@ -19,9 +19,9 @@ interface AppToolbarProps {
 }
 
 const zoomOptions: ActionOption<GridZoom>[] = [
-   { id: "hour", label: "1h", tooltip: "Use 1 hour grid rows", shortcut: "Ctrl + 1", activationId: "zoom-hour" },
-   { id: "half", label: "30m", tooltip: "Use 30 minute grid rows", shortcut: "Ctrl + 2", activationId: "zoom-half" },
-   { id: "quarter", label: "15m", tooltip: "Use 15 minute grid rows", shortcut: "Ctrl + 3", activationId: "zoom-quarter" },
+   { id: "hour", label: "1h", tooltip: "1 hour per row", shortcut: "Ctrl + 1", activationId: "zoom-hour" },
+   { id: "half", label: "30m", tooltip: "30 minutes per row", shortcut: "Ctrl + 2", activationId: "zoom-half" },
+   { id: "quarter", label: "15m", tooltip: "15 minutes per row", shortcut: "Ctrl + 3", activationId: "zoom-quarter" },
 ];
 
 export const AppToolbar = memo(function AppToolbar({
@@ -53,7 +53,7 @@ export const AppToolbar = memo(function AppToolbar({
                      {
                         id: "expand",
                         label: "Expand",
-                        tooltip: "Expand all agenda days",
+                        tooltip: "Expand all days",
                         shortcut: "Ctrl + Left / Ctrl + 1",
                         activationId: "agenda-expand",
                         onPress: onExpandAllAgenda,
@@ -61,7 +61,7 @@ export const AppToolbar = memo(function AppToolbar({
                      {
                         id: "collapse",
                         label: "Collapse",
-                        tooltip: "Collapse all agenda days",
+                        tooltip: "Collapse all days",
                         shortcut: "Ctrl + Right / Ctrl + 2",
                         activationId: "agenda-close",
                         onPress: onCollapseAllAgenda,

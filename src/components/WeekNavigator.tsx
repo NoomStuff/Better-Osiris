@@ -35,7 +35,7 @@ export const WeekNavigator = memo(function WeekNavigator({
    const previousHoldProps = useHoldRepeat(onPreviousWeek);
    const nextHoldProps = useHoldRepeat(onNextWeek);
    const { control, tooltip, hideTooltip } = useControlTooltip({ activationId: "current-week" });
-   const weekTooltip = weekOffset === homeWeekOffset ? "Reset the week view" : "Return to the default week";
+   const weekTooltip = weekOffset === homeWeekOffset ? "Reset the week view" : "Back to the default week";
 
    const handleCurrentWeek = () => {
       hideTooltip();
