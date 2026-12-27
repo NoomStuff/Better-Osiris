@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { ApiError } from "./errors.js";
+import { ApiError, type ApiErrorCode } from "./errors.js";
 import { clearOsirisRosterCache, fetchOsirisRosterWeeks } from "./osirisClient.js";
 
 const originalFetch = globalThis.fetch;
@@ -32,6 +32,40 @@ void describe("OSIRIS client", () => {
          });
       }
    });
+
+   void it("blames the token only when the OSIRIS API itself rejects it", async () => {
+      process.env["OSIRIS_ROSTER_URL"] = "https://example.test/roster";
+      const page = (status: number) => new Response("<h1>Onderhoud</h1>", { status, headers: { "Content-Type": "text/html" } });
+      const redirected = (response: Response) => Object.defineProperty(response, "redirected", { value: true });
+      const cases: [string, Response, ApiErrorCode][] = [
+         ["JSON 401", Response.json({}, { status: 401 }), "UPSTREAM_AUTH_FAILED"],
+         ["problem+json 401", new Response("{}", { status: 401, headers: { "Content-Type": "application/problem+json" } }), "UPSTREAM_AUTH_FAILED"],
+         [
+            "invalid_token challenge",
+            new Response(null, { status: 401, headers: { "WWW-Authenticate": 'Bearer error="invalid_token"' } }),
+            "UPSTREAM_AUTH_FAILED",
+         ],
+         ["empty 401", new Response(null, { status: 401 }), "UPSTREAM_REFUSED"],
+         ["401 page", page(401), "UPSTREAM_REFUSED"],
+         ["JSON 403", Response.json({}, { status: 403 }), "UPSTREAM_REFUSED"],
+         ["JSON 401 after a redirect", redirected(Response.json({}, { status: 401 })), "UPSTREAM_REFUSED"],
+         ["redirect to a page", redirected(page(200)), "UPSTREAM_REFUSED"],
+         ["redirect to a 503 page", redirected(page(503)), "UPSTREAM_UNAVAILABLE"],
+         ["page instead of a roster", page(200), "UPSTREAM_UNAVAILABLE"],
+      ];
+      for (const [name, response, code] of cases) {
+         globalThis.fetch = () => Promise.resolve(response);
+         await assert.rejects(
+            fetchOsirisRosterWeeks(0, 1, "Bearer test-token"),
+            (error: unknown) => {
+               assert.equal(error instanceof ApiError && error.code, code, name);
+               return true;
+            },
+            name
+         );
+      }
+   });
+
    void it("does not refill a cleared cache or remove its replacement request", async () => {
       process.env["OSIRIS_ROSTER_URL"] = "https://example.test/roster";
       const pending: ((response: Response) => void)[] = [];
@@ -71,7 +105,7 @@ void describe("OSIRIS client", () => {
 
       await assert.rejects(fetchOsirisRosterWeeks(0, 1, "Bearer test-token"), (error: unknown) => {
          assert.ok(error instanceof ApiError);
-         assert.equal(error.code, "UPSTREAM_REQUEST_FAILED");
+         assert.equal(error.code, "UPSTREAM_UNAVAILABLE");
          assert.equal(error.status, 502);
          assert.equal(error.retryable, true);
          return true;

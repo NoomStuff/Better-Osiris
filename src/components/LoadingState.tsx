@@ -100,9 +100,17 @@ export function BearerTokenState({ token, status, onTokenChange, onSubmit }: Bea
          title: "Bearer token expired",
          detail: "OSIRIS no longer accepts your saved token. Paste a fresh one to continue.",
       },
+      unclear: {
+         title: "Couldn't check bearer token",
+         detail: "OSIRIS is down or this token is wrong. It didn't say which. Check the token, or try it again later.",
+      },
       unavailable: {
          title: "Couldn't check bearer token",
          detail: "OSIRIS is unavailable right now. Your token is saved, and your timetable loads once it's back.",
+      },
+      "osiris-down": {
+         title: "Couldn't check bearer token",
+         detail: "OSIRIS is down. Try again later with the same token.",
       },
       "save-unavailable": {
          title: "Couldn't save bearer token",

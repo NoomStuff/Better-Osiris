@@ -17,7 +17,7 @@ export default createApiHandler("/api/settings/osiris-token", "The token setting
       assertTokenMutationAllowed(req);
       const body = (await readJsonBody(req)) as { token?: unknown } | null;
       const token = normalizeBearerToken(body?.token);
-      const verifiedBatch = await loadWeekBatch(0, MAX_WEEK_LIMIT, { token, fromCookie: false });
+      const verifiedBatch = await loadWeekBatch(0, MAX_WEEK_LIMIT, token);
       return {
          payload: { ...getTokenSettings({ token, fromCookie: true }), verifiedBatch } satisfies OsirisTokenSaveResult,
          setCookie: buildTokenCookie(token, getCookieSecret()),

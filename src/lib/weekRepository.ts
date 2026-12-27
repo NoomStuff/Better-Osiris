@@ -183,7 +183,10 @@ export class WeekRepository {
          this.load(0, true, true);
          this.load(getBatchStart(this.activeOffset), true, true);
       };
-      const timer = setInterval(refreshActive, REFRESH_MS);
+      const timer = setInterval(() => {
+         // A rejected token stays rejected, so only the user coming back or asking again is worth another request.
+         if (!this.snapshot.entries[this.activeOffset]?.error?.isAuthRelated) refreshActive();
+      }, REFRESH_MS);
       const calendarTimer = setInterval(() => {
          if (this.rollover() && this.enabled) this.loadActive();
       }, 30_000);

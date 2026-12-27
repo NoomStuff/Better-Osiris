@@ -245,59 +245,76 @@ test("settings keeps a rejected token editable", async ({ page }) => {
    await expect(settings.getByRole("button", { name: "Save" })).toBeEnabled();
 });
 
-test("an expired saved token shows the expired-token screen until a fresh one is saved", async ({ page }) => {
-   let tokenRejected = false;
-   let hasCustomToken = true;
-   let homeBatchLoaded = false;
+test("an expired saved token keeps the timetable, stops polling and asks for a fresh one", async ({ page }) => {
+   await page.addInitScript(() => {
+      const realSetInterval = window.setInterval.bind(window);
+      window.setInterval = ((tick: () => void, delay: number) => {
+         if (delay === 5 * 60_000) window.addEventListener("test-refresh-timer", tick);
+         return realSetInterval(tick, delay);
+      }) as typeof window.setInterval;
+   });
+   const runRefreshTimer = () => page.evaluate(() => window.dispatchEvent(new Event("test-refresh-timer")));
+   let isExpired = false;
+   let requests = 0;
    await page.route("**/api/settings/osiris-token", async (route) => {
-      if (route.request().method() === "PUT") {
-         hasCustomToken = true;
-      }
-
-      await route.fulfill({
-         json: { ...tokenSettings(hasCustomToken), ...(route.request().method() === "PUT" ? { verifiedBatch: createRosterBatch(0, 5) } : {}) },
-      });
+      const isSave = route.request().method() === "PUT";
+      if (isSave) isExpired = false;
+      await route.fulfill({ json: { ...tokenSettings(true), ...(isSave ? { verifiedBatch: createRosterBatch(0, 5) } : {}) } });
    });
    await routeWeeks(page, (offset, limit) => {
-      if (offset === 0 && !homeBatchLoaded) {
-         homeBatchLoaded = true;
-         return createRosterBatch(offset, limit);
-      }
-
-      if (!tokenRejected && offset === 0) {
-         // The home week's refresh is where the user meets the expired token; the server clears the dead cookie.
-         tokenRejected = true;
-         hasCustomToken = false;
-      }
-
-      if (!tokenRejected || hasCustomToken) {
-         return createRosterBatch(offset, limit);
-      }
-
-      return { status: 401, json: { code: "UPSTREAM_AUTH_FAILED", error: "OSIRIS rejected the saved token.", retryable: false } };
+      requests += 1;
+      return isExpired
+         ? { status: 401, json: { code: "UPSTREAM_AUTH_FAILED", error: "OSIRIS answered 401.", retryable: false } }
+         : createRosterBatch(offset, limit);
    });
 
    await page.goto("/");
-   await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
+   const savedClass = page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" });
+   await expect(savedClass).toBeVisible();
+   await expect.poll(() => requests).toBe(2);
+   isExpired = true;
+   await runRefreshTimer();
+   const warning = page.locator(".warning-banner");
+   await expect(warning).toContainText("OSIRIS rejected your saved bearer token. It likely expired.");
+   await expect(savedClass).toBeVisible();
+   expect(requests).toBe(3);
 
-   // A refresh of the home week fails; the settings refresh it triggers clears the cookie.
-   // The expired screen must survive both and stay up until a fresh token is saved.
-   await page.evaluate(() => window.dispatchEvent(new Event("online")));
-   await expect(page.getByRole("heading", { name: "Bearer token expired" })).toBeVisible();
-   await expect(page.getByText("OSIRIS no longer accepts your saved token.")).toBeVisible();
+   await runRefreshTimer();
+   await page.reload();
+   await expect(warning).toContainText("OSIRIS rejected your saved bearer token.");
+   await expect(savedClass).toBeVisible();
+   await expect.poll(() => requests).toBe(5);
 
-   await page.getByRole("button", { name: "Open settings" }).click();
-   await expect(page.getByRole("tab", { name: "Access" })).toHaveAttribute("aria-selected", "true");
-   await expect(page.getByRole("img", { name: "Needs attention" })).toBeVisible();
-   await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Close settings" }).click();
-   await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
+   await warning.getByRole("button", { name: "Replace token" }).click();
+   const settings = page.getByRole("dialog", { name: "Settings" });
+   await expect(settings.getByRole("img", { name: "Needs attention" })).toBeVisible();
+   await settings.getByLabel("Bearer token").fill("Bearer fresh-token");
+   await settings.getByRole("button", { name: "Save" }).click();
+   await expect(warning).toHaveCount(0);
+   await expect(savedClass).toBeVisible();
+});
 
-   const overlay = page.locator(".roster-overlay-state");
-   await overlay.getByLabel("Bearer token").fill("Bearer fresh-token");
-   await overlay.getByRole("button", { name: "Load timetable" }).click();
+test("an unclear refusal names both possible causes, with and without a saved timetable", async ({ page }) => {
+   const reason = "OSIRIS is down or your bearer token expired. It didn't say which.";
+   let isRefusing = true;
+   await routeWeeks(page, (offset, limit) =>
+      isRefusing
+         ? { status: 502, json: { code: "UPSTREAM_REFUSED", error: "OSIRIS answered 403 without JSON.", retryable: false } }
+         : { ...createRosterBatch(offset, limit), fetchedAt: Date.parse("2026-06-16T08:00:00+02:00") }
+   );
 
-   await expect(page.getByRole("heading", { name: "Bearer token expired" })).toBeHidden();
-   await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
+   await page.goto("/");
+   await expect(page.getByRole("alert")).toContainText(reason);
+   await expect(page.getByLabel("Bearer token")).toHaveCount(0);
+
+   isRefusing = false;
+   await page.getByRole("button", { name: "Try again" }).click();
+   const savedClass = page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" });
+   await expect(savedClass).toBeVisible();
+   isRefusing = true;
+   await page.reload();
+   await expect(page.locator(".warning-banner")).toContainText(reason);
+   await expect(savedClass).toBeVisible();
 });
 
 test("missing bearer token shows an entry overlay without requesting roster data", async ({ page }) => {

@@ -9,17 +9,17 @@ type Validation =
    | { phase: "idle" }
    | { phase: "saving" }
    | { phase: "waiting"; revision: number }
-   | { phase: "failed"; reason: "rejected" | "save-unavailable"; revision: number };
+   | { phase: "failed"; reason: "rejected" | "unclear" | "osiris-down" | "save-unavailable"; revision: number };
+
+function getSaveFailure(error: unknown) {
+   if (!(error instanceof OsirisTokenSettingsError)) return "save-unavailable";
+   if (error.isTokenRejected) return "rejected";
+   if (error.code === "UPSTREAM_REFUSED") return "unclear";
+   return error.code === "UPSTREAM_UNAVAILABLE" ? "osiris-down" : "save-unavailable";
+}
 
 export function useTokenValidation(hasToken: boolean, error: WeekLoadError | null, lastSuccessfulRevision: number | null, currentRevision: number) {
    const [state, setState] = useState<Validation>({ phase: "idle" });
-   // Remember expiry after the auth refresh clears the week error, until the next token submission.
-   const [expiredToken, setExpiredToken] = useState(false);
-   const [seenSavedTokenExpired, setSeenSavedTokenExpired] = useState(false);
-   if ((error?.savedTokenExpired ?? false) !== seenSavedTokenExpired) {
-      setSeenSavedTokenExpired(error?.savedTokenExpired === true);
-      if (error?.savedTokenExpired) setExpiredToken(true);
-   }
    const pending = state.phase === "waiting" && state.revision === currentRevision && state.revision !== lastSuccessfulRevision;
    const successfulKey = state.phase === "waiting" && state.revision === lastSuccessfulRevision ? state.revision : null;
    const status: OsirisTokenValidationStatus =
@@ -27,20 +27,21 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
          ? "checking"
          : state.phase === "failed" && state.revision === currentRevision
            ? state.reason
-           : error?.savedTokenExpired || (expiredToken && !hasToken)
+           : error?.savedTokenExpired
              ? "expired"
              : error?.isAuthRelated
                ? "rejected"
-               : pending
-                 ? error
-                    ? "unavailable"
-                    : "checking"
-                 : hasToken
-                   ? "ready"
-                   : "required";
+               : error?.isRefusalUnclear
+                 ? "unclear"
+                 : pending
+                   ? error
+                      ? "unavailable"
+                      : "checking"
+                   : hasToken
+                     ? "ready"
+                     : "required";
    const submit = useCallback(async (token: string) => {
       if (!token.trim()) return;
-      setExpiredToken(false);
       setState({ phase: "saving" });
       try {
          await saveSessionToken(token.trim());
@@ -49,7 +50,7 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
          setState({
             phase: "failed",
             revision: getSessionSnapshot().revision,
-            reason: error instanceof OsirisTokenSettingsError && error.isTokenRejected ? "rejected" : "save-unavailable",
+            reason: getSaveFailure(error),
          });
          notifyError(error, "Couldn't save your bearer token.");
       }

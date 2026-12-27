@@ -73,32 +73,44 @@ async function requestRoster(rosterUrl: string, offset: number, limit: number, t
    }).catch((error: unknown) => {
       const isTimeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
       throw new ApiError(isTimeout ? "OSIRIS took too long to respond." : "OSIRIS could not be reached.", {
-         code: isTimeout ? "UPSTREAM_TIMEOUT" : "UPSTREAM_REQUEST_FAILED",
+         code: "UPSTREAM_UNAVAILABLE",
          status: 502,
          retryable: true,
          cause: error,
       });
    });
 
-   if (!response.ok) {
-      const isAuthRejection = response.status === 401 || response.status === 403;
-      throw new ApiError(`OSIRIS request failed with ${response.status}.`, {
-         code: isAuthRejection ? "UPSTREAM_AUTH_FAILED" : "UPSTREAM_REQUEST_FAILED",
-         status: isAuthRejection ? response.status : 502,
-         retryable: response.status === 408 || response.status === 429 || response.status >= 500,
-         retryAfterMs: isAuthRejection ? 0 : readRetryAfter(response.headers.get("Retry-After")),
-      });
-   }
-
-   const contentType = response.headers.get("content-type")?.toLowerCase() ?? "";
-   if (!contentType.includes("application/json")) {
-      throw new ApiError("OSIRIS returned a non-JSON roster response.", {
-         code: "UPSTREAM_INVALID_RESPONSE",
-         status: 502,
-      });
-   }
-
+   if (!response.ok || !isJson(response)) throw toResponseError(response);
    return parseOsirisRosterResponse(await readLimitedJson(response));
+}
+
+/**
+ * Gateways also answer 401 and 403, or redirect to a login page, while OSIRIS is down.
+ * Only a 401 from the API itself counts as a rejected token: one in JSON, or one that names the token as invalid.
+ */
+function toResponseError(response: Response) {
+   const { status, redirected, headers } = response;
+   const message = `OSIRIS answered ${status}${isJson(response) ? "" : " without JSON"}${redirected ? " after a redirect" : ""}.`;
+
+   if (status < 500) {
+      const namesInvalidToken = headers.get("www-authenticate")?.includes("invalid_token") === true;
+      if (status === 401 && !redirected && (isJson(response) || namesInvalidToken)) {
+         return new ApiError(message, { code: "UPSTREAM_AUTH_FAILED", status: 401 });
+      }
+      if (status === 401 || status === 403 || redirected) return new ApiError(message, { code: "UPSTREAM_REFUSED", status: 502 });
+   }
+
+   return new ApiError(message, {
+      code: status >= 500 || response.ok ? "UPSTREAM_UNAVAILABLE" : "UPSTREAM_REQUEST_FAILED",
+      status: 502,
+      retryable: status >= 500 || response.ok || status === 408 || status === 429,
+      retryAfterMs: readRetryAfter(headers.get("Retry-After")),
+   });
+}
+
+/** Also covers `application/problem+json`. */
+function isJson(response: Response) {
+   return /^application\/([\w.-]+\+)?json\b/i.test(response.headers.get("content-type") ?? "");
 }
 
 async function readLimitedJson(response: Response) {
@@ -123,7 +135,7 @@ async function readLimitedJson(response: Response) {
          result = await reader.read();
       } catch (error) {
          throw new ApiError("OSIRIS disconnected while sending roster data.", {
-            code: "UPSTREAM_REQUEST_FAILED",
+            code: "UPSTREAM_UNAVAILABLE",
             status: 502,
             retryable: true,
             cause: error,
