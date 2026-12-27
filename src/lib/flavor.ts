@@ -32,13 +32,13 @@ const EMPTY_TODAY_MESSAGES = [
    },
    {
       icon: "fa-solid fa-bed",
-      title: "Sleep in.",
-      detail: "No classes today.",
+      title: "Sleep in, it's a free day.",
+      detail: "Maybe catch up on some rest?",
    },
    {
       icon: "fa-solid fa-eraser",
       title: "A blank day.",
-      detail: "Fill it with whatever you want.",
+      detail: "No classes. A clean slate to fill as you wish.",
    },
    {
       icon: "fa-solid fa-couch",
@@ -48,12 +48,12 @@ const EMPTY_TODAY_MESSAGES = [
    {
       icon: "fa-solid fa-coffee",
       title: "No classes today.",
-      detail: "Put your feet up.",
+      detail: "Kick up your feet.",
    },
    {
       icon: "fa-regular fa-clock",
-      title: "Clocked out early.",
-      detail: "No classes today.",
+      title: "All set for today.",
+      detail: "No classes. You can clock out already.",
    },
 ] as const satisfies readonly EmptyMessage[];
 
@@ -65,8 +65,8 @@ const EMPTY_WEEK_MESSAGES = [
    },
    {
       icon: "fa-solid fa-umbrella-beach",
-      title: "Vacation mode.",
-      detail: "No classes this week.",
+      title: "Calendar vacation mode.",
+      detail: "Either you're free, or your schedule is shy.",
    },
    {
       icon: "fa-regular fa-calendar-check",
@@ -96,7 +96,7 @@ const EMPTY_WEEK_MESSAGES = [
    {
       icon: "fa-solid fa-check",
       title: "Schedule empty.",
-      detail: "You're done before you started.",
+      detail: "Looks like you're all done already.",
    },
    {
       icon: "fa-regular fa-compass",
@@ -106,7 +106,7 @@ const EMPTY_WEEK_MESSAGES = [
    {
       icon: "fa-solid fa-moon",
       title: "A quiet week.",
-      detail: "No classes this week.",
+      detail: "No classes. Your schedule is taking it easy.",
    },
 ] as const satisfies readonly EmptyMessage[];
 
