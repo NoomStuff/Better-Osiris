@@ -8,8 +8,8 @@ const SHORTCUT_GROUPS: readonly { title: string; shortcuts: readonly (readonly [
       title: "Weeks",
       shortcuts: [
          ["Previous or next week", `${APP_SHORTCUTS.previousWeek.label} / ${APP_SHORTCUTS.nextWeek.label}`],
-         ["Five weeks at a time", "Shift + Left / Right"],
-         ["That many weeks ahead", "1 - 9"],
+         ["Jump five weeks", "Shift + Left / Right"],
+         ["Jump 1 to 9 weeks ahead", "1 - 9"],
          ["Back to the default week", APP_SHORTCUTS.currentWeek.label],
          ["Weeks and search", APP_SHORTCUTS.weeksAhead.label],
       ],

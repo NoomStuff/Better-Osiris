@@ -17,16 +17,16 @@ test("background sync retries quietly until the saved roster is stale and recove
    fail = true;
    await page.evaluate(() => window.dispatchEvent(new Event("online")));
    await expect.poll(() => attempts).toBe(3);
-   await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
+   await expect(page.getByText(/This timetable is from/)).toHaveCount(0);
    await page.clock.fastForward(17_000);
    await expect.poll(() => attempts).toBeGreaterThanOrEqual(4);
-   await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
+   await expect(page.getByText(/This timetable is from/)).toHaveCount(0);
    await page.clock.fastForward(15 * 60_000);
-   await expect(page.getByText(/Showing your saved timetable/)).toBeVisible();
+   await expect(page.getByText(/This timetable is from/)).toBeVisible();
    await expect(page.locator(".grid-class").first()).toBeVisible();
    fail = false;
    await page.getByRole("button", { name: "Try again", exact: true }).click();
-   await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
+   await expect(page.getByText(/This timetable is from/)).toHaveCount(0);
 });
 
 test("reloads cleanly when the server changes the roster time zone", async ({ page }) => {
@@ -93,7 +93,7 @@ test("an aborted credential request cannot restore stale roster data", async ({ 
    await openSettings(page, "Access");
    await page.getByRole("region", { name: "OSIRIS access" }).getByRole("button", { name: "Remove" }).click();
    await page.getByRole("button", { name: "Remove token" }).click();
-   await expect(page.getByText("Add a bearer token to load your timetable.")).toBeVisible();
+   await expect(page.getByText("Add a token to see your timetable.")).toBeVisible();
 
    releaseInitialRequest();
    await expect(page.getByRole("button", { name: "TOKEN_1_TITLE" })).toHaveCount(0);
@@ -234,7 +234,7 @@ test("next-week source data remains instantly available from cache during a fail
    await failedRefresh;
    await expect(page.locator(".weekbar__label")).toHaveText("Next week");
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_1_1" })).toBeVisible();
-   await expect(page.getByText(/The latest update failed/)).toHaveCount(0);
+   await expect(page.getByText(/This timetable is from/)).toHaveCount(0);
 });
 
 test("an advanced source discovered by prefetch still exposes the active request failure", async ({ page }) => {

@@ -577,7 +577,7 @@ for (const view of ["grid", "agenda"] as const)
          .toBe(0);
       await expect(page.locator(".weekbar__label")).toHaveText("This week");
       await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
-      await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
+      await expect(page.getByText(/This timetable is from/)).toHaveCount(0);
       if (view === "grid") await expect(page.locator(".grid-now-line")).toBeVisible();
       else await expect(page.locator('.day-group[data-today="true"] .day-group__header')).toHaveAttribute("aria-expanded", "true");
       await expect(page.locator(".status-cancelled")).toHaveCount(0);
@@ -588,7 +588,7 @@ for (const view of ["grid", "agenda"] as const)
       await page.reload();
       await expect(page.locator(".weekbar__label")).toHaveText("This week");
       await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
-      await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
+      await expect(page.getByText(/This timetable is from/)).toHaveCount(0);
    });
 
 test("a weekend source week becomes this week on Monday", async ({ page }) => {
@@ -671,7 +671,7 @@ for (const mode of ["smart", "single"] as const)
       await expect(page.locator(".weekbar__label")).toHaveText("This week");
       if (mode === "single") await expect(page.locator('.day-group__header[aria-expanded="true"]')).toHaveCount(0);
       else await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
-      await expect(page.getByText(/Showing your saved timetable/)).toHaveCount(0);
+      await expect(page.getByText(/This timetable is from/)).toHaveCount(0);
    });
 
 test("returning to a week restores its reading position", async ({ page }) => {

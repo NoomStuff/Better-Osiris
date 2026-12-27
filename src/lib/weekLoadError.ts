@@ -15,14 +15,14 @@ export interface WeekLoadError {
 
 const DETAILS: Partial<Record<string, string>> = {
    UPSTREAM_UNAVAILABLE: "OSIRIS is down.",
-   UPSTREAM_REFUSED: "OSIRIS is down or your bearer token expired. It didn't say which. You can replace the token in settings.",
+   UPSTREAM_REFUSED: "OSIRIS is down or your token expired. You can replace the token in settings.",
 };
 
 export function toWeekLoadError(error: unknown, options: { hadSuccessfulLoad?: boolean } = {}): WeekLoadError {
    if (error instanceof WeekRequestError) {
       return {
          title: "Couldn't load your timetable",
-         detail: DETAILS[error.code ?? ""] ?? "Osiris did not hand over the goods.",
+         detail: DETAILS[error.code ?? ""] ?? "OSIRIS didn't hand over the goods.",
          log: error.message,
          isAuthRelated: error.isAuthRelated,
          retryable: error.retryable,
@@ -34,7 +34,7 @@ export function toWeekLoadError(error: unknown, options: { hadSuccessfulLoad?: b
 
    return {
       title: "Couldn't load your timetable",
-      detail: "The request failed before it could finish.",
+      detail: "The request failed.",
       log: error instanceof Error ? error.message : "Unknown timetable fetch error.",
       isAuthRelated: false,
       retryable: error instanceof TypeError || (error instanceof DOMException && error.name === "TimeoutError"),

@@ -43,7 +43,7 @@ export function normalizeBearerToken(rawToken: unknown, fieldName = "Token") {
    }
 
    if (!/^Bearer [^\s]+$/i.test(token)) {
-      throw new ApiError(`${fieldName} must contain "Bearer " followed by a token without whitespace.`, { code: "INVALID_REQUEST", status: 400 });
+      throw new ApiError(`${fieldName} must start with "Bearer " and have no other spaces.`, { code: "INVALID_REQUEST", status: 400 });
    }
 
    if (token.length > TOKEN_MAX_LENGTH) {

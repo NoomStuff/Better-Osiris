@@ -10,15 +10,15 @@ import { TextField } from "./TextField";
 import "./RosterAccessSettings.css";
 
 const TOKEN_DETAILS: Record<OsirisTokenValidationStatus, string> = {
-   ready: "Your timetable loads with your saved bearer token.",
-   required: "Add a bearer token to load your timetable.",
-   checking: "Checking whether OSIRIS accepts this token.",
-   rejected: "OSIRIS rejected this token. Paste a fresh one and try again.",
-   expired: "OSIRIS rejected your saved token. It likely expired, so paste a fresh one.",
-   unclear: "OSIRIS is down or this token is no longer valid. It didn't say which.",
-   unavailable: "OSIRIS is unavailable right now. Your timetable loads once it's back.",
-   "osiris-down": "OSIRIS is down, so your token wasn't saved. Try again later with the same one.",
-   "save-unavailable": "The server didn't save your token. Try again with the same one.",
+   ready: "Your token is saved.",
+   required: "Add a token to see your timetable.",
+   checking: "Checking your token.",
+   rejected: "This token doesn't work. Paste a new one.",
+   expired: "Your token probably expired. Paste a new one.",
+   unclear: "OSIRIS is down or your token expired.",
+   unavailable: "Your token is saved. Your timetable loads once OSIRIS is back.",
+   "osiris-down": "OSIRIS is down, so your token wasn't saved. Try again later.",
+   "save-unavailable": "Couldn't save your token. Try again in a moment.",
 };
 
 interface RosterAccessSettingsProps {
@@ -56,7 +56,7 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
          setIsRemoveConfirmOpen(false);
          notifySuccess("Bearer token removed.");
       } catch (requestError) {
-         notifyError(requestError, "Couldn't remove your bearer token.");
+         notifyError("Couldn't remove your bearer token.", undefined, true, requestError);
       }
    }, []);
 
@@ -78,7 +78,7 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
                      <TextField
                         type="password"
                         value={token}
-                        placeholder={hasCustomToken ? "Paste a new token to replace it" : "Bearer XXXXXXXXXXXXXXXXXXXXXXXXXXX"}
+                        placeholder={hasCustomToken ? "Paste a new token" : "Bearer XXXXXXXXXXXXXXXXXXXXXXXXXXX"}
                         autoComplete="off"
                         spellCheck={false}
                         disabled={isCheckingToken}
@@ -91,7 +91,7 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
 
                   <div className="token-form__actions">
                      <Button variant="primary" type="submit" disabled={!canSaveToken}>
-                        {isCheckingToken ? "Verifying..." : "Save"}
+                        {isCheckingToken ? "Checking..." : "Save"}
                      </Button>
                      <Button
                         variant="danger"

@@ -39,12 +39,14 @@ interface SyncWarningProps {
 /** Cached data stays visible whenever syncing fails; this says how old it is and what went wrong. */
 export function SyncWarning({ fetchedAt, isOnline, errorDetail, isAuthError, onReplaceToken, onRetry }: SyncWarningProps) {
    const action = !isOnline ? undefined : isAuthError ? { label: "Replace token", onClick: onReplaceToken } : { label: "Try again", onClick: onRetry };
-   const age = fetchedAt ? ` from ${monthDayLabel.format(new Date(fetchedAt))} at ${timeLabel.format(new Date(fetchedAt))}` : "";
-   const reason = !isOnline ? "You're offline." : errorDetail !== null ? `The latest update failed: ${errorDetail}` : "Can't check for updates.";
+   // Non-breaking spaces keep the date on one line.
+   const savedAt = `${monthDayLabel.format(new Date(fetchedAt))}, ${timeLabel.format(new Date(fetchedAt))}`.replaceAll(" ", "\u00a0");
+   const age = fetchedAt ? `This timetable is from ${savedAt}.` : "This is your saved timetable.";
+   const reason = !isOnline ? "You're offline." : (errorDetail ?? "Can't check for updates.");
 
    return (
       <WarningBanner icon="fa-solid fa-cloud-arrow-down" action={action}>
-         Showing your saved timetable{age}. {reason}
+         {reason} {age}
       </WarningBanner>
    );
 }
@@ -57,22 +59,22 @@ function joinLabels(labels: readonly string[]) {
 /** `labels` are long weekday names, e.g. ["Saturday", "Sunday"]. */
 export function HiddenDaysWarning({ labels, onShow }: { labels: readonly string[]; onShow: () => void }) {
    const dayList = joinLabels(labels);
-   const dayWord = labels.length === 1 ? "that day is" : "those days are";
+   const verbs = labels.length === 1 ? "has classes but is" : "have classes but are";
 
    return (
       <WarningBanner action={{ label: `Show ${dayList}`, onClick: onShow }}>
-         Classes are also scheduled on <strong>{dayList}</strong>, but {dayWord} hidden.
+         <strong>{dayList}</strong> {verbs} hidden.
       </WarningBanner>
    );
 }
 
 export function HiddenGridHoursWarning({ count, targetRange, onShow }: { count: number; targetRange: GridHourRange; onShow: () => void }) {
-   const classWord = count === 1 ? "class is" : "classes are";
+   const classWord = count === 1 ? "class falls" : "classes fall";
    const rangeLabel = `${formatGridHour(targetRange[0])}–${formatGridHour(targetRange[1])}`;
 
    return (
       <WarningBanner action={{ label: `Show ${rangeLabel}`, onClick: onShow }}>
-         <strong>{count}</strong> {classWord} outside the grid's shown hours.
+         <strong>{count}</strong> {classWord} outside the grid's hours.
       </WarningBanner>
    );
 }

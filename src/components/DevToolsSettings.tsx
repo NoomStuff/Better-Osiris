@@ -24,33 +24,33 @@ const NOTIFICATION_TEST_GROUPS = [
    {
       label: "Notification tests",
       types: [
-         ["added", "Added", "Send a class-added notification"],
-         ["changed", "Changed", "Send a room-change notification"],
-         ["cancelled", "Cancelled", "Send a cancellation notification"],
-         ["starting", "Starting", "Send a class-starting notification"],
+         ["added", "Added", "Send an added class"],
+         ["changed", "Changed", "Send a room change"],
+         ["cancelled", "Cancelled", "Send a cancelled class"],
+         ["starting", "Starting", "Send a class reminder"],
       ],
    },
    {
       label: "Grouped notification tests",
       types: [
-         ["group-added", "Added group", "Send a summary of three added classes"],
-         ["group-changed", "Changed group", "Send a summary of three changed classes"],
-         ["group-cancelled", "Cancelled group", "Send a summary of three cancelled classes"],
+         ["group-added", "Added group", "Send three added classes"],
+         ["group-changed", "Changed group", "Send three changed classes"],
+         ["group-cancelled", "Cancelled group", "Send three cancelled classes"],
       ],
    },
    {
       label: "Notification timing tests",
       types: [
-         ["ongoing", "During class", "Send a time change for an ongoing class"],
-         ["ended", "After class", "Send a room change for an ended class"],
-         ["expires", "Expires in 5s", "Send a reminder and close it after five seconds"],
+         ["ongoing", "During class", "Change the time of a class that's going on"],
+         ["ended", "After class", "Change the room of a class that's over"],
+         ["expires", "Expires in 5s", "Send a reminder that closes after 5 seconds"],
       ],
    },
    {
       label: "Repeated notification tests",
       types: [
-         ["twice", "Changed twice", "Show two successive room-change alerts"],
-         ["reverted", "Reverted", "Show a room-change alert followed by its reversal"],
+         ["twice", "Changed twice", "Send two room changes in a row"],
+         ["reverted", "Reverted", "Send a room change, then undo it"],
       ],
    },
 ] as const;
@@ -90,12 +90,12 @@ export function DevToolsSettings() {
       <SettingsCard>
          <SettingsItem
             title="Dummy data"
-            detail="Use made-up classes instead of your timetable. Reloads the page and needs no token or server."
+            detail="Made-up classes, no token or server needed. Reloads the page."
             control={<ToggleSwitch checked={isDummyDataEnabled} label="Dummy data" onCheckedChange={setDummyDataEnabled} />}
          />
          <SettingsItem
             title="Devtools"
-            detail="Fake the clock and class changes, and send test notifications. Production builds leave this tab out."
+            detail="Fake the clock, class changes and notifications. Not in production builds."
             control={<ToggleSwitch checked={isEnabled} label="Enable devtools" onCheckedChange={devPreview.toggle} />}
          >
             {isEnabled ? (
@@ -217,8 +217,8 @@ async function testPushNotification(type: NotificationTest, perceivedNow: Date) 
          permission === "denied"
             ? "Notifications are blocked in your browser settings."
             : permission === "unsupported"
-              ? "This browser does not support notifications."
-              : "Notifications were not enabled."
+              ? "This browser can't show notifications."
+              : "Notifications are still off."
       );
       return;
    }
@@ -268,6 +268,6 @@ async function testPushNotification(type: NotificationTest, perceivedNow: Date) 
          }
       }
    } catch {
-      notifyWarning("This browser could not show the notification.");
+      notifyWarning("Couldn't show the notification.");
    }
 }

@@ -28,12 +28,12 @@ export interface AlertKind {
 export const CLASS_CHANGE_ALERTS: AlertKind = {
    storageKey: "roster-class-notifications",
    tagPrefix: "class-change:",
-   failureMessage: "This browser could not deliver a class-change notification.",
+   failureMessage: "Couldn't show a class change notification.",
 };
 export const CLASS_REMINDER_ALERTS: AlertKind = {
    storageKey: "roster-class-reminders",
    tagPrefix: "class-reminder:",
-   failureMessage: "This browser could not deliver a class reminder.",
+   failureMessage: "Couldn't show a class reminder.",
 };
 
 export const isAlertKindEnabled = (kind: AlertKind) => readBrowserStorage("localStorage", kind.storageKey) === "true";

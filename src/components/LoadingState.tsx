@@ -86,35 +86,35 @@ export function BearerTokenState({ token, status, onTokenChange, onSubmit }: Bea
    const content = {
       required: {
          title: "Bearer token required",
-         detail: "Paste your OSIRIS bearer token to see your timetable. You can change it later in settings.",
+         detail: "Paste your OSIRIS token to see your timetable.",
       },
       checking: {
          title: "Checking bearer token",
-         detail: "Waiting for OSIRIS to send your timetable.",
+         detail: "Waiting for OSIRIS.",
       },
       rejected: {
          title: "Bearer token rejected",
-         detail: "OSIRIS didn't accept this token. Paste a fresh one and try again.",
+         detail: "This token doesn't work. Paste a new one.",
       },
       expired: {
          title: "Bearer token expired",
-         detail: "OSIRIS no longer accepts your saved token. Paste a fresh one to continue.",
+         detail: "Paste a new one to see your timetable.",
       },
       unclear: {
          title: "Couldn't check bearer token",
-         detail: "OSIRIS is down or this token is wrong. It didn't say which. Check the token, or try it again later.",
+         detail: "OSIRIS is down or this token is wrong. Check it, or try again later.",
       },
       unavailable: {
          title: "Couldn't check bearer token",
-         detail: "OSIRIS is unavailable right now. Your token is saved, and your timetable loads once it's back.",
+         detail: "Your token is saved. Your timetable loads once OSIRIS is back.",
       },
       "osiris-down": {
          title: "Couldn't check bearer token",
-         detail: "OSIRIS is down. Try again later with the same token.",
+         detail: "OSIRIS is down. Try again later.",
       },
       "save-unavailable": {
          title: "Couldn't save bearer token",
-         detail: "The server is unavailable right now. Try again with the same token.",
+         detail: "Try again in a moment.",
       },
    }[status];
 
@@ -137,7 +137,7 @@ export function BearerTokenState({ token, status, onTokenChange, onSubmit }: Bea
       >
          <form className="roster-overlay-state__form" onSubmit={handleSubmit}>
             <a className="link" href={OSIRIS_BEARER_TOKEN_HELP_URL} target="_blank" rel="noreferrer">
-               Learn how to get your bearer token
+               How to get your token
             </a>
             <div className="roster-overlay-state__token-row">
                <TextField
