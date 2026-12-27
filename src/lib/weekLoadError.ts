@@ -9,18 +9,26 @@ export interface WeekLoadError {
    retryAfterMs?: number;
    /** OSIRIS rejected a token that had already loaded successfully, so it likely expired rather than was mistyped. */
    savedTokenExpired?: boolean;
+   /** OSIRIS refused the request in a way that an outage and an expired token share. */
+   isRefusalUnclear?: boolean;
 }
+
+const DETAILS: Partial<Record<string, string>> = {
+   UPSTREAM_UNAVAILABLE: "OSIRIS is down.",
+   UPSTREAM_REFUSED: "OSIRIS is down or your bearer token expired. It didn't say which. You can replace the token in settings.",
+};
 
 export function toWeekLoadError(error: unknown, options: { hadSuccessfulLoad?: boolean } = {}): WeekLoadError {
    if (error instanceof WeekRequestError) {
       return {
          title: "Couldn't load your timetable",
-         detail: "Osiris did not hand over the goods.",
+         detail: DETAILS[error.code ?? ""] ?? "Osiris did not hand over the goods.",
          log: error.message,
          isAuthRelated: error.isAuthRelated,
          retryable: error.retryable,
          retryAfterMs: error.retryAfterMs,
          savedTokenExpired: error.code === "UPSTREAM_AUTH_FAILED" && options.hadSuccessfulLoad === true,
+         isRefusalUnclear: error.code === "UPSTREAM_REFUSED",
       };
    }
 

@@ -9,6 +9,18 @@ import { SettingsCard, SettingsItem } from "./SettingsCard";
 import { TextField } from "./TextField";
 import "./RosterAccessSettings.css";
 
+const TOKEN_DETAILS: Record<OsirisTokenValidationStatus, string> = {
+   ready: "Your timetable loads with your saved bearer token.",
+   required: "Add a bearer token to load your timetable.",
+   checking: "Checking whether OSIRIS accepts this token.",
+   rejected: "OSIRIS rejected this token. Paste a fresh one and try again.",
+   expired: "OSIRIS rejected your saved token. It likely expired, so paste a fresh one.",
+   unclear: "OSIRIS is down or this token is no longer valid. It didn't say which.",
+   unavailable: "OSIRIS is unavailable right now. Your timetable loads once it's back.",
+   "osiris-down": "OSIRIS is down, so your token wasn't saved. Try again later with the same one.",
+   "save-unavailable": "The server didn't save your token. Try again with the same one.",
+};
+
 interface RosterAccessSettingsProps {
    onTokenDraftChange: () => void;
    onSaveToken: (token: string) => Promise<void>;
@@ -22,24 +34,8 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
    const [isRemoveConfirmOpen, setIsRemoveConfirmOpen] = useState(false);
 
    const hasCustomToken = tokenSettings?.hasCustomToken === true;
-   const hasBearerToken = tokenSettings?.hasBearerToken === true;
    const isCheckingToken = isTokenLoading || tokenValidationStatus === "checking";
    const canSaveToken = token.trim().length > 0 && !isCheckingToken;
-   const tokenAccessDetail =
-      tokenValidationStatus === "checking"
-         ? "Checking whether OSIRIS accepts this token."
-         : tokenValidationStatus === "expired"
-           ? "OSIRIS rejected your saved token. It likely expired, so paste a fresh one."
-           : tokenValidationStatus === "rejected"
-             ? "OSIRIS rejected this token. Paste a fresh one and try again."
-             : tokenValidationStatus === "save-unavailable"
-               ? "The server didn't save your token. Try again with the same one."
-               : tokenValidationStatus === "unavailable"
-                 ? "OSIRIS is unavailable right now. Your timetable loads once it's back."
-                 : hasCustomToken || hasBearerToken
-                   ? "Your timetable loads with your saved bearer token."
-                   : "Add a bearer token to load your timetable.";
-
    useEffect(() => {
       if (successfulTokenValidationKey === null) {
          return;
@@ -70,7 +66,7 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
    return (
       <>
          <SettingsCard>
-            <SettingsItem title="OSIRIS access" detail={tokenAccessDetail}>
+            <SettingsItem title="OSIRIS access" detail={TOKEN_DETAILS[tokenValidationStatus]}>
                <form className="token-form" onSubmit={(event) => void handleSubmit(event)}>
                   <label className="token-form__field">
                      <span className="token-form__label">

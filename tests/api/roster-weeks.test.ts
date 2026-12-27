@@ -51,18 +51,17 @@ void describe("GET /api/roster/weeks", () => {
       assert.equal(requests.length, 0);
    });
 
-   void it("clears the saved token when OSIRIS rejects it, but never because the server token failed", async () => {
-      setApiEnvironment({ BEARER_TOKEN: "Bearer server-token" });
-      mockOsiris(() => new Response("unauthorized", { status: 401 }));
-
-      const saved = await getWeeks("offset=0&limit=1", "Bearer expired-token");
-      assert.equal(saved.status, 401);
-      assert.equal(saved.body["code"], "UPSTREAM_AUTH_FAILED");
-      assert.match(saved.headers.get("set-cookie") ?? "", /^osiris_bearer=; Max-Age=0/);
-
-      const shared = await getWeeks("offset=0&limit=1");
-      assert.equal(shared.body["code"], "UPSTREAM_AUTH_FAILED");
-      assert.equal(shared.headers.get("set-cookie"), null);
+   void it("never deletes the saved token, whatever OSIRIS answers", async () => {
+      for (const [respond, status, code] of [
+         [() => Response.json({ error: "Unauthorized" }, { status: 401 }), 401, "UPSTREAM_AUTH_FAILED"],
+         [() => new Response("<h1>Onderhoud</h1>", { status: 401 }), 502, "UPSTREAM_REFUSED"],
+      ] as const) {
+         mockOsiris(respond);
+         const response = await getWeeks("offset=0&limit=1", "Bearer saved-token");
+         assert.equal(response.status, status);
+         assert.equal(response.body["code"], code);
+         assert.equal(response.headers.get("set-cookie"), null);
+      }
    });
 
    void it("answers other methods with the allowed one", async () => {
