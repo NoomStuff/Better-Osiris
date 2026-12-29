@@ -178,7 +178,7 @@ export function GridView({ inert, entered, pagerRef, squishDays, dayRef, days, z
 
                            return (
                               <button
-                                 className={`grid-class status-${schoolClass.status}`}
+                                 className={`pressable grid-class status-${schoolClass.status}`}
                                  type="button"
                                  key={schoolClass.id}
                                  data-phase={getClassPhase(schoolClass, now)}

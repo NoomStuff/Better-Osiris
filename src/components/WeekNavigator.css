@@ -20,6 +20,9 @@
 }
 
 .weekbar__content {
+   --press-scale: 0.94;
+
+   position: relative;
    display: grid;
    justify-items: center;
    width: 100%;
@@ -39,7 +42,7 @@
 }
 
 .weekbar__content:is(:active, [data-shortcut-active="true"]) {
-   transform: scale(0.94);
+   transform: scale(var(--press-scale));
 }
 
 .weekbar__label {

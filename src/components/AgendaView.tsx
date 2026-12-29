@@ -199,7 +199,7 @@ export function AgendaView({ inert, days, expandedDays, animate, now, timeOverri
                                     ) : null}
 
                                     <button
-                                       className={`agenda-class status-${schoolClass.status}`}
+                                       className={`pressable agenda-class status-${schoolClass.status}`}
                                        type="button"
                                        data-current-segment={schoolClass.id}
                                        data-phase={getClassPhase(schoolClass, now)}

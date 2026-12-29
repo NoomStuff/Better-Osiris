@@ -25,6 +25,8 @@
 }
 
 .settings-tabs__tab {
+   --press-scale: 0.96;
+
    position: relative;
    display: flex;
    align-items: center;
@@ -62,7 +64,7 @@
 }
 
 .settings-tabs__tab:active {
-   transform: scale(0.96);
+   transform: scale(var(--press-scale));
 }
 
 .settings-tabs__tab[aria-selected="true"] {

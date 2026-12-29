@@ -27,6 +27,9 @@
 }
 
 .action-group__item {
+   --press-scale: 0.97;
+   --press-reach-block: 0.75rem;
+
    position: relative;
    padding: 0 0.375rem;
    border-radius: 0.375rem;
@@ -64,7 +67,7 @@
 }
 
 .action-group__item:is(:active, [data-shortcut-active="true"]):not(:disabled) {
-   transform: scale(0.97);
+   transform: scale(var(--press-scale));
 }
 
 .action-group__item:disabled {
