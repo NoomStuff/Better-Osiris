@@ -164,6 +164,14 @@ button {
    color: inherit;
 }
 
+/* A shrinking button also shrinks what the pointer can hit, and a release outside it is no click. This keeps
+   the full size clickable while pressed. It reaches twice as far as the scale needs, because the bounce overshoots. */
+.pressable:active::before {
+   content: "";
+   position: absolute;
+   inset: calc((1 - 1 / var(--press-scale)) * 100% - var(--press-reach-block, 2px)) calc((1 - 1 / var(--press-scale)) * 100% - 2px);
+}
+
 ::selection {
    background: hsl(from var(--accent) h s l / 0.32);
 }

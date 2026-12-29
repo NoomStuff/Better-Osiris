@@ -189,6 +189,8 @@
 }
 
 .grid-class {
+   --press-scale: 0.975;
+
    position: absolute;
    left: var(--card-left);
    width: var(--card-width);
@@ -199,7 +201,6 @@
    padding: 0;
    text-align: left;
    cursor: pointer;
-   overflow: hidden;
    min-height: 1.75rem;
    container: grid-card / size;
    background: var(--class-fill) border-box;
@@ -221,7 +222,7 @@
 }
 
 .grid-class:active {
-   scale: 0.975;
+   scale: var(--press-scale);
 }
 
 /* A card shows only the lines that fit whole. The column wraps, so a line that does not fit moves
@@ -229,6 +230,7 @@
 .grid-class__body {
    position: absolute;
    inset: 0;
+   border-radius: inherit;
    display: flex;
    flex-flow: column wrap;
    align-content: flex-start;

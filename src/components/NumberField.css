@@ -39,6 +39,9 @@
 }
 
 .number-field__step {
+   --press-scale: 0.85;
+   --press-reach-block: 0.75rem;
+
    width: 1.75rem;
    cursor: pointer;
    color: var(--text-muted);
@@ -75,7 +78,7 @@
 }
 
 .number-field__step:active:not(:disabled) {
-   transform: scale(0.85);
+   transform: scale(var(--press-scale));
 }
 
 .number-field__number {

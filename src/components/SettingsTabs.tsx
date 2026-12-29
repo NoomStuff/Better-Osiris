@@ -43,7 +43,7 @@ export function SettingsTabs<T extends string>({ tabs, value, attentionTab, onCh
             <button
                key={tab.id}
                id={`settings-tab-${tab.id}`}
-               className="settings-tabs__tab"
+               className="pressable settings-tabs__tab"
                type="button"
                role="tab"
                data-tab={tab.id}

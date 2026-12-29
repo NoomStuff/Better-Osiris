@@ -43,7 +43,7 @@ export function NumberField({ label, value, unit, disabled = false, onChange, ..
       <div className="number-field" role="group" aria-label={label}>
          <button
             type="button"
-            className="number-field__step"
+            className="pressable number-field__step"
             aria-label={`Decrease ${label}`}
             disabled={disabled || !canStepNumberFieldValue(value, bounds, -1)}
             onClick={() => move(-1)}
@@ -89,7 +89,7 @@ export function NumberField({ label, value, unit, disabled = false, onChange, ..
          )}
          <button
             type="button"
-            className="number-field__step"
+            className="pressable number-field__step"
             aria-label={`Increase ${label}`}
             disabled={disabled || !canStepNumberFieldValue(value, bounds, 1)}
             onClick={() => move(1)}

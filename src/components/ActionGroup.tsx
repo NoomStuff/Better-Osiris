@@ -113,7 +113,7 @@ function ActionItem({ item, radio, onPress }: ActionItemProps) {
    return (
       <button
          {...control}
-         className="action-group__item"
+         className="pressable action-group__item"
          type="button"
          role={radio && "radio"}
          aria-checked={radio?.selected}

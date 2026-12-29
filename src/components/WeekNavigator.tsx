@@ -59,7 +59,7 @@ export const WeekNavigator = memo(function WeekNavigator({
          <h2 className="weekbar__heading">
             <button
                {...control}
-               className="weekbar__content"
+               className="pressable weekbar__content"
                type="button"
                data-current={isHomeWeek}
                data-week-position={weekPosition}
