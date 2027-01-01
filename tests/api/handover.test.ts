@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { afterEach, beforeEach, describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import decodeQR from "qr/decode.js";
 import encodeQR from "qr";
 import { createHandoverCode, HANDOVER_LIFETIME_MS, openHandoverCode } from "../../api/_lib/handover";
@@ -83,6 +83,28 @@ void describe("/api/settings/handover", () => {
       const unsupported = await redeem(createHandoverCode({ token: TOKEN, school: "attacker.example" }, SECRET));
       assert.equal(unsupported.body["code"], "SCHOOL_NOT_ALLOWED");
       assert.equal(requests.length, 0);
+   });
+
+   void it("logs the code of a failure and nothing about the token, the school or what went wrong", async () => {
+      const code = createHandoverCode({ token: TOKEN, school: SCHOOL }, SECRET);
+      const warn = mock.method(console, "warn", () => undefined);
+      try {
+         mockOsiris(() => Response.json({ error: "private_reason" }, { status: 403 }));
+         assert.equal((await redeem(code)).status, 502);
+         setApiEnvironment({ COOKIE_SECRET: "short" });
+         assert.equal((await redeem(code)).status, 500);
+         const lines = warn.mock.calls.map(({ arguments: [line] }) => JSON.parse(String(line)) as Record<string, unknown>);
+         assert.deepEqual(
+            lines.map(({ status, code: logged }) => [status, logged]),
+            [
+               [502, "UPSTREAM_REFUSED"],
+               [500, "CONFIGURATION_ERROR"],
+            ]
+         );
+         for (const line of lines) assert.deepEqual(Object.keys(line), ["requestId", "route", "method", "status", "code", "durationMs"]);
+      } finally {
+         warn.mock.restore();
+      }
    });
 
    void it("never lets a cookie pass for a code or a code for a cookie", async () => {

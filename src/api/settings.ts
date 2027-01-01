@@ -25,8 +25,12 @@ export async function redeemHandover(code: string): Promise<OsirisTokenSaveResul
    return parseSaveResponse(await sendJson("/api/settings/handover", { code }));
 }
 
-function sendJson(path: string, body: unknown) {
-   return fetchWithTimeout(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+async function sendJson(path: string, body: unknown) {
+   try {
+      return await fetchWithTimeout(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+   } catch (error) {
+      throw new OsirisTokenSettingsError(error instanceof Error ? error.message : "The request failed.", 0, "NO_CONNECTION", true);
+   }
 }
 
 async function parseSaveResponse(response: Response): Promise<OsirisTokenSaveResult> {
@@ -85,6 +89,6 @@ export class OsirisTokenSettingsError extends Error {
    }
 
    get isTokenRejected() {
-      return (this.status === 400 && !this.isSchoolUnknown) || this.status === 401 || this.status === 403 || this.code === "AUTH_REQUIRED";
+      return (this.status === 400 && !this.isSchoolUnknown) || this.status === 401 || this.code === "AUTH_REQUIRED";
    }
 }
