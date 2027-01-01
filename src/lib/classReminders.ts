@@ -1,6 +1,6 @@
 import type { Class } from "../types/weeks";
 import { parseLocalDateTime } from "./date";
-import { readBrowserStorage } from "./browserStorage";
+import { isClassPushActive, notePageAlert, readPushedStart } from "./classPush";
 import {
    CLASS_REMINDER_ALERTS,
    closeNotifications,
@@ -10,13 +10,15 @@ import {
    isAlertKindEnabled,
    isNotificationExpired,
 } from "./notificationDelivery";
+import { getReminderMinutes } from "./reminderMinutes";
 import { getSessionEpoch } from "./sessionStore";
 
-export const REMINDER_MINUTES_KEY = "roster-reminder-minutes";
+const PUSH_GRACE_MINUTES = 1;
 
-export function getReminderMinutes() {
-   const value = Number(readBrowserStorage("localStorage", REMINDER_MINUTES_KEY) ?? 5);
-   return Number.isInteger(value) && value >= 1 && value <= 60 ? value : 5;
+/** How long before class this page alerts. When the server sends the alert, the page only steps in for one that is late. */
+export function getPageReminderMinutes() {
+   const minutes = getReminderMinutes();
+   return isClassPushActive() ? minutes - Math.min(PUSH_GRACE_MINUTES, minutes / 2) : minutes;
 }
 
 export function isClassReminderDue(item: Class, minutes: number, now: number) {
@@ -71,12 +73,19 @@ export async function notifyUpcomingClasses(classes: Class[], contextId: string,
    });
    if (!current()) return;
    await deliverAlerts(CLASS_REMINDER_ALERTS, async (ledger) => {
-      for (const item of classes) {
+      const due = (item: Class) => current() && isClassReminderDue(item, getPageReminderMinutes(), Date.now());
+      const waiting = classes.filter((item) => !ledger.isDelivered(getKey(item)) && due(item));
+      if (waiting.length === 0) return;
+      const pushedStart = await readPushedStart();
+      for (const item of waiting) {
          const key = getKey(item);
-         const due = () => current() && isClassReminderDue(item, getReminderMinutes(), Date.now());
-         if (ledger.isDelivered(key) || !due()) continue;
+         const start = parseLocalDateTime(item.start).getTime();
+         if (start === pushedStart) continue;
          const body = getClassReminderBody(item, Date.now());
-         if (await deliverNotification(body, `${CLASS_REMINDER_ALERTS.tagPrefix}${key}`, due, getExpiry(item), item.id)) ledger.markDelivered(key);
+         const isDelivered = await deliverNotification(body, `${CLASS_REMINDER_ALERTS.tagPrefix}${key}`, () => due(item), getExpiry(item), item.id);
+         if (!isDelivered) continue;
+         ledger.markDelivered(key);
+         await notePageAlert(start);
       }
    });
 }

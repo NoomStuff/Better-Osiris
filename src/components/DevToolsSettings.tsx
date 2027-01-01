@@ -1,4 +1,5 @@
-import { getClassReminderBody, getReminderMinutes } from "../lib/classReminders";
+import { getClassReminderBody } from "../lib/classReminders";
+import { getReminderMinutes } from "../lib/reminderMinutes";
 import { formatDiffGroup } from "../lib/classNotifications";
 import { closeNotifications, deliverNotification, requestAlertPermission } from "../lib/notificationDelivery";
 import { isDummyDataEnabled, setDummyDataEnabled } from "../lib/devDummyData";

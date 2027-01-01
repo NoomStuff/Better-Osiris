@@ -1,4 +1,4 @@
-// Notification scheduling belongs to the page. The build supplies offlineShell for public assets only.
+// The build supplies offlineShell for public assets only.
 async function closeExpiredNotifications() {
    for (const notification of await self.registration.getNotifications()) {
       if (typeof notification.data?.expiresAt === "number" && notification.data.expiresAt <= Date.now()) notification.close();
@@ -112,6 +112,43 @@ self.addEventListener("fetch", (event) => {
          matchIn(self.offlineShell.cache, url.pathname).then(async (saved) => saved ?? (await caches.match(url.pathname)) ?? fetch(event.request))
       );
 });
+// A push only wakes this worker. The class comes from the server, which reads this device's own cookie.
+self.addEventListener("push", (event) => event.waitUntil(showClassAlert(event.notification ?? event.data.json().notification)));
+async function showClassAlert(planned) {
+   const { start } = planned.data;
+   const { title, body, ...data } = (await checkClass(planned.data)) ?? planned;
+   const isShown = start > 0 && (await wasAlerted(start));
+   for (const notification of await self.registration.getNotifications())
+      if (/^class-(push|reminder):/.test(notification.tag) && notification.tag !== `class-push:${start}`) notification.close();
+   await closeExpiredNotifications();
+   await self.registration.showNotification(title, { body, tag: `class-push:${start}`, icon: "/icon-192.png", silent: isShown, data });
+}
+/** Answers null when the class couldn't be checked, and the planned text says so. */
+async function checkClass({ start, leadMinutes }) {
+   try {
+      const response = await fetch("/api/alerts", {
+         method: "POST",
+         headers: { "Content-Type": "application/json" },
+         body: JSON.stringify({ subscription: await self.registration.pushManager.getSubscription(), start, leadMinutes }),
+         signal: AbortSignal.timeout(20_000),
+      });
+      if (response.status === 401) return { title: "OSIRIS needs a new token", body: "No more class alerts until you paste one." };
+      return response.ok ? (await response.json()).alert : null;
+   } catch {
+      return null;
+   }
+}
+/** An open page alerts as well when a push takes too long. Both note the class they did, see src/lib/classPush.ts. */
+async function wasAlerted(start) {
+   try {
+      const alerts = await caches.open("osiris-alerts");
+      const notes = await Promise.all(["/pushed", "/page"].map(async (path) => (await alerts.match(path))?.text()));
+      await alerts.put("/pushed", new Response(String(start)));
+      return notes.includes(String(start));
+   } catch {
+      return false;
+   }
+}
 self.addEventListener("notificationclick", (event) => {
    event.notification.close();
    const classId = event.notification.data?.classId;

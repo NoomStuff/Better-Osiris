@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 import { handleUnknownApiRoute } from "./api/_lib/http.js";
 import { isProduction, validateServerConfiguration } from "./api/_lib/osirisConfig.js";
 import { HTTPS_ONLY_HEADERS, SECURITY_HEADERS } from "./api/_lib/security.js";
+import alerts from "./api/alerts/index.js";
+import alertsSend from "./api/alerts/send.js";
 import rosterConfig from "./api/roster/config.js";
 import rosterWeeks from "./api/roster/weeks.js";
 import handover from "./api/settings/handover.js";
@@ -22,6 +24,8 @@ app.use((_req, res, next) => {
    next();
 });
 
+app.all("/api/alerts", alerts);
+app.all("/api/alerts/send", alertsSend);
 app.all("/api/roster/config", rosterConfig);
 app.all("/api/roster/weeks", rosterWeeks);
 app.all("/api/settings/handover", handover);

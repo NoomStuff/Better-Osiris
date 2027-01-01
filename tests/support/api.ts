@@ -6,11 +6,18 @@ import { isoWeekNumber, shiftCalendarDate } from "../../shared/calendar";
 
 const realFetch = globalThis.fetch;
 const COOKIE_SECRET = "api-secret-that-is-at-least-32-characters";
-const API_VARIABLES = ["COOKIE_SECRET", "OSIRIS_ROSTER_URL", "OSIRIS_EXTRA_HOSTS", "BEARER_TOKEN"];
+const API_VARIABLES = ["COOKIE_SECRET", "OSIRIS_ROSTER_URL", "OSIRIS_EXTRA_HOSTS", "BEARER_TOKEN", "QSTASH_TOKEN", "QSTASH_URL"];
 
 export function setApiEnvironment(overrides: Record<string, string> = {}) {
    // An empty value stops a developer's own .env from leaking into the test.
-   Object.assign(process.env, { COOKIE_SECRET, OSIRIS_ROSTER_URL: "https://osiris.test/roster", OSIRIS_EXTRA_HOSTS: "", BEARER_TOKEN: "", ...overrides });
+   Object.assign(process.env, {
+      COOKIE_SECRET,
+      OSIRIS_ROSTER_URL: "https://osiris.test/roster",
+      OSIRIS_EXTRA_HOSTS: "",
+      BEARER_TOKEN: "",
+      QSTASH_TOKEN: "",
+      ...overrides,
+   });
 }
 
 export function resetApi() {
@@ -31,7 +38,7 @@ export function mockOsiris(respond: (url: URL) => Response = (url) => Response.j
    return requests;
 }
 
-function createOsirisRoster({ searchParams }: URL) {
+export function createOsirisRoster({ searchParams }: URL) {
    const offset = Number(searchParams.get("offset"));
    const items = Array.from({ length: Number(searchParams.get("limit")) }, (_, index) => {
       const start = shiftCalendarDate("2026-06-15", (offset + index) * 7);

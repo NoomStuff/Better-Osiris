@@ -2,6 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 import { writeBrowserStorage } from "../lib/browserStorage";
 import { closeNotifications, getAlertPermission, isAlertKindEnabled, requestAlertPermission, type AlertKind } from "../lib/notificationDelivery";
 import { notifyWarning } from "../lib/notyf";
+import { isBrowserBesideHomeScreen } from "../lib/device";
+
+/** Safari on an iPhone or iPad only has notifications for apps on the home screen. */
+const PERMISSION_MESSAGES = {
+   denied: "Notifications are blocked in your browser settings.",
+   default: "Notifications are still off.",
+   unsupported: "Add this app to your Home Screen and turn it on there.",
+};
 
 function readState(kind: AlertKind) {
    const permission = getAlertPermission();
@@ -44,9 +52,7 @@ export function useAlertPreference(kind: AlertKind) {
             window.dispatchEvent(new Event("notificationpreferenceschange"));
             setState({ enabled: isGranted, permission: nextPermission });
 
-            if (!isGranted) {
-               notifyWarning(nextPermission === "denied" ? "Notifications are blocked in your browser settings." : "Notifications are still off.");
-            }
+            if (!isGranted) notifyWarning(PERMISSION_MESSAGES[nextPermission]);
          } finally {
             setIsUpdating(false);
          }
@@ -57,7 +63,8 @@ export function useAlertPreference(kind: AlertKind) {
    return {
       enabled,
       isBlocked: permission === "denied",
-      isSupported: permission !== "unsupported",
+      needsHomeScreen: permission === "unsupported" && isBrowserBesideHomeScreen(),
+      isSupported: permission !== "unsupported" || isBrowserBesideHomeScreen(),
       isUpdating,
       setEnabled,
    };

@@ -37,16 +37,22 @@ export function assertSameOrigin(req: IncomingMessage) {
    if (req.headers.origin) requireSameOrigin(req);
 }
 
+/** The address this request was sent to. */
+export function getRequestOrigin(req: IncomingMessage) {
+   const address = `${getFirstHeaderValue(req.headers["x-forwarded-proto"]) ?? "http"}://${req.headers.host ?? ""}`;
+   if (!URL.canParse(address)) throw invalidOriginError();
+   return new URL(address).origin;
+}
+
 /** Returns the address the app was opened on. */
 export function requireSameOrigin(req: IncomingMessage) {
-   const forwardedProto = getFirstHeaderValue(req.headers["x-forwarded-proto"]);
-   const { host, origin } = req.headers;
-   if (!host || !origin) {
+   const { origin } = req.headers;
+   if (!origin) {
       throw invalidOriginError();
    }
 
+   const expectedOrigin = getRequestOrigin(req);
    try {
-      const expectedOrigin = new URL(`${forwardedProto ?? "http"}://${host}`).origin;
       if (new URL(origin).origin === expectedOrigin) {
          return expectedOrigin;
       }
