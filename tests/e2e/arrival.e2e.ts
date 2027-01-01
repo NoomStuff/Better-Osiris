@@ -230,6 +230,8 @@ test("the code for another device says how long it works, and gives way to a new
    await page.evaluate(() => (Date as unknown as { setTestTime: (iso: string) => void }).setTestTime("2026-06-16T09:50:01+02:00"));
    await expect(panel.getByText("Expired")).toBeVisible();
    await expect(panel.getByRole("button", { name: "Copy link for myself" })).toBeDisabled();
+   // A code that arrives between two ticks of the clock must not promise more than its lifetime.
+   await page.evaluate(() => (Date as unknown as { setTestTime: (iso: string) => void }).setTestTime("2026-06-16T09:50:01.900+02:00"));
    await panel.getByRole("button", { name: "New code" }).click();
-   await expect(panel.getByText("Works for 5:00")).toBeVisible();
+   await expect(panel.getByText(/^Works for/)).toHaveText("Works for 5:00", { timeout: 300 });
 });

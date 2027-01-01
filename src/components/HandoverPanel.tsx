@@ -21,7 +21,9 @@ export function HandoverPanel({ onClose }: { onClose: () => void }) {
    const [hasFailed, setHasFailed] = useState(false);
    const isMounted = useRef(true);
    const now = useClock(1_000);
-   const secondsLeft = handover ? Math.max(0, Math.ceil((handover.expiresAt - now.getTime()) / 1_000)) : 0;
+   // The clock ticks once a second, so right after loading it can still be behind the moment the code arrived.
+   const msLeft = handover ? Math.min(handover.expiresInMs, handover.expiresAt - now.getTime()) : 0;
+   const secondsLeft = Math.max(0, Math.ceil(msLeft / 1_000));
    const isUsable = handover !== null && secondsLeft > 0;
 
    const load = useCallback(async () => {
