@@ -26,6 +26,11 @@
    color: var(--text-strong);
 }
 
+.warning-banner__controls {
+   display: flex;
+   gap: 0.5rem;
+}
+
 @keyframes warning-banner-enter {
    from {
       opacity: 0;
@@ -41,5 +46,17 @@
 @media (max-width: 480px) {
    .warning-banner {
       padding: 0.625rem 0.875rem;
+   }
+
+   .warning-banner:has(> .warning-banner__controls) {
+      flex-wrap: wrap;
+   }
+
+   .warning-banner__controls {
+      flex-basis: 100%;
+   }
+
+   .warning-banner__controls > .button {
+      flex: 1;
    }
 }

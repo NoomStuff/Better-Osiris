@@ -3,6 +3,7 @@ import { expect, test as base, type BrowserContext, type Page } from "@playwrigh
 
 export const FIXED_NOW_ISO = "2026-06-16T09:45:00+02:00";
 export const WEEK_START_ISO = "2026-06-15";
+export const DEFAULT_SCHOOL = "mborijnland.osiris-student.nl";
 export const MS_PER_DAY = 24 * 60 * 60 * 1000;
 export const OSIRIS_BEARER_TOKEN_HELP_URL = "https://youtu.be/MbcI61KIQbI";
 
@@ -152,8 +153,15 @@ export async function mockAppApis(page: Page) {
 }
 
 /** The settings response for an account, or for no saved token. */
-export function tokenSettings(hasToken: boolean, contextId = "test-context") {
-   return { hasCustomToken: hasToken, hasBearerToken: hasToken, contextId: hasToken ? contextId : null };
+export function tokenSettings(hasToken: boolean, contextId = "test-context", school = DEFAULT_SCHOOL) {
+   return {
+      hasCustomToken: hasToken,
+      hasBearerToken: hasToken,
+      contextId: hasToken ? contextId : null,
+      school,
+      defaultSchool: DEFAULT_SCHOOL,
+      ownHosts: ["osiris.example.nl"],
+   };
 }
 
 type RosterBatch = ReturnType<typeof createRosterBatch>;

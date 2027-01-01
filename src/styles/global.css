@@ -305,6 +305,10 @@ button {
    text-underline-offset: 0.2em;
 }
 
+button.link {
+   padding: 0;
+}
+
 .link:hover {
    text-decoration-thickness: 2px;
 }

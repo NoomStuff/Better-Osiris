@@ -23,9 +23,11 @@ Anyway, this is heavily vibe coded, but I vibe code with class, so every detail 
 
 ## How it works
 
-You grab your own bearer token from the official OSIRIS Student site and slap it into the app. [Here's how to do that](https://youtu.be/MbcI61KIQbI)
+You grab your own bearer token from the official OSIRIS Student site and slap it into the app. [Here's how to do that](https://youtu.be/MbcI61KIQbI) You can also paste a whole request from the network tab, copied as cURL or fetch. That names your school too.
 
-The paste field and submission handle your token in frontend JavaScript. The server then stores it in an encrypted HttpOnly cookie, so frontend JavaScript cannot read the saved credential back. Requests to OSIRIS happen server-side.
+Every school on `<school>.osiris-student.nl` works. Pick yours next to the token field, or open a link like `/?school=mborijnland`. Settings has a button to copy that link for a friend. It holds the school and never a token.
+
+The paste field and submission handle your token in frontend JavaScript. The server then stores it with your school in an encrypted HttpOnly cookie, so frontend JavaScript cannot read the saved credential back. Requests to OSIRIS happen server-side, and a token only goes to the school it was saved with.
 
 ---
 
@@ -65,14 +67,15 @@ The upstream cache and rate limits belong to each server process. Separate serve
 
 ## Configuration
 
-| Variable                    | Description                                                                                                                              |
-| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `COOKIE_SECRET`*            | Long random value used to encrypt bearer tokens in browser cookies.                                                                      |
-| `OSIRIS_ROSTER_URL`*        | Full weekly roster endpoint, such as `https://mborijnland.osiris-student.nl/student/osiris/student/rooster/per_week`.                    |
-| `BEARER_TOKEN`              | Shared fallback token. Leave this unset on a public deployment so every user supplies their own token.                                   |
-| `ALLOW_SHARED_BEARER_TOKEN` | Must be `true` to acknowledge use of `BEARER_TOKEN` in production.                                                                       |
-| `ROSTER_TIME_ZONE`          | IANA time zone for roster dates and times. Defaults to `Europe/Amsterdam`.                                                               |
-| `TRUST_PROXY`               | Set to `true` only behind a trusted reverse proxy. Uses the last forwarded address for rate limiting. Vercel enables this automatically. |
+| Variable                    | Description                                                                                                                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COOKIE_SECRET`*            | Long random value used to encrypt bearer tokens in browser cookies.                                                                                                          |
+| `OSIRIS_ROSTER_URL`*        | Full weekly roster endpoint of the default school, such as `https://mborijnland.osiris-student.nl/student/osiris/student/rooster/per_week`. Other schools use the same path. |
+| `OSIRIS_EXTRA_HOSTS`        | Hosts of schools that run OSIRIS Student on their own domain, separated by commas, such as `osiris.example.nl`. Only list hosts you trust with a token.                      |
+| `BEARER_TOKEN`              | Shared fallback token. Leave this unset on a public deployment so every user supplies their own token.                                                                       |
+| `ALLOW_SHARED_BEARER_TOKEN` | Must be `true` to acknowledge use of `BEARER_TOKEN` in production.                                                                                                           |
+| `ROSTER_TIME_ZONE`          | IANA time zone for roster dates and times. Defaults to `Europe/Amsterdam`.                                                                                                   |
+| `TRUST_PROXY`               | Set to `true` only behind a trusted reverse proxy. Uses the last forwarded address for rate limiting. Vercel enables this automatically.                                     |
 
 ---
 

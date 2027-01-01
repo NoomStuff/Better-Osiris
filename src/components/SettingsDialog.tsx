@@ -24,11 +24,12 @@ interface SettingsDialogProps {
    onOpenShortcuts: () => void;
    /** Cleared when the draft token changed or the dialog closed, so a failed save is not misreported. */
    onTokenDraftChange: () => void;
-   onSaveToken: (token: string) => Promise<void>;
+   onSaveToken: (text: string, school: string | null) => Promise<unknown>;
    smartGridHours: GridHourRange;
    smartWeekdays: IsoWeekday[];
    successfulTokenValidationKey: number | null;
    tokenValidationStatus: OsirisTokenValidationStatus;
+   failedSchool: string | null;
 }
 
 type SettingsTabId = "timetable" | "theme" | "alerts" | "access" | "dev";
@@ -54,6 +55,7 @@ export function SettingsDialog({
    smartWeekdays,
    successfulTokenValidationKey,
    tokenValidationStatus,
+   failedSchool,
 }: SettingsDialogProps) {
    const needsToken = needsTokenAttention(tokenValidationStatus);
    const { activeTab, direction, selectTab } = useSettingsTab(isOpen, needsToken);
@@ -152,6 +154,7 @@ export function SettingsDialog({
                      onSaveToken={onSaveToken}
                      successfulTokenValidationKey={successfulTokenValidationKey}
                      tokenValidationStatus={tokenValidationStatus}
+                     failedSchool={failedSchool}
                   />
                </SettingsTabPanel>
 

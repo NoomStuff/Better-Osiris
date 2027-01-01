@@ -1,10 +1,12 @@
 import { clearOsirisToken, fetchOsirisTokenSettings, saveOsirisToken } from "../api/settings";
-import type { OsirisTokenSettings, WeekBatch } from "../../shared/weeks";
+import { parseSchool } from "../../shared/school";
+import type { OsirisAccess, OsirisTokenSettings, WeekBatch } from "../../shared/weeks";
 import { readBrowserStorage, writeBrowserStorage } from "./browserStorage";
 import { randomId } from "./randomId";
 import { clearWeekBrowserCache } from "./weekPersistence";
 
 export const SESSION_EPOCH_KEY = "roster-session-epoch-v1";
+const SCHOOL_KEY = "roster-school-v1";
 interface SessionState {
    settings: OsirisTokenSettings | null;
    isInitialLoading: boolean;
@@ -12,8 +14,18 @@ interface SessionState {
    isMutating: boolean;
    revision: number;
    verifiedBatch: WeekBatch | null;
+   /** Picked before there is a token to save it with. */
+   chosenSchool: string | null;
 }
-let state: SessionState = { settings: null, isInitialLoading: true, initialLoadError: null, isMutating: false, revision: 0, verifiedBatch: null };
+let state: SessionState = {
+   settings: null,
+   isInitialLoading: true,
+   initialLoadError: null,
+   isMutating: false,
+   revision: 0,
+   verifiedBatch: null,
+   chosenSchool: readBrowserStorage("localStorage", SCHOOL_KEY),
+};
 const listeners = new Set<() => void>();
 const invalidators = new Set<() => void>();
 let generation = 0;
@@ -37,6 +49,17 @@ export function onSessionInvalidated(listener: () => void) {
 function publish(update: Partial<SessionState>) {
    state = { ...state, ...update };
    listeners.forEach((listener) => listener());
+}
+
+/** The school a token without one of its own belongs to: that of the saved token, then the picked one, then the default. */
+export function getTokenSchool({ settings, chosenSchool }: Pick<SessionState, "settings" | "chosenSchool">) {
+   if (!settings || settings.hasCustomToken) return settings?.school ?? null;
+   return (chosenSchool && parseSchool(chosenSchool, settings.ownHosts)) ?? settings.defaultSchool;
+}
+
+export function chooseSchool(school: string) {
+   writeBrowserStorage("localStorage", SCHOOL_KEY, school);
+   publish({ chosenSchool: school });
 }
 
 function invalidate() {
@@ -122,20 +145,24 @@ async function mutate(run: () => Promise<OsirisTokenSettings & { verifiedBatch?:
    clearTimeout(timer);
    publish({ isMutating: true });
    try {
-      const result = await run();
-      const settings: OsirisTokenSettings = { hasCustomToken: result.hasCustomToken, hasBearerToken: result.hasBearerToken, contextId: result.contextId };
+      const { verifiedBatch = null, ...settings } = await run();
       writeBrowserStorage("localStorage", SESSION_EPOCH_KEY, randomId());
       clearWeekBrowserCache();
       invalidate();
-      publish({ settings, verifiedBatch: result.verifiedBatch ?? null, isInitialLoading: false, initialLoadError: null });
+      publish({ settings, verifiedBatch, isInitialLoading: false, initialLoadError: null });
       return settings;
    } finally {
       publish({ isMutating: false });
       if (state.isInitialLoading && users > 0) void loadSettings();
    }
 }
-export const saveSessionToken = (token: string) => mutate(() => saveOsirisToken(token));
-export const clearSessionToken = () => mutate(clearOsirisToken);
+export const saveSessionAccess = (access: OsirisAccess) => mutate(() => saveOsirisToken(access));
+export async function clearSessionToken() {
+   const school = getTokenSchool(state);
+   await mutate(clearOsirisToken);
+   // The next token is most likely for the same school.
+   if (school) chooseSchool(school);
+}
 
 /** Manual escape hatch for the retry loop while the settings endpoint is unreachable. */
 export function retrySessionSettings() {

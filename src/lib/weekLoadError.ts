@@ -15,6 +15,7 @@ export interface WeekLoadError {
 
 const DETAILS: Partial<Record<string, string>> = {
    UPSTREAM_UNAVAILABLE: "OSIRIS is down.",
+   UPSTREAM_NOT_FOUND: "Couldn't find your school's OSIRIS.",
    UPSTREAM_REFUSED: "OSIRIS is down or your token expired. You can replace the token in settings.",
 };
 

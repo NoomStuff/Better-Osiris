@@ -56,7 +56,7 @@ void describe("rate limiting client identity", () => {
 
 void describe("token mutation limits", () => {
    void it("caps anonymous callers tightly because every mutation validates a token upstream", () => {
-      const anonymous = { token: null, fromCookie: false };
+      const anonymous = { token: null, school: "osiris.test", fromCookie: false };
       for (let attempt = 0; attempt < 20; attempt += 1) enforceTokenRateLimit(createRequest("198.51.100.9", ""), anonymous);
 
       assert.throws(

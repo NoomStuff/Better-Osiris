@@ -69,7 +69,11 @@
    width: min(27.5rem, 100%);
 }
 
-.roster-overlay-state__form .link {
+.roster-overlay-state__links {
+   display: flex;
+   flex-wrap: wrap;
+   justify-content: center;
+   gap: 0.5rem 1rem;
    font-size: 0.875rem;
 }
 

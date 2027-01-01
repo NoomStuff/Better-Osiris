@@ -1,4 +1,5 @@
 import { ApiError } from "./errors.js";
+import { parseSchool, readHost } from "../../shared/school.js";
 import { isValidTimeZone, resolveCanonicalTimeZone } from "../../shared/timeZone.js";
 
 const MIN_COOKIE_SECRET_LENGTH = 32;
@@ -21,6 +22,38 @@ export function getOsirisRosterUrl(): string {
    const url = new URL(configuredUrl);
    if (url.protocol !== "https:") throw configurationError("OSIRIS_ROSTER_URL must use HTTPS.");
    return url.toString().replace(/\/$/, "");
+}
+
+export function getDefaultSchool() {
+   return new URL(getOsirisRosterUrl()).hostname;
+}
+
+/** Schools outside the shared OSIRIS domain: the default one, and those in OSIRIS_EXTRA_HOSTS. */
+export function getOwnHosts(): string[] {
+   const extraHosts = (getEnvValue("OSIRIS_EXTRA_HOSTS") ?? "").split(",").map((host) => host.trim().toLowerCase());
+   return [getDefaultSchool(), ...extraHosts.filter(Boolean).map(assertPlainHost)];
+}
+
+function assertPlainHost(host: string) {
+   if (readHost(host) !== host || !/^[a-z0-9.-]+\.[a-z]+$/.test(host)) {
+      throw configurationError("OSIRIS_EXTRA_HOSTS must be host names separated by commas, such as osiris.example.nl.");
+   }
+   return host;
+}
+
+/** Nothing said means the default school. Everything else has to name a school this server may send a token to. */
+export function resolveSchool(school: unknown): string {
+   if (school === undefined) return getDefaultSchool();
+   const host = typeof school === "string" ? parseSchool(school, getOwnHosts()) : null;
+   if (!host) throw new ApiError("This school is not supported.", { code: "SCHOOL_NOT_ALLOWED", status: 400 });
+   return host;
+}
+
+/** Other schools are expected to serve the timetable on the same path as the default one. */
+export function getRosterUrl(school: string) {
+   const defaultUrl = getOsirisRosterUrl();
+   const { hostname, pathname } = new URL(defaultUrl);
+   return school === hostname ? defaultUrl : `https://${resolveSchool(school)}${pathname}`;
 }
 
 export function getCookieSecret() {
@@ -81,7 +114,7 @@ export function getRosterTimeZone(): string {
 
 export function validateServerConfiguration() {
    getCookieSecret();
-   getOsirisRosterUrl();
+   getOwnHosts();
    getDefaultOsirisToken();
    getRosterTimeZone();
 }

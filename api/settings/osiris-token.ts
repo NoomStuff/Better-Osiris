@@ -1,8 +1,8 @@
 import type { IncomingMessage } from "node:http";
 import { getTokenSettings, resolveCredential } from "../_lib/credentials.js";
 import { createApiHandler, readJsonBody } from "../_lib/http.js";
-import { getCookieSecret, normalizeBearerToken } from "../_lib/osirisConfig.js";
-import { buildClearTokenCookie, buildTokenCookie } from "../_lib/osirisTokenCookie.js";
+import { getCookieSecret, normalizeBearerToken, resolveSchool } from "../_lib/osirisConfig.js";
+import { buildAccessCookie, buildClearTokenCookie } from "../_lib/osirisTokenCookie.js";
 import { enforceRateLimit, enforceTokenRateLimit } from "../_lib/rateLimit.js";
 import { assertSameOrigin } from "../_lib/security.js";
 import { loadWeekBatch } from "../_lib/weeksService.js";
@@ -15,12 +15,12 @@ export default createApiHandler("/api/settings/osiris-token", "The token setting
    },
    PUT: async (req) => {
       assertTokenMutationAllowed(req);
-      const body = (await readJsonBody(req)) as { token?: unknown } | null;
-      const token = normalizeBearerToken(body?.token);
-      const verifiedBatch = await loadWeekBatch(0, MAX_WEEK_LIMIT, token);
+      const body = (await readJsonBody(req)) as { token?: unknown; school?: unknown } | null;
+      const access = { token: normalizeBearerToken(body?.token), school: resolveSchool(body?.school) };
+      const verifiedBatch = await loadWeekBatch(0, MAX_WEEK_LIMIT, access);
       return {
-         payload: { ...getTokenSettings({ token, fromCookie: true }), verifiedBatch } satisfies OsirisTokenSaveResult,
-         setCookie: buildTokenCookie(token, getCookieSecret()),
+         payload: { ...getTokenSettings({ ...access, fromCookie: true }), verifiedBatch } satisfies OsirisTokenSaveResult,
+         setCookie: buildAccessCookie(access, getCookieSecret()),
       };
    },
    DELETE: (req) => {

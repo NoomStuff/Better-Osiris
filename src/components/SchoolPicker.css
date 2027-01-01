@@ -1,0 +1,39 @@
+.school-button .button__surface {
+   display: flex;
+   align-items: center;
+   gap: 0.5rem;
+}
+
+.school-button span {
+   overflow: hidden;
+   max-width: 10rem;
+   text-overflow: ellipsis;
+   white-space: nowrap;
+}
+
+.school-field {
+   display: grid;
+   gap: 0.5rem;
+   width: 100%;
+   color: var(--text-dim);
+   font-size: 0.8rem;
+   font-weight: 700;
+   text-align: start;
+   animation: school-field-enter 220ms var(--ease-out) both;
+}
+
+.school-field > p {
+   margin: 0;
+   color: var(--text-muted);
+   font-size: 0.75rem;
+   font-weight: 500;
+   line-height: 1.35;
+   overflow-wrap: anywhere;
+}
+
+@keyframes school-field-enter {
+   from {
+      opacity: 0;
+      transform: translateY(-6px);
+   }
+}

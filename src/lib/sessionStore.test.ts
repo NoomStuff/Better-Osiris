@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { checkSessionAfterAuthError, getSessionSnapshot, refreshSession, saveSessionToken, SESSION_EPOCH_KEY } from "./sessionStore";
+import { checkSessionAfterAuthError, getSessionSnapshot, refreshSession, saveSessionAccess, SESSION_EPOCH_KEY } from "./sessionStore";
 import { createWeek } from "../../tests/support/roster";
 
 const originalFetch = globalThis.fetch;
+const SCHOOL = { school: "ma.osiris-student.nl" };
+const SCHOOLS = { ...SCHOOL, defaultSchool: "mborijnland.osiris-student.nl", ownHosts: [] };
 const pending: ((response: Response) => void)[] = [];
 
 function respond(contextId: string) {
@@ -14,6 +16,7 @@ function respond(contextId: string) {
          hasBearerToken: true,
          hasCustomToken: true,
          contextId,
+         ...SCHOOLS,
          verifiedBatch: {
             contextId,
             offset: 0,
@@ -45,14 +48,14 @@ void describe("session request ordering", () => {
       assert.ok(oldResponse);
       respond("new-account");
       await newer;
-      oldResponse(Response.json({ hasBearerToken: true, hasCustomToken: true, contextId: "old-account" }));
+      oldResponse(Response.json({ hasBearerToken: true, hasCustomToken: true, contextId: "old-account", ...SCHOOLS }));
       await older;
       assert.equal(getSessionSnapshot().settings?.contextId, "new-account");
    });
 
    void it("does not publish old settings while a token save is pending", async () => {
       const initial = refreshSession();
-      const saving = saveSessionToken("new-token");
+      const saving = saveSessionAccess({ token: "new-token", ...SCHOOL });
       respond("old-account");
       await initial;
       assert.equal(getSessionSnapshot().settings, null);
@@ -76,8 +79,8 @@ void describe("session request ordering", () => {
    });
 
    void it("rejects overlapping cookie mutations before sending a second request", async () => {
-      const saving = saveSessionToken("first-token");
-      await assert.rejects(saveSessionToken("second-token"), /already being saved/);
+      const saving = saveSessionAccess({ token: "first-token", ...SCHOOL });
+      await assert.rejects(saveSessionAccess({ token: "second-token", ...SCHOOL }), /already being saved/);
       assert.equal(pending.length, 1);
       respond("first-account");
       await saving;

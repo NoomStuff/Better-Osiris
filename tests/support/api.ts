@@ -6,11 +6,11 @@ import { isoWeekNumber, shiftCalendarDate } from "../../shared/calendar";
 
 const realFetch = globalThis.fetch;
 const COOKIE_SECRET = "api-secret-that-is-at-least-32-characters";
-const API_VARIABLES = ["COOKIE_SECRET", "OSIRIS_ROSTER_URL", "BEARER_TOKEN"];
+const API_VARIABLES = ["COOKIE_SECRET", "OSIRIS_ROSTER_URL", "OSIRIS_EXTRA_HOSTS", "BEARER_TOKEN"];
 
 export function setApiEnvironment(overrides: Record<string, string> = {}) {
    // An empty value stops a developer's own .env from leaking into the test.
-   Object.assign(process.env, { COOKIE_SECRET, OSIRIS_ROSTER_URL: "https://osiris.test/roster", BEARER_TOKEN: "", ...overrides });
+   Object.assign(process.env, { COOKIE_SECRET, OSIRIS_ROSTER_URL: "https://osiris.test/roster", OSIRIS_EXTRA_HOSTS: "", BEARER_TOKEN: "", ...overrides });
 }
 
 export function resetApi() {

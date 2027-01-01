@@ -39,6 +39,7 @@ import { dayLabel, getIsoWeekday, parseIsoDateToLocal, toDayKey } from "./lib/da
 import { getDisplayedWeekdays, getHiddenDaysWithClasses, getWeekdaysWithClasses } from "./lib/weekLayout";
 import { countClassesOutsideGridHours, getRequiredGridHours, getSmartGridHours, mergeGridHourRanges } from "./lib/gridHours";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { useSchoolLink } from "./hooks/useSchoolLink";
 import { useTokenValidation } from "./hooks/useTokenValidation";
 import type { Class, GridZoom, ViewMode } from "./types/weeks";
 import "./styles/App.css";
@@ -150,9 +151,11 @@ export default function App() {
       pending: isTokenValidationPending,
       successfulKey: successfulTokenValidationKey,
       status: tokenValidationStatus,
+      failedSchool,
       submit: submitBearerToken,
       clearFailure: clearTokenValidationFailure,
    } = useTokenValidation(hasBearerToken, error, lastSuccessfulResetKey, weeksResetKey);
+   useSchoolLink(tokenSettings);
    useEffect(() => {
       if (successfulTokenValidationKey === null) return;
       const timer = window.setTimeout(() => setBearerTokenInput(""), 0);
@@ -286,6 +289,15 @@ export default function App() {
    const hasDisplayedData = Boolean(displayedData);
    const isRefreshing = refreshing || retrying || (isTokenSettingsLoading && hasDisplayedData && !tokenSettingsLoadError);
    const hasSyncWarning = hasDisplayedData && (!isOnline || Boolean(error) || Boolean(tokenSettingsLoadError) || Boolean(rosterTimeZone.configError));
+   const renewal = tokenSettings && {
+      school: tokenSettings.school,
+      isSaving: tokenValidationStatus === "checking",
+      onPaste: async (text: string) => {
+         // Settings say what went wrong and hold everything that can fix it.
+         if (await submitBearerToken(text, tokenSettings.school)) openSettings();
+      },
+      onPasteByHand: openSettings,
+   };
    const hasTokenAccessError = Boolean(error?.isAuthRelated && !data);
    const shouldShowTokenEntry = !isTokenSettingsLoading && (!hasBearerToken || isTokenValidationPending || hasTokenAccessError);
    const hasBlockingTokenState = isTokenSettingsLoading ? !hasDisplayedData : shouldShowTokenEntry;
@@ -332,8 +344,7 @@ export default function App() {
                   fetchedAt={fetchedAt}
                   isOnline={isOnline}
                   errorDetail={error ? errorDetail : null}
-                  isAuthError={error?.isAuthRelated === true}
-                  onReplaceToken={openSettings}
+                  renewal={error?.isAuthRelated ? renewal : null}
                   onRetry={() => {
                      if (tokenSettingsLoadError) retrySessionSettings();
                      if (rosterTimeZone.configError) rosterTimeZone.retry();
@@ -411,7 +422,8 @@ export default function App() {
                      setBearerTokenInput(token);
                      clearTokenValidationFailure();
                   }}
-                  onTokenSubmit={() => void submitBearerToken(bearerTokenInput)}
+                  failedSchool={failedSchool}
+                  onTokenSubmit={(text, school) => void submitBearerToken(text, school)}
                   loading={loading}
                   error={error}
                   errorDetail={errorDetail}
@@ -461,6 +473,7 @@ export default function App() {
             smartGridHours={smartGridHours}
             successfulTokenValidationKey={successfulTokenValidationKey}
             tokenValidationStatus={tokenValidationStatus}
+            failedSchool={failedSchool}
          />
          <div role="status" className="visually-hidden">
             {weekAnnouncement}
