@@ -38,6 +38,9 @@ export function parseOsirisTokenSettings(value: unknown): OsirisTokenSettings {
       hasCustomToken: readBoolean(record["hasCustomToken"], "hasCustomToken"),
       hasBearerToken,
       contextId: contextId as string | null,
+      school: readString(record["school"], "school"),
+      defaultSchool: readString(record["defaultSchool"], "defaultSchool"),
+      ownHosts: readArray(record["ownHosts"], "ownHosts").map((host, index) => readString(host, `ownHosts[${index}]`)),
    };
 }
 

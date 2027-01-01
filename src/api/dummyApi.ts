@@ -47,7 +47,8 @@ const OVERLAP_WEEK: readonly Lesson[] = [...REGULAR_WEEK, [2, "12:30", "14:00", 
 const WEEK_CYCLE = [REGULAR_WEEK, OVERLAP_WEEK, QUIET_WEEK, EVENING_WEEK, REGULAR_WEEK, []];
 
 const CONTEXT_ID = "dummy-data";
-const SETTINGS = { hasCustomToken: false, hasBearerToken: true, contextId: CONTEXT_ID };
+const SCHOOL = "mborijnland.osiris-student.nl";
+const SETTINGS = { hasCustomToken: false, hasBearerToken: true, contextId: CONTEXT_ID, school: SCHOOL, defaultSchool: SCHOOL, ownHosts: [] };
 
 /** Answers every API route with made-up classes around today, in the shape the server sends. */
 export function dummyFetch(path: string, method = "GET"): Response {

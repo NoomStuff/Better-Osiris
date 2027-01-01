@@ -1,6 +1,6 @@
 import type { ServerResponse } from "node:http";
 import { devices, expect, test as base, type Page } from "@playwright/test";
-import { installFixedClock } from "../support/app";
+import { installFixedClock, tokenSettings } from "../support/app";
 import { createBuilds, startDeployment, type BuildName, type Builds, type Deployment } from "../support/deployment";
 
 interface Phone {
@@ -175,7 +175,7 @@ test("nothing reloads under an open sheet, a typed token or a running request", 
 test("a half-typed token survives a new build", async ({ phone: { site, open } }) => {
    site.intercept((url, response) => {
       if (url.pathname !== "/api/settings/osiris-token") return false;
-      response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ hasCustomToken: false, hasBearerToken: false, contextId: null }));
+      response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(tokenSettings(false)));
       return true;
    });
    const page = await open();

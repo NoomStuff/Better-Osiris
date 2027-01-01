@@ -3,6 +3,7 @@ import {
    test,
    createRosterBatch,
    createShiftedRosterBatch,
+   DEFAULT_SCHOOL,
    installCachedLastWeek,
    openSettings,
    OSIRIS_BEARER_TOKEN_HELP_URL,
@@ -10,6 +11,58 @@ import {
    swipeWeek,
    tokenSettings,
 } from "../support/app";
+import type { Page } from "@playwright/test";
+
+const OTHER_SCHOOL = "ma.osiris-student.nl";
+const COPIED_TOKEN = "Bearer made-up-token-from-a-request";
+const copyAsCurl = (host: string) => `curl 'https://${host}/student/osiris/rooster' \\\n  -H 'authorization: ${COPIED_TOKEN}' \\\n  -b 'session=private'`;
+
+const getToast = (page: Page, text: string) => page.locator(".notyf__message", { hasText: text });
+
+/** A clipboard per page, where null stands for a browser that refuses to read it. */
+async function mockClipboard(page: Page) {
+   let content: string | null = null;
+   await page.exposeFunction("readTestClipboard", () => content);
+   await page.exposeFunction("writeTestClipboard", (text: string) => (content = text));
+   await page.addInitScript(() => {
+      const test = window as unknown as { readTestClipboard: () => Promise<string | null>; writeTestClipboard: (text: string) => Promise<void> };
+      const readText = async () => (await test.readTestClipboard()) ?? Promise.reject(new DOMException("Denied", "NotAllowedError"));
+      Object.defineProperty(navigator, "clipboard", { value: { readText, writeText: (text: string) => test.writeTestClipboard(text) } });
+   });
+   return {
+      get: () => content,
+      set: (text: string | null) => {
+         content = text;
+      },
+   };
+}
+
+/** A server without a saved token that only accepts tokens for the other school. Returns every save it was asked for. */
+async function routeNewUser(page: Page) {
+   const saves: { token: string; school: string }[] = [];
+   let school: string | null = null;
+   await page.route("**/api/settings/osiris-token", async (route) => {
+      const request = route.request();
+      if (request.method() === "DELETE") school = null;
+      if (request.method() === "PUT") {
+         const access = request.postDataJSON() as { token: string; school: string };
+         saves.push(access);
+         if (access.school !== OTHER_SCHOOL) {
+            const isMissing = access.school !== DEFAULT_SCHOOL;
+            await route.fulfill(
+               isMissing
+                  ? { status: 502, json: { code: "UPSTREAM_NOT_FOUND", error: "There is no OSIRIS at this address.", retryable: true } }
+                  : { status: 401, json: { code: "UPSTREAM_AUTH_FAILED", error: "OSIRIS answered 401.", retryable: false } }
+            );
+            return;
+         }
+         school = access.school;
+      }
+      const settings = tokenSettings(school !== null, "test-context", school ?? DEFAULT_SCHOOL);
+      await route.fulfill({ json: { ...settings, ...(request.method() === "PUT" ? { verifiedBatch: createRosterBatch(0, 5) } : {}) } });
+   });
+   return saves;
+}
 
 test("settings dialog opens, resets token state, and closes", async ({ page }) => {
    await page.goto("/");
@@ -22,7 +75,7 @@ test("settings dialog opens, resets token state, and closes", async ({ page }) =
    await page.getByRole("tab", { name: "Access" }).click();
    await expect(page.getByText("Your token is saved.")).toBeVisible();
    await expect(page.getByRole("link", { name: "How to get one" })).toHaveAttribute("href", OSIRIS_BEARER_TOKEN_HELP_URL);
-   await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+   await expect(page.getByRole("button", { name: "School: mborijnland" })).toHaveAttribute("aria-expanded", "false");
 
    const rosterAccess = page.getByRole("region", { name: "OSIRIS access" });
    await rosterAccess.getByRole("button", { name: "Remove" }).click();
@@ -240,8 +293,11 @@ test("settings keeps a rejected token editable", async ({ page }) => {
    rejectRosterRequest = true;
    await settings.getByRole("button", { name: "Save" }).click();
 
-   await expect(settings.getByText("This token doesn't work. Paste a new one.")).toBeVisible();
+   await expect(settings.getByText("This token doesn't work at mborijnland. Paste a new one or check your school.")).toBeVisible();
    await expect(tokenInput).toHaveValue("Bearer rejected-replacement");
+   await expect(settings.getByRole("button", { name: "Paste token" })).toBeEnabled();
+   await tokenInput.press("End");
+   await tokenInput.pressSequentially("s");
    await expect(settings.getByRole("button", { name: "Save" })).toBeEnabled();
 });
 
@@ -253,11 +309,18 @@ test("an expired saved token keeps the timetable, stops polling and asks for a f
          return realSetInterval(tick, delay);
       }) as typeof window.setInterval;
    });
+   const clipboard = await mockClipboard(page);
+   const saved: unknown[] = [];
    const runRefreshTimer = () => page.evaluate(() => window.dispatchEvent(new Event("test-refresh-timer")));
    let isExpired = false;
    let requests = 0;
    await page.route("**/api/settings/osiris-token", async (route) => {
       const isSave = route.request().method() === "PUT";
+      if (isSave) saved.push(route.request().postDataJSON());
+      if (isSave && saved.length === 1) {
+         await route.fulfill({ status: 401, json: { code: "UPSTREAM_AUTH_FAILED", error: "OSIRIS answered 401.", retryable: false } });
+         return;
+      }
       if (isSave) isExpired = false;
       await route.fulfill({ json: { ...tokenSettings(true), ...(isSave ? { verifiedBatch: createRosterBatch(0, 5) } : {}) } });
    });
@@ -285,11 +348,25 @@ test("an expired saved token keeps the timetable, stops polling and asks for a f
    await expect(savedClass).toBeVisible();
    await expect.poll(() => requests).toBe(5);
 
-   await warning.getByRole("button", { name: "Replace token" }).click();
+   clipboard.set("correct horse battery staple");
+   await warning.getByRole("button", { name: "Paste token" }).click();
+   await expect(getToast(page, "That isn't a bearer token.")).toBeVisible();
+   clipboard.set(null);
+   await warning.getByRole("button", { name: "Paste token" }).click();
    const settings = page.getByRole("dialog", { name: "Settings" });
    await expect(settings.getByRole("img", { name: "Needs attention" })).toBeVisible();
-   await settings.getByLabel("Bearer token").fill("Bearer fresh-token");
-   await settings.getByRole("button", { name: "Save" }).click();
+   await settings.getByRole("button", { name: "Close settings" }).click();
+   expect(saved).toEqual([]);
+
+   clipboard.set("Bearer still-the-expired-token");
+   await warning.getByRole("button", { name: "Paste token" }).click();
+   await expect(settings.getByText("This token doesn't work at mborijnland. Paste a new one or check your school.")).toBeVisible();
+   await settings.getByRole("button", { name: "Close settings" }).click();
+   await expect(savedClass).toBeVisible();
+
+   clipboard.set(copyAsCurl(DEFAULT_SCHOOL));
+   await warning.getByRole("button", { name: "Paste token" }).click();
+   await expect.poll(() => saved[1]).toEqual({ token: COPIED_TOKEN, school: DEFAULT_SCHOOL });
    await expect(warning).toHaveCount(0);
    await expect(savedClass).toBeVisible();
 });
@@ -337,7 +414,7 @@ test("missing bearer token shows an entry overlay without requesting roster data
    const tokenInput = page.getByLabel("Bearer token");
    const saveTokenButton = page.getByRole("button", { name: "Load timetable" });
    await expect(tokenInput).toBeVisible();
-   await expect(saveTokenButton).toBeDisabled();
+   await expect(saveTokenButton).toHaveCount(0);
    await tokenInput.fill("Bearer browser-token");
    await expect(saveTokenButton).toBeEnabled();
    expect(rosterWasRequested).toBe(false);
@@ -369,14 +446,14 @@ test("keeps token entry open until OSIRIS accepts the token", async ({ page }) =
 
    await page.goto("/");
    const tokenInput = page.getByLabel("Bearer token");
-   await tokenInput.fill("Bearer rejected-token");
+   await tokenInput.fill("Bearer rejected-first-token");
    await page.getByRole("button", { name: "Load timetable" }).click();
 
    await expect(page.getByRole("heading", { name: "Bearer token rejected" })).toBeVisible();
-   await expect(tokenInput).toHaveValue("Bearer rejected-token");
+   await expect(tokenInput).toHaveValue("Bearer rejected-first-token");
 
    rejectToken = false;
-   await tokenInput.fill("Bearer accepted-token");
+   await tokenInput.fill("Bearer accepted-second-token");
    await page.getByRole("button", { name: "Load timetable" }).click();
 
    await expect(page.getByRole("heading", { name: "Checking bearer token" })).toBeVisible();
@@ -447,10 +524,10 @@ test("a failed first token save retains the draft and does not promise an automa
       return route.fulfill({ json: tokenSettings(false) });
    });
    await page.goto("/");
-   await page.getByLabel("Bearer token", { exact: true }).fill("Bearer same-token");
+   await page.getByLabel("Bearer token", { exact: true }).fill("Bearer same-token-twice");
    await page.getByRole("button", { name: "Load timetable" }).click();
    await expect(page.getByText("Couldn't save bearer token", { exact: true })).toBeVisible();
-   await expect(page.getByLabel("Bearer token", { exact: true })).toHaveValue("Bearer same-token");
+   await expect(page.getByLabel("Bearer token", { exact: true })).toHaveValue("Bearer same-token-twice");
    await expect(page.getByText(/loads once it's back/)).toHaveCount(0);
    await page.getByRole("button", { name: "Load timetable" }).click();
    await expect.poll(() => saves).toBe(2);
@@ -515,4 +592,123 @@ test("a sideways swipe in settings moves between tabs", async ({ page }) => {
    await expect(second).toHaveAttribute("aria-selected", "true");
    await swipeWeek(page, "previous", ".settings-dialog__content");
    await expect(first).toHaveAttribute("aria-selected", "true");
+});
+
+test("a school link and one press on Paste token are the whole setup", async ({ page }) => {
+   const saves = await routeNewUser(page);
+   const clipboard = await mockClipboard(page);
+   await page.goto("/?school=ma");
+   await expect(page.getByRole("button", { name: "School: ma" })).toBeVisible();
+   await expect(page).toHaveURL("/");
+   await expect(page.getByRole("link", { name: "Open OSIRIS" })).toHaveAttribute("href", `https://${OTHER_SCHOOL}`);
+
+   // The choice outlives the page, since getting a token takes a trip to OSIRIS.
+   await page.reload();
+   await expect(page.getByRole("button", { name: "School: ma" })).toBeVisible();
+
+   clipboard.set(COPIED_TOKEN);
+   await page.getByRole("button", { name: "Paste token" }).click();
+   await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
+   expect(saves).toEqual([{ token: COPIED_TOKEN, school: OTHER_SCHOOL }]);
+
+   await openSettings(page, "Access");
+   const access = page.getByRole("region", { name: "OSIRIS access" });
+   await expect(access.getByRole("button", { name: "School: ma" })).toBeVisible();
+   await access.getByRole("button", { name: "Remove" }).click();
+   await page.getByRole("button", { name: "Remove token" }).click();
+   await expect(page.getByText("Add a token to see your timetable.")).toBeVisible();
+   await expect(access.getByRole("button", { name: "School: ma" })).toBeVisible();
+});
+
+test("a copied request needs no school link, and nothing else on the clipboard leaves the device", async ({ page }) => {
+   const saves = await routeNewUser(page);
+   const clipboard = await mockClipboard(page);
+   const sent: string[] = [];
+   page.on("request", (request) => sent.push(request.url() + (request.postData() ?? "")));
+   await page.goto("/");
+   const paste = page.getByRole("button", { name: "Paste token" });
+
+   clipboard.set("Hunter2-my-password");
+   await paste.click();
+   await expect(getToast(page, "That isn't a bearer token.")).toBeVisible();
+   clipboard.set(copyAsCurl("api.example.com"));
+   await paste.click();
+   await expect(getToast(page, "api.example.com isn't a supported school.")).toBeVisible();
+   expect(saves).toEqual([]);
+   clipboard.set(null);
+   await paste.click();
+   await expect(page.getByLabel("Bearer token")).toBeFocused();
+
+   await page.getByLabel("Bearer token").evaluate((input, text) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData("text/plain", text);
+      const event = new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true });
+      if (!event.clipboardData?.getData("text")) Object.defineProperty(event, "clipboardData", { value: { getData: () => text } });
+      input.dispatchEvent(event);
+   }, copyAsCurl(OTHER_SCHOOL));
+   await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
+   expect(saves).toEqual([{ token: COPIED_TOKEN, school: OTHER_SCHOOL }]);
+   expect(sent.filter((request) => /Hunter2|example\.com|session=private/.test(request))).toEqual([]);
+});
+
+test("a failed save points at the school, which takes a name, a host or a link", async ({ page }) => {
+   const saves = await routeNewUser(page);
+   await page.goto("/");
+   await page.getByLabel("Bearer token").fill(COPIED_TOKEN);
+   await page.getByRole("button", { name: "Load timetable" }).click();
+   await expect(page.getByText("This token doesn't work at mborijnland. Paste a new one or check your school.")).toBeVisible();
+
+   await page.getByRole("button", { name: "School: mborijnland" }).click();
+   const school = page.getByRole("textbox", { name: "School" });
+   await expect(school).toBeFocused();
+   await school.fill("mediacollege");
+   await page.getByRole("button", { name: "Load timetable" }).click();
+   await expect(page.getByText("Couldn't find a timetable at mediacollege. Check your school.")).toBeVisible();
+
+   await school.fill("Mediacollege Amsterdam");
+   await expect(page.getByText("Type what comes before .osiris-student.nl, or paste any OSIRIS link.")).toBeVisible();
+   await page.getByRole("button", { name: "Load timetable" }).click();
+   await expect(getToast(page, "Pick your school first.")).toBeVisible();
+   await school.fill("https://osiris.ma-web.example/student");
+   await expect(page.getByText("osiris.ma-web.example isn't supported.")).toBeVisible();
+
+   for (const text of ["MA", OTHER_SCHOOL, `https://${OTHER_SCHOOL}/#/rooster?week=3`]) {
+      await school.fill("");
+      await school.fill(text);
+      await expect(page.getByText(OTHER_SCHOOL, { exact: true })).toBeVisible();
+   }
+   await page.getByRole("button", { name: "Load timetable" }).click();
+   await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
+   expect(saves.map((save) => save.school)).toEqual([DEFAULT_SCHOOL, "mediacollege.osiris-student.nl", OTHER_SCHOOL]);
+});
+
+test("someone with a token keeps their school, whatever link they open, until a new token replaces it", async ({ page }) => {
+   let school = DEFAULT_SCHOOL;
+   await page.route("**/api/settings/osiris-token", async (route) => {
+      const isSave = route.request().method() === "PUT";
+      if (isSave) school = (route.request().postDataJSON() as { school: string }).school;
+      await route.fulfill({ json: { ...tokenSettings(true, "test-context", school), ...(isSave ? { verifiedBatch: createRosterBatch(0, 5) } : {}) } });
+   });
+   const clipboard = await mockClipboard(page);
+   await page.goto("/?school=ma");
+   await expect(getToast(page, "This link is for ma, but your token is for mborijnland. Switch schools under Access.")).toBeVisible();
+   await expect(page).toHaveURL("/");
+   await openSettings(page, "Access");
+   const access = page.getByRole("region", { name: "OSIRIS access" });
+   await access.getByRole("button", { name: "School: mborijnland" }).click();
+   await access.getByRole("button", { name: "Copy link for a friend" }).click();
+   await expect.poll(clipboard.get).toBe(`${new URL(page.url()).origin}/?school=mborijnland`);
+
+   await access.getByRole("textbox", { name: "School" }).fill("ma");
+   await expect(access.getByText("Paste a token from ma to switch schools.")).toBeVisible();
+   await access.getByRole("button", { name: "Copy link for a friend" }).click();
+   await expect.poll(clipboard.get).toBe(`${new URL(page.url()).origin}/?school=ma`);
+   expect(school).toBe(DEFAULT_SCHOOL);
+
+   clipboard.set(COPIED_TOKEN);
+   await access.getByRole("button", { name: "Paste token" }).click();
+   await expect(access.getByRole("textbox", { name: "School" })).toHaveCount(0);
+   await expect(access.getByRole("button", { name: "School: ma" })).toBeVisible();
+   await expect(access.getByText("Your token is saved.")).toBeVisible();
+   expect(school).toBe(OTHER_SCHOOL);
 });

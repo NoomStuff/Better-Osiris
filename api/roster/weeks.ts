@@ -8,6 +8,6 @@ export default createApiHandler("/api/roster/weeks", "The roster could not be lo
       const credential = resolveCredential(req.headers.cookie);
       enforceRosterRateLimit(req, credential);
       const { offset, limit } = parseWeeksRange(new URL(req.url ?? "/", "http://localhost").searchParams);
-      return { payload: await loadWeekBatch(offset, limit, credential.token) };
+      return { payload: await loadWeekBatch(offset, limit, credential) };
    },
 });

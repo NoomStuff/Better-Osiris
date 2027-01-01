@@ -4,15 +4,18 @@ import { formatGridHour, type GridHourRange } from "../lib/gridHours";
 import { getUnreadableClasses, getUnreadableClassLabels } from "../lib/unreadableClasses";
 import type { Week } from "../types/weeks";
 import { Button } from "./Button";
+import { TokenRenewal, type TokenRenewalProps } from "./TokenRenewal";
 import "./WarningBanner.css";
 
 interface WarningBannerProps {
    children: ReactNode;
    action?: { label: string; onClick: () => void } | undefined;
+   /** For more than the single action. */
+   controls?: ReactNode;
    icon?: string;
 }
 
-export function WarningBanner({ children, action, icon = "fa-solid fa-triangle-exclamation" }: WarningBannerProps) {
+export function WarningBanner({ children, action, controls, icon = "fa-solid fa-triangle-exclamation" }: WarningBannerProps) {
    return (
       <aside className="warning-banner" role="status">
          <i className={icon} aria-hidden="true" />
@@ -22,6 +25,7 @@ export function WarningBanner({ children, action, icon = "fa-solid fa-triangle-e
                {action.label}
             </Button>
          ) : null}
+         {controls ? <div className="warning-banner__controls">{controls}</div> : null}
       </aside>
    );
 }
@@ -31,21 +35,26 @@ interface SyncWarningProps {
    isOnline: boolean;
    /** Null when the roster itself loaded and only a supporting request failed. */
    errorDetail: string | null;
-   isAuthError: boolean;
-   onReplaceToken: () => void;
+   /** Set once OSIRIS rejected the token. */
+   renewal: TokenRenewalProps | null;
    onRetry: () => void;
 }
 
 /** Cached data stays visible whenever syncing fails; this says how old it is and what went wrong. */
-export function SyncWarning({ fetchedAt, isOnline, errorDetail, isAuthError, onReplaceToken, onRetry }: SyncWarningProps) {
-   const action = !isOnline ? undefined : isAuthError ? { label: "Replace token", onClick: onReplaceToken } : { label: "Try again", onClick: onRetry };
+export function SyncWarning({ fetchedAt, isOnline, errorDetail, renewal, onRetry }: SyncWarningProps) {
+   const canRenew = isOnline && renewal !== null;
+   const action = isOnline && !canRenew ? { label: "Try again", onClick: onRetry } : undefined;
    // Non-breaking spaces keep the date on one line.
    const savedAt = `${monthDayLabel.format(new Date(fetchedAt))}, ${timeLabel.format(new Date(fetchedAt))}`.replaceAll(" ", "\u00a0");
    const age = fetchedAt ? `This timetable is from ${savedAt}.` : "This is your saved timetable.";
    const reason = !isOnline ? "You're offline." : (errorDetail ?? "Can't check for updates.");
 
    return (
-      <WarningBanner icon="fa-solid fa-cloud-arrow-down" action={action}>
+      <WarningBanner
+         icon={canRenew ? "fa-solid fa-key" : "fa-solid fa-cloud-arrow-down"}
+         action={action}
+         controls={canRenew ? <TokenRenewal {...renewal} /> : undefined}
+      >
          {reason} {age}
       </WarningBanner>
    );

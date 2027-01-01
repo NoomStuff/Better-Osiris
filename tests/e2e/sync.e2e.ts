@@ -1,4 +1,15 @@
-import { expect, test, createRosterBatch, createShiftedRosterBatch, FIXED_NOW_ISO, installFixedClock, openSettings, routeWeeks } from "../support/app";
+import {
+   expect,
+   test,
+   createRosterBatch,
+   createShiftedRosterBatch,
+   DEFAULT_SCHOOL,
+   FIXED_NOW_ISO,
+   installFixedClock,
+   openSettings,
+   routeWeeks,
+   tokenSettings,
+} from "../support/app";
 
 test("background sync retries quietly until the saved roster is stale and recovers without a warning flicker", async ({ page }) => {
    let fail = false;
@@ -59,6 +70,9 @@ test("an aborted credential request cannot restore stale roster data", async ({ 
             hasCustomToken: tokenVersion > 0,
             hasBearerToken: tokenVersion > 0,
             contextId: tokenVersion > 0 ? "test-context" : null,
+            school: DEFAULT_SCHOOL,
+            defaultSchool: DEFAULT_SCHOOL,
+            ownHosts: [],
             ...(method === "PUT"
                ? {
                     verifiedBatch: {
@@ -101,8 +115,8 @@ test("an aborted credential request cannot restore stale roster data", async ({ 
    const settings = page.getByRole("dialog", { name: "Settings" });
    const tokenInput = settings.getByLabel("Bearer token");
    const saveButton = settings.getByRole("button", { name: "Save" });
-   await tokenInput.fill("Bearer fresh-token");
-   await expect(tokenInput).toHaveValue("Bearer fresh-token");
+   await tokenInput.fill("Bearer fresh-token-after-reset");
+   await expect(tokenInput).toHaveValue("Bearer fresh-token-after-reset");
    await expect(saveButton).toBeEnabled();
    await saveButton.click();
    await expect(page.locator(".grid-class", { hasText: "TOKEN_2_TITLE" })).toBeVisible({ timeout: 10_000 });
@@ -127,7 +141,7 @@ test("switching credentials in another tab discards account data and diff histor
          })
       );
       await route.fulfill({
-         json: { hasCustomToken: true, hasBearerToken: true, contextId: account, ...(route.request().method() === "PUT" ? { verifiedBatch: batch } : {}) },
+         json: { ...tokenSettings(true, account), ...(route.request().method() === "PUT" ? { verifiedBatch: batch } : {}) },
       });
    });
    await context.route("**/api/roster/config", (route) => route.fulfill({ json: { timeZone: "Europe/Amsterdam" } }));
@@ -145,7 +159,7 @@ test("switching credentials in another tab discards account data and diff histor
    await page.goto("/");
    await expect(page.locator(".grid-class").first()).toContainText("ASOURCE");
    await openSettings(page, "Access");
-   await page.getByRole("dialog", { name: "Settings" }).getByLabel("Bearer token").fill("Bearer account-a");
+   await page.getByRole("dialog", { name: "Settings" }).getByLabel("Bearer token").fill("Bearer token-of-account-a");
    await page.getByRole("button", { name: "Save", exact: true }).click();
    await expect(page.getByRole("dialog", { name: "Settings" }).getByLabel("Bearer token")).toHaveValue("");
    await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Close settings", exact: true }).click();
@@ -154,7 +168,7 @@ test("switching credentials in another tab discards account data and diff histor
    await second.goto("/");
    await expect(second.locator(".grid-class").first()).toContainText("ASOURCE");
    await openSettings(second, "Access");
-   await second.getByRole("dialog", { name: "Settings" }).getByLabel("Bearer token").fill("Bearer account-b");
+   await second.getByRole("dialog", { name: "Settings" }).getByLabel("Bearer token").fill("Bearer token-of-account-b");
    await second.getByRole("button", { name: "Save", exact: true }).click();
    await expect(page.locator(".grid-class").first()).toContainText("BSOURCE");
    await expect(page.locator(".grid-class", { hasText: "ASOURCE" })).toHaveCount(0);

@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { getSchoolName } from "../../shared/school";
 import { useOsirisTokenSettings } from "../hooks/useOsirisTokenSettings";
+import { useSchoolChoice } from "../hooks/useSchoolChoice";
+import { readClipboard } from "../lib/clipboard";
 import { clearSessionToken } from "../lib/sessionStore";
 import { notifyError, notifySuccess } from "../lib/notyf";
-import { OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
+import { getSchoolProblem, OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { SchoolButton, SchoolField } from "./SchoolPicker";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
-import { TextField } from "./TextField";
+import { TokenField } from "./TokenField";
 import "./RosterAccessSettings.css";
 
 const TOKEN_DETAILS: Record<OsirisTokenValidationStatus, string> = {
@@ -15,6 +19,7 @@ const TOKEN_DETAILS: Record<OsirisTokenValidationStatus, string> = {
    checking: "Checking your token.",
    rejected: "This token doesn't work. Paste a new one.",
    expired: "Your token probably expired. Paste a new one.",
+   "wrong-school": "Check your school.",
    unclear: "OSIRIS is down or your token expired.",
    unavailable: "Your token is saved. Your timetable loads once OSIRIS is back.",
    "osiris-down": "OSIRIS is down, so your token wasn't saved. Try again later.",
@@ -23,31 +28,62 @@ const TOKEN_DETAILS: Record<OsirisTokenValidationStatus, string> = {
 
 interface RosterAccessSettingsProps {
    onTokenDraftChange: () => void;
-   onSaveToken: (token: string) => Promise<void>;
+   onSaveToken: (text: string, school: string | null) => Promise<unknown>;
    successfulTokenValidationKey: number | null;
    tokenValidationStatus: OsirisTokenValidationStatus;
+   failedSchool: string | null;
 }
 
-export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successfulTokenValidationKey, tokenValidationStatus }: RosterAccessSettingsProps) {
+export function RosterAccessSettings({
+   onTokenDraftChange,
+   onSaveToken,
+   successfulTokenValidationKey,
+   tokenValidationStatus,
+   failedSchool,
+}: RosterAccessSettingsProps) {
    const { isMutating: isTokenLoading, settings: tokenSettings } = useOsirisTokenSettings();
    const [token, setToken] = useState("");
+   const tokenRef = useRef<HTMLInputElement>(null);
+   const choice = useSchoolChoice();
+   const [isSchoolOpen, setIsSchoolOpen] = useState(false);
    const [isRemoveConfirmOpen, setIsRemoveConfirmOpen] = useState(false);
 
    const hasCustomToken = tokenSettings?.hasCustomToken === true;
    const isCheckingToken = isTokenLoading || tokenValidationStatus === "checking";
    const canSaveToken = token.trim().length > 0 && !isCheckingToken;
+   // Trying the same token again is pointless, so the button takes the next one.
+   const isDraftRejected = failedSchool !== null && tokenValidationStatus === "rejected";
+   const schoolName = failedSchool ?? (choice.school ? getSchoolName(choice.school) : "");
+   const detail =
+      getSchoolProblem(tokenValidationStatus, schoolName, choice.isDefault) ??
+      (choice.isSwitching && tokenValidationStatus === "ready" ? `Paste a token from ${schoolName} to switch schools.` : TOKEN_DETAILS[tokenValidationStatus]);
+
    useEffect(() => {
       if (successfulTokenValidationKey === null) {
          return;
       }
 
-      const resetTimerId = window.setTimeout(() => setToken(""), 0);
+      const resetTimerId = window.setTimeout(() => {
+         setToken("");
+         setIsSchoolOpen(false);
+      }, 0);
       return () => window.clearTimeout(resetTimerId);
    }, [successfulTokenValidationKey]);
 
    const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
       event.preventDefault();
-      if (canSaveToken) await onSaveToken(token.trim());
+      if (canSaveToken) await onSaveToken(token, choice.school);
+   };
+
+   const changeToken = (text: string) => {
+      setToken(text);
+      onTokenDraftChange();
+   };
+
+   const paste = async () => {
+      const text = await readClipboard();
+      if (text === null) tokenRef.current?.focus();
+      else await onSaveToken(text, choice.school);
    };
 
    const handleClear = useCallback(async () => {
@@ -66,8 +102,20 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
    return (
       <>
          <SettingsCard>
-            <SettingsItem title="OSIRIS access" detail={TOKEN_DETAILS[tokenValidationStatus]}>
+            <SettingsItem
+               title="OSIRIS access"
+               detail={detail}
+               control={
+                  <SchoolButton
+                     school={choice.school}
+                     isOpen={isSchoolOpen}
+                     disabled={isCheckingToken}
+                     onToggle={() => setIsSchoolOpen((wasOpen) => !wasOpen)}
+                  />
+               }
+            >
                <form className="token-form" onSubmit={(event) => void handleSubmit(event)}>
+                  {isSchoolOpen ? <SchoolField choice={choice} disabled={isCheckingToken} canShare onEdit={onTokenDraftChange} /> : null}
                   <label className="token-form__field">
                      <span className="token-form__label">
                         <span>Bearer token</span>
@@ -75,24 +123,26 @@ export function RosterAccessSettings({ onTokenDraftChange, onSaveToken, successf
                            How to get one
                         </a>
                      </span>
-                     <TextField
-                        type="password"
+                     <TokenField
+                        ref={tokenRef}
                         value={token}
                         placeholder={hasCustomToken ? "Paste a new token" : "Bearer XXXXXXXXXXXXXXXXXXXXXXXXXXX"}
-                        autoComplete="off"
-                        spellCheck={false}
                         disabled={isCheckingToken}
-                        onChange={(event) => {
-                           setToken(event.target.value);
-                           onTokenDraftChange();
-                        }}
+                        onChange={changeToken}
+                        onSubmit={(text) => void onSaveToken(text, choice.school)}
                      />
                   </label>
 
                   <div className="token-form__actions">
-                     <Button variant="primary" type="submit" disabled={!canSaveToken}>
-                        {isCheckingToken ? "Checking..." : "Save"}
-                     </Button>
+                     {(token.trim() && !isDraftRejected) || isCheckingToken ? (
+                        <Button variant="primary" type="submit" disabled={!canSaveToken}>
+                           {isCheckingToken ? "Checking..." : "Save"}
+                        </Button>
+                     ) : (
+                        <Button variant="primary" onClick={() => void paste()}>
+                           Paste token
+                        </Button>
+                     )}
                      <Button
                         variant="danger"
                         disabled={isCheckingToken || !hasCustomToken}

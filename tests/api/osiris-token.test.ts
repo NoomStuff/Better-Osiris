@@ -3,11 +3,16 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import handler from "../../api/settings/osiris-token";
 import { callApi, mockOsiris, resetApi, setApiEnvironment, toCookieHeader } from "../support/api";
 
+/** Made by the release before schools could be chosen, for "Bearer custom-token" and the secret in the test environment. */
+const LEGACY_COOKIE = "v1.5sAEYmuFjEmI5Kjt.r_xsTmSffaEK5laHTE022Q.RrdyrENHqqm0SCTGOO3TiyKi0Q";
+const LEGACY_CONTEXT = "1jfKkAc7kAyVCFmzkBiz4alzpZtQPr8kOJkA_xYLtfQ";
+
 beforeEach(() => setApiEnvironment());
 afterEach(resetApi);
 
 const call = (init?: RequestInit) => callApi(handler, "/api/settings/osiris-token", init);
-const save = (token: string) => call({ method: "PUT", body: JSON.stringify({ token }) });
+const save = (token: string, school?: unknown) => call({ method: "PUT", body: JSON.stringify({ token, school }) });
+const SCHOOL = { school: "osiris.test", defaultSchool: "osiris.test", ownHosts: ["osiris.test"] };
 
 void describe("/api/settings/osiris-token", () => {
    void it("saves a verified token in an encrypted cookie that later requests recognise", async () => {
@@ -23,11 +28,36 @@ void describe("/api/settings/osiris-token", () => {
       assert.ok(!cookie.includes("custom-token"));
 
       const read = await call({ headers: { Cookie: toCookieHeader(cookie) } });
-      assert.deepEqual(read.body, { hasCustomToken: true, hasBearerToken: true, contextId: saved.body["contextId"] });
+      assert.deepEqual(read.body, { hasCustomToken: true, hasBearerToken: true, contextId: saved.body["contextId"], ...SCHOOL });
 
       setApiEnvironment({ COOKIE_SECRET: "a-rotated-secret-that-is-at-least-32-characters" });
       const rotated = await call({ headers: { Cookie: toCookieHeader(cookie) } });
-      assert.deepEqual(rotated.body, { hasCustomToken: false, hasBearerToken: false, contextId: null });
+      assert.deepEqual(rotated.body, { hasCustomToken: false, hasBearerToken: false, contextId: null, ...SCHOOL });
+   });
+
+   void it("keeps cookies from before the school choice working under the same context", async () => {
+      const read = await call({ headers: { Cookie: `osiris_bearer=${LEGACY_COOKIE}` } });
+      assert.deepEqual(read.body, { hasCustomToken: true, hasBearerToken: true, contextId: LEGACY_CONTEXT, ...SCHOOL });
+      mockOsiris();
+      assert.equal((await save("Bearer custom-token")).body["contextId"], LEGACY_CONTEXT);
+   });
+
+   void it("checks and saves a token at the chosen school only", async () => {
+      const requests = mockOsiris();
+      const saved = await save("Bearer custom-token", "ma.osiris-student.nl");
+      assert.equal(requests[0]?.url.origin, "https://ma.osiris-student.nl");
+      assert.equal(saved.body["school"], "ma.osiris-student.nl");
+      assert.notEqual(saved.body["contextId"], LEGACY_CONTEXT);
+      const read = await call({ headers: { Cookie: toCookieHeader(saved.headers.get("set-cookie")) } });
+      assert.equal(read.body["school"], "ma.osiris-student.nl");
+      assert.equal(read.body["contextId"], saved.body["contextId"]);
+
+      for (const school of ["attacker.example", "https://ma.osiris-student.nl@attacker.example", "", null, 1, ["ma"]]) {
+         const refused = await save("Bearer custom-token", school);
+         assert.equal(refused.status, 400);
+         assert.equal(refused.body["code"], "SCHOOL_NOT_ALLOWED");
+      }
+      assert.equal(requests.length, 1);
    });
 
    void it("does not replace the token when OSIRIS rejects the new one", async () => {

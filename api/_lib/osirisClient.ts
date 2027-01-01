@@ -1,13 +1,13 @@
 import crypto from "node:crypto";
 import { readRetryAfter } from "../../shared/retryAfter.js";
 import { ApiError } from "./errors.js";
-import { getOsirisRosterUrl } from "./osirisConfig.js";
 import { parseOsirisRosterResponse, type OsirisRosterResponse } from "./osirisSchema.js";
 
 const WEEK_CACHE_TTL_MS = 60_000;
 const MAX_CACHE_ENTRIES = 100;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 15_000;
+const MAX_REDIRECTS = 3;
 
 interface FetchedRoster {
    roster: OsirisRosterResponse;
@@ -23,7 +23,7 @@ export function clearOsirisRosterCache() {
    inFlightRequests.clear();
 }
 
-export async function fetchOsirisRosterWeeks(offset: number, limit: number, token: string | null): Promise<FetchedRoster> {
+export async function fetchOsirisRosterWeeks(rosterUrl: string, offset: number, limit: number, token: string | null): Promise<FetchedRoster> {
    if (!token) {
       throw new ApiError("No bearer token is set.", {
          code: "AUTH_REQUIRED",
@@ -31,7 +31,6 @@ export async function fetchOsirisRosterWeeks(offset: number, limit: number, toke
       });
    }
 
-   const rosterUrl = getOsirisRosterUrl();
    const cacheKey = `${rosterUrl}:${hashToken(token)}:${offset}:${limit}`;
    const cached = weekCache.get(cacheKey);
    if (cached && !isExpired(cached)) return cached;
@@ -64,13 +63,10 @@ async function requestRoster(rosterUrl: string, offset: number, limit: number, t
       offset: String(offset),
    });
 
-   const response = await fetch(`${rosterUrl}?${searchParams.toString()}`, {
-      headers: {
-         Authorization: token,
-         Accept: "application/json",
-      },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-   }).catch((error: unknown) => {
+   const { response, redirected } = await fetchFromHost(`${rosterUrl}?${searchParams.toString()}`, token).catch((error: unknown) => {
+      if (error instanceof Error && (error.cause as { code?: unknown } | undefined)?.code === "ENOTFOUND") {
+         throw new ApiError("There is no OSIRIS at this address.", { code: "UPSTREAM_NOT_FOUND", status: 502, retryable: true, cause: error });
+      }
       const isTimeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
       throw new ApiError(isTimeout ? "OSIRIS took too long to respond." : "OSIRIS could not be reached.", {
          code: "UPSTREAM_UNAVAILABLE",
@@ -80,16 +76,30 @@ async function requestRoster(rosterUrl: string, offset: number, limit: number, t
       });
    });
 
-   if (!response.ok || !isJson(response)) throw toResponseError(response);
+   if (!response.ok || !isJson(response)) throw toResponseError(response, redirected);
    return parseOsirisRosterResponse(await readLimitedJson(response));
+}
+
+/** Follows redirects by hand, so the token never reaches another host. One that leaves the host is returned as it is. */
+async function fetchFromHost(address: string, token: string) {
+   const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+   const { origin } = new URL(address);
+   for (let url = address, redirects = 0; ; redirects += 1) {
+      const response = await fetch(url, { headers: { Authorization: token, Accept: "application/json" }, redirect: "manual", signal });
+      const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+      const target = location !== null && URL.canParse(location, url) ? new URL(location, url) : null;
+      if (target?.origin !== origin || redirects === MAX_REDIRECTS) return { response, redirected: redirects > 0 || location !== null };
+      await response.body?.cancel();
+      url = target.href;
+   }
 }
 
 /**
  * Gateways also answer 401 and 403, or redirect to a login page, while OSIRIS is down.
  * Only a 401 from the API itself counts as a rejected token: one in JSON, or one that names the token as invalid.
  */
-function toResponseError(response: Response) {
-   const { status, redirected, headers } = response;
+function toResponseError(response: Response, redirected: boolean) {
+   const { status, headers } = response;
    const message = `OSIRIS answered ${status}${isJson(response) ? "" : " without JSON"}${redirected ? " after a redirect" : ""}.`;
 
    if (status < 500) {
@@ -97,6 +107,7 @@ function toResponseError(response: Response) {
       if (status === 401 && !redirected && (isJson(response) || namesInvalidToken)) {
          return new ApiError(message, { code: "UPSTREAM_AUTH_FAILED", status: 401 });
       }
+      if (status === 404 && !redirected) return new ApiError(message, { code: "UPSTREAM_NOT_FOUND", status: 502 });
       if (status === 401 || status === 403 || redirected) return new ApiError(message, { code: "UPSTREAM_REFUSED", status: 502 });
    }
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
-import { buildTokenCookie } from "../../api/_lib/osirisTokenCookie";
+import { buildAccessCookie } from "../../api/_lib/osirisTokenCookie";
 import { getCookieSecret } from "../../api/_lib/osirisConfig";
 import handler from "../../api/roster/weeks";
 import { parseWeekBatch } from "../../shared/rosterValidation";
@@ -9,8 +9,12 @@ import { callApi, mockOsiris, resetApi, setApiEnvironment, toCookieHeader } from
 beforeEach(() => setApiEnvironment());
 afterEach(resetApi);
 
-const getWeeks = (query: string, token?: string) =>
-   callApi(handler, `/api/roster/weeks?${query}`, token ? { headers: { Cookie: toCookieHeader(buildTokenCookie(token, getCookieSecret())) } } : {});
+const getWeeks = (query: string, token?: string, school = "osiris.test") =>
+   callApi(
+      handler,
+      `/api/roster/weeks?${query}`,
+      token ? { headers: { Cookie: toCookieHeader(buildAccessCookie({ token, school }, getCookieSecret())) } } : {}
+   );
 
 void describe("GET /api/roster/weeks", () => {
    void it("loads the requested weeks with the saved token and keeps them out of shared caches", async () => {
@@ -31,6 +35,23 @@ void describe("GET /api/roster/weeks", () => {
          requests.map(({ url, authorization }) => [url.search, authorization]),
          [["?limit=5&offset=2", "Bearer cookie-token"]]
       );
+   });
+
+   void it("keeps the weeks of two schools apart, even for the same token", async () => {
+      const requests = mockOsiris();
+      const first = await getWeeks("offset=0&limit=1", "Bearer same-token");
+      const second = await getWeeks("offset=0&limit=1", "Bearer same-token", "ma.osiris-student.nl");
+      assert.notEqual(first.body["contextId"], second.body["contextId"]);
+      assert.deepEqual(
+         requests.map(({ url }) => url.host),
+         ["osiris.test", "ma.osiris-student.nl"]
+      );
+   });
+
+   void it("drops a saved school the server no longer accepts instead of sending its token elsewhere", async () => {
+      const requests = mockOsiris();
+      assert.equal((await getWeeks("offset=0&limit=1", "Bearer saved-token", "former.example.nl")).status, 401);
+      assert.equal(requests.length, 0);
    });
 
    void it("falls back to the shared server token without a cookie", async () => {

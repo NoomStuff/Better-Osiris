@@ -19,7 +19,8 @@ interface WeekContentStateProps {
    tokenValidationStatus: OsirisTokenValidationStatus;
    bearerTokenInput: string;
    onTokenChange: (token: string) => void;
-   onTokenSubmit: () => void;
+   failedSchool: string | null;
+   onTokenSubmit: (text: string, school: string | null) => void;
    loading: boolean;
    error: WeekLoadError | null;
    errorDetail: string;
@@ -44,6 +45,7 @@ export function WeekContentState({
    tokenValidationStatus,
    bearerTokenInput,
    onTokenChange,
+   failedSchool,
    onTokenSubmit,
    loading,
    error,
@@ -87,7 +89,9 @@ export function WeekContentState({
    }
    if (shouldShowTokenEntry) {
       const tokenStatus = tokenValidationStatus === "ready" ? "required" : tokenValidationStatus;
-      return <BearerTokenState token={bearerTokenInput} status={tokenStatus} onTokenChange={onTokenChange} onSubmit={onTokenSubmit} />;
+      return (
+         <BearerTokenState token={bearerTokenInput} status={tokenStatus} failedSchool={failedSchool} onTokenChange={onTokenChange} onSubmit={onTokenSubmit} />
+      );
    }
    if (loading) {
       return <LoadingState message="Fetching this week." />;

@@ -136,6 +136,18 @@ try {
       await page.getByLabel("Bearer token", { exact: true }).fill(token);
       await page.getByRole("button", { name: "Load timetable", exact: true }).click();
       await expect(page.locator(".grid-class").first()).toContainText("Smoke class");
+      const friend = await (await browser.newContext()).newPage();
+      // The second visit comes from the saved app, which has to honour a school link as well.
+      for (const visit of ["network", "saved app"]) {
+         await friend.goto(`${base}/?school=ma`);
+         await expect(friend.getByRole("button", { name: "School: ma" }), visit).toBeVisible();
+         assert.equal(friend.url(), `${base}/`);
+         await friend.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      }
+      await friend.getByLabel("Bearer token", { exact: true }).fill("Bearer synthetic-second-token");
+      await friend.getByRole("button", { name: "Load timetable", exact: true }).click();
+      await expect(friend.locator(".grid-class").first()).toContainText("Second school class");
+      await friend.context().close();
       await context.route(`${base}/**`, () => undefined);
       await page.reload({ waitUntil: "commit", timeout: 5000 });
       await expect(page.locator(".grid-class").first(), "A stalled connection must not hold back the saved timetable").toContainText("Smoke class");
@@ -149,7 +161,7 @@ try {
       await browser.close();
    }
    console.log(
-      "Production smoke passed: serving, private API contracts, verified token batch, offline launch, public-only worker cache, and cleared-account privacy."
+      "Production smoke passed: serving, private API contracts, verified token batch, a second school from a link, offline launch, public-only worker cache, and cleared-account privacy."
    );
 } finally {
    await stopServer();

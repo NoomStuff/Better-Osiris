@@ -1,4 +1,4 @@
-import { MAX_WEEK_LIMIT, type OsirisTokenSettings, type OsirisTokenSaveResult } from "../../shared/weeks";
+import { MAX_WEEK_LIMIT, type OsirisAccess, type OsirisTokenSettings, type OsirisTokenSaveResult } from "../../shared/weeks";
 import { parseApiErrorPayload, parseOsirisTokenSettings, parseWeekBatch } from "../../shared/rosterValidation";
 import { fetchWithTimeout, readJsonResponse } from "./fetch";
 
@@ -9,18 +9,19 @@ export async function fetchOsirisTokenSettings(): Promise<OsirisTokenSettings> {
    return parseSettingsResponse(response);
 }
 
-export async function saveOsirisToken(token: string): Promise<OsirisTokenSaveResult> {
+export async function saveOsirisToken(access: OsirisAccess): Promise<OsirisTokenSaveResult> {
    const response = await fetchWithTimeout("/api/settings/osiris-token", {
       method: "PUT",
       headers: {
          "Content-Type": "application/json",
       },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify(access),
    });
 
    const payload = await readSettingsPayload(response);
    const settings = parseOsirisTokenSettings(payload);
    const verifiedBatch = parseWeekBatch((payload as Record<string, unknown>)["verifiedBatch"]);
+   if (settings.school !== access.school) throw new Error("The token was saved for another school.");
    if (verifiedBatch.contextId !== settings.contextId || verifiedBatch.offset !== 0 || verifiedBatch.limit !== MAX_WEEK_LIMIT) {
       throw new Error("The verified timetable does not match the saved token.");
    }
@@ -68,7 +69,11 @@ export class OsirisTokenSettingsError extends Error {
       this.retryable = retryable;
    }
 
+   get isSchoolUnknown() {
+      return this.code === "SCHOOL_NOT_ALLOWED" || this.code === "UPSTREAM_NOT_FOUND";
+   }
+
    get isTokenRejected() {
-      return this.status === 400 || this.status === 401 || this.status === 403 || this.code === "AUTH_REQUIRED";
+      return (this.status === 400 && !this.isSchoolUnknown) || this.status === 401 || this.status === 403 || this.code === "AUTH_REQUIRED";
    }
 }

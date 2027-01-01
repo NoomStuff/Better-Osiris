@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
-import { getCookieSecret, getDefaultOsirisToken, getOsirisRosterUrl, getRosterTimeZone, normalizeBearerToken } from "./osirisConfig.js";
+import {
+   getCookieSecret,
+   getDefaultOsirisToken,
+   getOsirisRosterUrl,
+   getOwnHosts,
+   getRosterTimeZone,
+   getRosterUrl,
+   normalizeBearerToken,
+} from "./osirisConfig.js";
 
-const VARIABLES = ["OSIRIS_ROSTER_URL", "ROSTER_TIME_ZONE", "COOKIE_SECRET", "BEARER_TOKEN", "ALLOW_SHARED_BEARER_TOKEN", "NODE_ENV"];
+const VARIABLES = ["OSIRIS_ROSTER_URL", "OSIRIS_EXTRA_HOSTS", "ROSTER_TIME_ZONE", "COOKIE_SECRET", "BEARER_TOKEN", "ALLOW_SHARED_BEARER_TOKEN", "NODE_ENV"];
 const original = new Map(VARIABLES.map((name) => [name, process.env[name]]));
 
 afterEach(() => {
@@ -21,6 +29,27 @@ void describe("OSIRIS configuration", () => {
       ] as const) {
          process.env["OSIRIS_ROSTER_URL"] = value;
          assert.throws(() => getOsirisRosterUrl(), message);
+      }
+   });
+
+   void it("builds the address of another school on the path of the default one", () => {
+      process.env["OSIRIS_ROSTER_URL"] = "https://osiris.test:8443/roster/per_week/";
+      process.env["OSIRIS_EXTRA_HOSTS"] = " Osiris.Example.nl, ";
+      assert.equal(getRosterUrl("osiris.test"), "https://osiris.test:8443/roster/per_week");
+      assert.equal(getRosterUrl("osiris.example.nl"), "https://osiris.example.nl/roster/per_week");
+      assert.equal(getRosterUrl("ma.osiris-student.nl"), "https://ma.osiris-student.nl/roster/per_week");
+      assert.throws(() => getRosterUrl("attacker.example"), /not supported/);
+      for (const host of [
+         "https://osiris.example.nl",
+         "osiris.example.nl/path",
+         "osiris.example.nl:80",
+         "10.0.0.1",
+         "*.example.nl",
+         "example.nl.",
+         "localhost",
+      ]) {
+         process.env["OSIRIS_EXTRA_HOSTS"] = host;
+         assert.throws(() => getOwnHosts(), /OSIRIS_EXTRA_HOSTS/, host);
       }
    });
 

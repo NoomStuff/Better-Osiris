@@ -3,10 +3,22 @@ export const MIN_OSIRIS_WEEK_OFFSET = 0;
 export const MAX_WEEK_OFFSET = 50;
 export const MAX_WEEK_LIMIT = 5;
 
+/** A token only ever goes to the school it was saved with, so the two travel together. */
+export interface OsirisAccess {
+   token: string;
+   /** The host of the school's OSIRIS Student. */
+   school: string;
+}
+
 export interface OsirisTokenSettings {
    hasCustomToken: boolean;
    hasBearerToken: boolean;
    contextId: string | null;
+   /** The school of the saved token, or the default one. */
+   school: string;
+   defaultSchool: string;
+   /** Schools outside the shared OSIRIS domain that this server accepts. */
+   ownHosts: string[];
 }
 
 export interface RosterConfig {
