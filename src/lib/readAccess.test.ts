@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { formatAccess, readAccess } from "./readAccess";
+import { describeToken, formatAccess, readAccess } from "./readAccess";
 
 const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const jwt = (claims: unknown) => `${encode({ alg: "none" })}.${encode(claims)}.c2lnbmF0dXJl`;
@@ -53,6 +53,7 @@ void it("never takes a password or other clipboard text for a token", () => {
    for (const text of [
       "",
       "Hunter2!",
+      "12|madeUpTokenWithoutBearer",
       "correct horse battery staple",
       "https://osiris.test/?a=b.c.d",
       "a.b.c",
@@ -62,4 +63,98 @@ void it("never takes a password or other clipboard text for a token", () => {
       "Bearer https://example.com",
    ])
       assert.deepEqual(read(text), { kind: "none" }, text);
+});
+
+/** How each tool writes a token, following the escaping in the source of Chrome's and Firefox's network tab. */
+const ansiC = (text: string) => text.replace(/[\\']/g, String.raw`\$&`).replaceAll("!", String.raw`\u0021`);
+const cmd = (text: string) =>
+   text
+      .replaceAll("\\", "\\\\")
+      .replaceAll('"', '\\"')
+      .replace(/[^a-zA-Z0-9\s_\-:=+~'/.,?;()*`]/g, "^$&")
+      .replace(/%(?=[a-zA-Z0-9_])/g, "%^");
+const FORMATS: Record<string, (token: string) => string> = {
+   "raw header": (token) => `GET /student HTTP/1.1\r\nHost: ${SCHOOL}\r\nAuthorization: Bearer ${token}\r\nAccept: */*`,
+   "name and value on their own lines": (token) => `https://${SCHOOL}/\nauthorization\nBearer ${token}\nsec-ch-ua-wow64\n?0`,
+   "cURL (bash)": (token) => `curl '${URL_TEXT}' \\\n  -H 'authorization: Bearer ${token.replaceAll("'", String.raw`'\''`)}' \\\n  -H 'accept: */*'`,
+   "cURL (bash) with $'...'": (token) => `curl '${URL_TEXT}' \\\n  -H $'authorization: Bearer ${ansiC(token)}' \\\n  -H 'accept: */*'`,
+   "cURL (cmd)": (token) => `curl ^"${cmd(URL_TEXT)}^" ^\n  -H ^"authorization: Bearer ${cmd(token)}^" ^\n  -H ^"accept: */*^"`,
+   PowerShell: (token) => `Invoke-WebRequest -Uri "${URL_TEXT}" \`\n-Headers @{\n"authorization"="Bearer ${token.replace(/[`$"]/g, "`$&")}"\n}`,
+   fetch: (token) => `fetch("${URL_TEXT}", ${JSON.stringify({ headers: { authorization: `Bearer ${token}`, accept: "*/*" } }, null, 2)});`,
+   "HAR on one line": (token) =>
+      JSON.stringify({ url: URL_TEXT, headers: [{ name: "authorization", value: `Bearer ${token}` }], referrer: "https://login.example/" }),
+   "the draft in the token field": (token) => formatAccess({ token: `Bearer ${token}`, school: SCHOOL }),
+};
+const OPAQUE_TOKENS = [
+   "made:up:token:with:colons",
+   "made%2Fup%20token%3D%3D",
+   "made,up,token,with,commas",
+   "made=up=token=in=the=middle==",
+   "12|madeUpTokenWithAPipe",
+   "made!up@token#with$every&kind(of)*sign;<{[]}>?",
+   "made^up^token^with^carets",
+];
+const QUOTED_TOKENS = [String.raw`made\up\token\with\slashes`, `made"up'token\`with"quotes`, `made"%"up-token-value`];
+
+void it("keeps every character of a token in every format", () => {
+   for (const [name, format] of Object.entries(FORMATS))
+      for (const token of [...OPAQUE_TOKENS, ...QUOTED_TOKENS])
+         assert.deepEqual(read(format(token)), { kind: "access", token: `Bearer ${token}`, school: SCHOOL }, `${name}: ${token}`);
+   for (const token of OPAQUE_TOKENS)
+      for (const text of [`Bearer ${token}`, `"Bearer ${token}"`, `'authorization: Bearer ${token}'`, `Bearer ${token}' \\\n  -H 'accept: */*'`])
+         assert.deepEqual(read(text), { kind: "access", token: `Bearer ${token}`, school: null }, text);
+   assert.deepEqual(read(`curl "${URL_TEXT}" -H "authorization: Bearer made-up"%"2Ftoken-value"`), {
+      kind: "access",
+      token: "Bearer made-up%2Ftoken-value",
+      school: SCHOOL,
+   });
+});
+
+void it("passes a pasted Bearer value on byte for byte", () => {
+   for (let code = 0x21; code < 0x7f; code += 1) {
+      const character = String.fromCharCode(code);
+      for (const text of [`Bearer made-up${character}token-value`, `Bearer made-up-token${character}${character}value`])
+         assert.deepEqual(read(` ${text}\n`), { kind: "access", token: text, school: null }, text);
+      if (!/["'`]/.test(character)) assert.deepEqual(read(`Bearer made-up-token-value${character}`).kind, "access", character);
+   }
+});
+
+void it("says so when part of a token is missing", () => {
+   const half = JWT.slice(0, 30);
+   for (const shortened of [`${half}…${JWT.slice(-9)}`, `${half}...`, "eyJhb…XVCJ9"]) {
+      for (const [name, format] of Object.entries(FORMATS)) assert.deepEqual(read(format(shortened)), { kind: "incomplete" }, `${name}: ${shortened}`);
+      assert.deepEqual(read(shortened), { kind: "incomplete" }, shortened);
+   }
+   for (const text of [
+      `Bearer ${half}\n${JWT.slice(30)}`,
+      `Bearer ${half}\r\n  ${JWT.slice(30)}\r\nHost: ${SCHOOL}`,
+      `Bearer\n${JWT}`,
+      `${half}\n${JWT.slice(30)}`,
+      `curl '${URL_TEXT}' -H 'authorization: Bearer ${half}\n${JWT.slice(30)}'`,
+      `curl '${URL_TEXT}' -H 'authorization: Bearer ${half} ${JWT.slice(30)}'`,
+      `curl '${URL_TEXT}' -H 'authorization: Bearer ${half}`,
+      `fetch("${URL_TEXT}", { "headers": { "authorization": "Bearer ${half}\\n${JWT.slice(30)}" } })`,
+      `"authorization"="Bearer ${half}$([char]8230)${JWT.slice(-9)}"`,
+   ])
+      assert.deepEqual(read(text), { kind: "incomplete" }, text);
+});
+
+void it("uses the last request to the school", () => {
+   const request = (token: string, host = SCHOOL) => `curl 'https://${host}/' -H 'authorization: Bearer ${token}'`;
+   const requests = [request("the-older-made-up-token"), request("the-newer-made-up-token"), request("a-token-for-another-site", "api.example.com")];
+   assert.deepEqual(read(requests.join(" ;\n")), { kind: "access", token: "Bearer the-newer-made-up-token", school: SCHOOL });
+});
+
+void it("describes a token without showing it, and still reads an expired one", () => {
+   const now = Math.floor(Date.now() / 1000);
+   for (const [exp, hasExpired] of [
+      [now - 60, true],
+      [now + 600, false],
+      [undefined, null],
+   ] as const) {
+      const token = jwt({ iss: "https://login.example/secret-path", exp });
+      assert.deepEqual(read(token), { kind: "access", token: `Bearer ${token}`, school: null });
+      assert.deepEqual(describeToken(`Bearer ${token}`), { length: token.length, isJwt: true, issuerHost: "login.example", hasExpired });
+   }
+   assert.deepEqual(describeToken("Bearer 12|madeUpTokenWithAPipe"), { length: 23, isJwt: false });
 });

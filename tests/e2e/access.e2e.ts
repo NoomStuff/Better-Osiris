@@ -631,6 +631,10 @@ test("a copied request needs no school link, and nothing else on the clipboard l
    clipboard.set("Hunter2-my-password");
    await paste.click();
    await expect(getToast(page, "That isn't a bearer token.")).toBeVisible();
+   clipboard.set("Bearer made-up-token-short…ened");
+   await paste.click();
+   await expect(getToast(page, "This token is shortened or split over lines.")).toBeVisible();
+
    clipboard.set(copyAsCurl("api.example.com"));
    await paste.click();
    await expect(getToast(page, "api.example.com isn't a supported school.")).toBeVisible();
@@ -655,7 +659,11 @@ test("a failed save points at the school, which takes a name, a host or a link",
    const saves = await routeNewUser(page);
    await page.goto("/");
    await page.getByLabel("Bearer token").fill(COPIED_TOKEN);
+   const log = page.waitForEvent("console", (message) => message.text().includes("Couldn't save your bearer token."));
    await page.getByRole("button", { name: "Load timetable" }).click();
+   const details = (await log).text();
+   expect(details).toContain(`length: ${COPIED_TOKEN.length - "Bearer ".length}`);
+   expect(details).not.toContain("made-up");
    await expect(page.getByText("This token doesn't work at mborijnland. Paste a new one or check your school.")).toBeVisible();
 
    await page.getByRole("button", { name: "School: mborijnland" }).click();
@@ -680,6 +688,26 @@ test("a failed save points at the school, which takes a name, a host or a link",
    await page.getByRole("button", { name: "Load timetable" }).click();
    await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
    expect(saves.map((save) => save.school)).toEqual([DEFAULT_SCHOOL, "mediacollege.osiris-student.nl", OTHER_SCHOOL]);
+});
+
+test("a token past its expiry is still tried, and named as expired only when OSIRIS rejects it", async ({ page }) => {
+   const saves = await routeNewUser(page);
+   const clipboard = await mockClipboard(page);
+   const expired = `Bearer ${btoa('{"alg":"none"}')}.${btoa('{"exp":1000000000}')}.c2ln`.replaceAll("=", "");
+   clipboard.set(expired);
+   await page.goto("/");
+
+   await page.getByRole("button", { name: "Paste token" }).click();
+   await expect(page.getByRole("heading", { name: "Bearer token expired" })).toBeVisible();
+   await expect(page.getByText("Paste a new one to see your timetable.")).toBeVisible();
+
+   clipboard.set(`https://${OTHER_SCHOOL} ${expired}`);
+   await page.getByRole("button", { name: "Paste token" }).click();
+   await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
+   expect(saves).toEqual([
+      { token: expired, school: DEFAULT_SCHOOL },
+      { token: expired, school: OTHER_SCHOOL },
+   ]);
 });
 
 test("someone with a token keeps their school, whatever link they open, until a new token replaces it", async ({ page }) => {

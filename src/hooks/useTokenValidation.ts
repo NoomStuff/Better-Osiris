@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { OsirisTokenSettingsError } from "../api/settings";
 import { getSchoolName } from "../../shared/school";
 import { chooseSchool, getSessionSnapshot, saveSessionAccess } from "../lib/sessionStore";
-import { readAccess } from "../lib/readAccess";
+import { describeToken, readAccess } from "../lib/readAccess";
 import { notifyError } from "../lib/notyf";
 import type { OsirisTokenValidationStatus } from "../lib/osirisToken";
 import type { WeekLoadError } from "../lib/weekLoadError";
@@ -11,11 +11,18 @@ type Validation =
    | { phase: "idle" }
    | { phase: "saving" }
    | { phase: "waiting"; revision: number }
-   | { phase: "failed"; school: string; reason: "rejected" | "wrong-school" | "unclear" | "osiris-down" | "save-unavailable"; revision: number };
+   | { phase: "failed"; school: string; reason: "rejected" | "expired" | "wrong-school" | "unclear" | "osiris-down" | "save-unavailable"; revision: number };
 
-function getSaveFailure(error: unknown) {
+const READING_PROBLEMS = {
+   none: 'That isn\'t a bearer token. It has to start with "Bearer ".',
+   incomplete: "This token is shortened or split over lines. Copy the whole token on one line.",
+};
+
+function getSaveFailure(error: unknown, hasExpired: boolean) {
    if (!(error instanceof OsirisTokenSettingsError)) return "save-unavailable";
    if (error.isSchoolUnknown) return "wrong-school";
+   // OSIRIS may accept a token past its expiry, so that only explains a rejection.
+   if (error.status === 401 && hasExpired) return "expired";
    if (error.isTokenRejected) return "rejected";
    if (error.code === "UPSTREAM_REFUSED") return "unclear";
    return error.code === "UPSTREAM_UNAVAILABLE" ? "osiris-down" : "save-unavailable";
@@ -48,7 +55,7 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
       const { settings } = getSessionSnapshot();
       const reading = readAccess(text, settings?.ownHosts ?? []);
       if (reading.kind !== "access") {
-         notifyError(null, reading.kind === "none" ? "That isn't a bearer token." : `${reading.host} isn't a supported school.`, false);
+         notifyError(null, reading.kind === "unknown-host" ? `${reading.host} isn't a supported school.` : READING_PROBLEMS[reading.kind], false);
          return false;
       }
       const school = reading.school ?? fallbackSchool;
@@ -63,14 +70,15 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
          setState({ phase: "waiting", revision: getSessionSnapshot().revision });
          return false;
       } catch (error) {
+         const details = describeToken(reading.token);
          setState({
             phase: "failed",
             school,
             revision: getSessionSnapshot().revision,
-            reason: getSaveFailure(error),
+            reason: getSaveFailure(error, details.hasExpired === true),
          });
          const isMalformed = error instanceof OsirisTokenSettingsError && error.status === 400 && !error.isSchoolUnknown;
-         notifyError(isMalformed ? error : "Couldn't save your bearer token.", undefined, true, error);
+         notifyError(isMalformed ? error : "Couldn't save your bearer token.", undefined, true, error, details);
          return true;
       }
    }, []);
