@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { ApiError, toApiError } from "./errors.js";
-import { observeApiRequest } from "./observability.js";
+import { noteErrorCode, observeApiRequest } from "./observability.js";
 import { applyPrivateResponseHeaders } from "./security.js";
 
 const MAX_JSON_BODY_BYTES = 8 * 1024;
@@ -41,6 +41,7 @@ export function handleUnknownApiRoute(req: IncomingMessage, res: ServerResponse)
 }
 
 function sendError(res: ServerResponse, error: ApiError) {
+   noteErrorCode(res, error.code);
    if (error.retryAfterMs > 0) res.setHeader("Retry-After", String(Math.ceil(error.retryAfterMs / 1000)));
    sendJson(res, error.status, { error: error.message, code: error.code, retryable: error.retryable });
 }

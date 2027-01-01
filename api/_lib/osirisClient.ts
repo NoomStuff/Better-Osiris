@@ -80,12 +80,16 @@ async function requestRoster(rosterUrl: string, offset: number, limit: number, t
    return parseOsirisRosterResponse(await readLimitedJson(response));
 }
 
-/** Follows redirects by hand, so the token never reaches another host. One that leaves the host is returned as it is. */
+/**
+ * Follows redirects by hand, so the token never reaches another host. One that leaves the host is returned as it is.
+ * A host like Vercel freezes the server between requests, and a connection that died meanwhile fails the next one, so none is kept.
+ */
 async function fetchFromHost(address: string, token: string) {
    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+   const headers = { Authorization: token, Accept: "application/json", Connection: "close" };
    const { origin } = new URL(address);
    for (let url = address, redirects = 0; ; redirects += 1) {
-      const response = await fetch(url, { headers: { Authorization: token, Accept: "application/json" }, redirect: "manual", signal });
+      const response = await fetch(url, { headers, redirect: "manual", signal });
       const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
       const target = location !== null && URL.canParse(location, url) ? new URL(location, url) : null;
       if (target?.origin !== origin || redirects === MAX_REDIRECTS) return { response, redirected: redirects > 0 || location !== null };

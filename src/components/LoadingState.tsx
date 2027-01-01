@@ -4,7 +4,7 @@ import { useSchoolChoice } from "../hooks/useSchoolChoice";
 import { useOsirisTokenSettings } from "../hooks/useOsirisTokenSettings";
 import { readClipboard } from "../lib/clipboard";
 import { canDragToBookmarks, isAppleHomeScreenApp } from "../lib/device";
-import { getSchoolProblem, needsOtherToken, OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
+import { getSchoolProblem, needsOtherToken, OSIRIS_BEARER_TOKEN_HELP_URL, TOKEN_DETAILS, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import { useClock } from "../hooks/useClock";
 import "./LoadingState.css";
 import { Button } from "./Button";
@@ -138,11 +138,19 @@ export function BearerTokenState({ token, status, failedSchool, onTokenChange, o
       },
       "osiris-down": {
          title: "Couldn't check bearer token",
-         detail: "OSIRIS is down. Try again later.",
+         detail: TOKEN_DETAILS["osiris-down"],
+      },
+      "osiris-failed": {
+         title: "Couldn't check bearer token",
+         detail: TOKEN_DETAILS["osiris-failed"],
+      },
+      "no-connection": {
+         title: "Couldn't save bearer token",
+         detail: TOKEN_DETAILS["no-connection"],
       },
       "save-unavailable": {
          title: "Couldn't save bearer token",
-         detail: "Try again in a moment.",
+         detail: TOKEN_DETAILS["save-unavailable"],
       },
    }[status];
 

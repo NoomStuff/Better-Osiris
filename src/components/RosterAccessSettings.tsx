@@ -5,7 +5,7 @@ import { useSchoolChoice } from "../hooks/useSchoolChoice";
 import { readClipboard } from "../lib/clipboard";
 import { clearSessionToken } from "../lib/sessionStore";
 import { notifyError, notifySuccess } from "../lib/notyf";
-import { getSchoolProblem, needsOtherToken, OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
+import { getSchoolProblem, needsOtherToken, OSIRIS_BEARER_TOKEN_HELP_URL, TOKEN_DETAILS, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HandoverPanel } from "./HandoverPanel";
@@ -13,20 +13,6 @@ import { SchoolButton, SchoolField } from "./SchoolPicker";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
 import { TokenField } from "./TokenField";
 import "./RosterAccessSettings.css";
-
-const TOKEN_DETAILS: Record<OsirisTokenValidationStatus, string> = {
-   ready: "Your token is saved.",
-   required: "Add a token to see your timetable.",
-   checking: "Checking your token.",
-   rejected: "This token doesn't work. Copy a new one from the Rooster page.",
-   expired: "Your token probably expired. Paste a new one.",
-   "wrong-page": "That token doesn't open your timetable. Copy it from a request on the Rooster page.",
-   "wrong-school": "Check your school.",
-   unclear: "OSIRIS is down or your token expired.",
-   unavailable: "Your token is saved. Your timetable loads once OSIRIS is back.",
-   "osiris-down": "OSIRIS is down, so your token wasn't saved. Try again later.",
-   "save-unavailable": "Couldn't save your token. Try again in a moment.",
-};
 
 interface RosterAccessSettingsProps {
    onTokenDraftChange: () => void;

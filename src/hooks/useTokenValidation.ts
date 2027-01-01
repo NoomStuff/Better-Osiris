@@ -5,7 +5,7 @@ import { chooseSchool, getSessionSnapshot, getTokenSchool, redeemSessionHandover
 import { offerAccess, type IncomingAccess } from "../lib/incomingAccess";
 import { describeToken, readAccess } from "../lib/readAccess";
 import { notifyError } from "../lib/notyf";
-import type { OsirisTokenValidationStatus } from "../lib/osirisToken";
+import { TOKEN_DETAILS, type OsirisTokenValidationStatus, type TokenSaveFailure } from "../lib/osirisToken";
 import type { OsirisAccess } from "../../shared/weeks";
 import type { WeekLoadError } from "../lib/weekLoadError";
 
@@ -16,7 +16,7 @@ type Validation =
    | {
         phase: "failed";
         school: string;
-        reason: "rejected" | "expired" | "wrong-page" | "wrong-school" | "unclear" | "osiris-down" | "save-unavailable";
+        reason: TokenSaveFailure;
         revision: number;
      };
 
@@ -25,15 +25,22 @@ const READING_PROBLEMS = {
    incomplete: "This token is shortened or split over lines. Copy the whole token on one line.",
 };
 
-function getSaveFailure(error: unknown, hasExpired: boolean, isFromOtherPage: boolean) {
+const SAVE_FAILURES: Partial<Record<string, TokenSaveFailure>> = {
+   NO_CONNECTION: "no-connection",
+   UPSTREAM_REFUSED: "unclear",
+   UPSTREAM_UNAVAILABLE: "osiris-down",
+   UPSTREAM_INVALID_RESPONSE: "osiris-failed",
+   UPSTREAM_REQUEST_FAILED: "osiris-failed",
+};
+
+function getSaveFailure(error: unknown, hasExpired = false, isFromOtherPage = false): TokenSaveFailure {
    if (!(error instanceof OsirisTokenSettingsError)) return "save-unavailable";
    if (error.isSchoolUnknown) return "wrong-school";
    if (isFromOtherPage && (error.isTokenRejected || error.code === "UPSTREAM_REFUSED")) return "wrong-page";
    // OSIRIS may accept a token past its expiry, so that only explains a rejection.
    if (error.status === 401 && hasExpired) return "expired";
    if (error.isTokenRejected) return "rejected";
-   if (error.code === "UPSTREAM_REFUSED") return "unclear";
-   return error.code === "UPSTREAM_UNAVAILABLE" ? "osiris-down" : "save-unavailable";
+   return SAVE_FAILURES[error.code ?? ""] ?? "save-unavailable";
 }
 
 /** `retry` means the same link can still work later. */
@@ -43,11 +50,10 @@ function getHandoverFailure(error: unknown): { result: HandoverResult; message: 
    if (error instanceof OsirisTokenSettingsError) {
       if (error.code === "HANDOVER_INVALID") return { result: "failed", message: "This link doesn't work anymore. Get a new one on your other device." };
       if (error.status === 429) return { result: "retry", message: error.message };
-      if (error.isSchoolUnknown || error.isTokenRejected) {
-         return { result: "failed", message: "OSIRIS doesn't accept this token anymore. Your other device needs a new one first." };
-      }
    }
-   return { result: "retry", message: "Couldn't get your timetable. Try again in a moment." };
+   const reason = getSaveFailure(error);
+   if (reason === "rejected") return { result: "failed", message: "OSIRIS doesn't accept this token anymore. Your other device needs a new one first." };
+   return { result: "retry", message: TOKEN_DETAILS[reason] };
 }
 
 export function useTokenValidation(hasToken: boolean, error: WeekLoadError | null, lastSuccessfulRevision: number | null, currentRevision: number) {
@@ -88,8 +94,8 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
             revision: getSessionSnapshot().revision,
             reason: getSaveFailure(error, details.hasExpired === true, isFromOtherPage),
          });
-         const isMalformed = error instanceof OsirisTokenSettingsError && error.status === 400 && !error.isSchoolUnknown;
-         notifyError(isMalformed ? error : "Couldn't save your bearer token.", undefined, true, error, details);
+         const isExplained = error instanceof OsirisTokenSettingsError && (error.status === 429 || (error.status === 400 && !error.isSchoolUnknown));
+         notifyError(isExplained ? error : "Couldn't save your bearer token.", undefined, true, error, details);
          return false;
       }
    }, []);

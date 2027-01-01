@@ -10,13 +10,13 @@ const CODE = "a-made_up-code";
 interface Server {
    saves: { token: string; school: string }[];
    codes: string[];
-   /** Answers the next codes as expired. */
-   isExpired: boolean;
+   /** Answers the next codes with this error, or with no answer at all. */
+   failure: { status: number; code: string } | "no answer" | null;
 }
 
 /** A server for every page of this browser, which may already hold a token. */
 async function routeServer(context: BrowserContext, page: Page, savedSchool: string | null): Promise<Server> {
-   const server: Server = { saves: [], codes: [], isExpired: false };
+   const server: Server = { saves: [], codes: [], failure: null };
    let school = savedSchool;
    await page.unrouteAll();
    await installFixedClock(context);
@@ -40,9 +40,10 @@ async function routeServer(context: BrowserContext, page: Page, savedSchool: str
          return;
       }
       server.codes.push((request.postDataJSON() as { code: string }).code);
-      if (server.isExpired) {
-         await route.fulfill({ status: 410, json: { error: "This link has expired or is incomplete.", code: "HANDOVER_INVALID", retryable: false } });
-         return;
+      if (server.failure === "no answer") return route.abort();
+      if (server.failure) {
+         const { status, code } = server.failure;
+         return route.fulfill({ status, json: { error: "What the server says.", code, retryable: false } });
       }
       school = SCHOOL;
       await route.fulfill({ json: { ...getSettings(), verifiedBatch: createRosterBatch(0, 5) } });
@@ -181,7 +182,7 @@ test("a link from another device asks whose timetable it is, and leaves the addr
 
 test("a device with a token asks before a link replaces it, and an expired link changes nothing", async ({ page, context }) => {
    const server = await routeServer(context, page, DEFAULT_SCHOOL);
-   server.isExpired = true;
+   server.failure = { status: 410, code: "HANDOVER_INVALID" };
    await page.goto(`/#move=${CODE}`);
    const question = getDialog(page, "Replace the timetable on this device?");
    await expect(question.getByText("It now shows the one from mborijnland.")).toBeVisible();
@@ -191,6 +192,38 @@ test("a device with a token asks before a link replaces it, and an expired link 
    await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
    await openSettings(page, "Access");
    await expect(page.getByRole("button", { name: "School: mborijnland" })).toBeVisible();
+});
+
+test("a link that fails says who is to blame, and one more tap tries it again", async ({ page, context }) => {
+   const server = await routeServer(context, page, null);
+   await page.goto(`/#move=${CODE}`);
+   const question = getDialog(page, "Is this your own timetable?");
+   const failures: [Server["failure"], string][] = [
+      [{ status: 502, code: "UPSTREAM_UNAVAILABLE" }, "OSIRIS is down or too slow. Try again later."],
+      [{ status: 502, code: "UPSTREAM_REFUSED" }, "OSIRIS is down or your token expired."],
+      [{ status: 502, code: "UPSTREAM_INVALID_RESPONSE" }, "OSIRIS didn't hand over the goods. Try again later."],
+      [{ status: 502, code: "UPSTREAM_NOT_FOUND" }, "Couldn't find your school's OSIRIS."],
+      [{ status: 500, code: "INTERNAL_ERROR" }, "Something broke on our side, not at OSIRIS. Try again in a moment."],
+      [{ status: 403, code: "INVALID_REQUEST" }, "Something broke on our side, not at OSIRIS. Try again in a moment."],
+      ["no answer", "Couldn't reach Better Osiris. Check your connection and try again."],
+   ];
+   for (const [failure, text] of failures) {
+      server.failure = failure;
+      await press(question, "Yes, open it");
+      await expect(getToast(page, text).last()).toBeVisible();
+   }
+   server.failure = null;
+   await press(question, "Yes, open it");
+   await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
+   await expect(question).toHaveCount(0);
+   expect(server.codes).toHaveLength(failures.length + 1);
+
+   await page.evaluate((code) => (window.location.hash = `#move=${code}`), CODE);
+   server.failure = { status: 401, code: "UPSTREAM_AUTH_FAILED" };
+   const replacement = getDialog(page, "Replace the timetable on this device?");
+   await press(replacement, "Replace");
+   await expect(getToast(page, "OSIRIS doesn't accept this token anymore. Your other device needs a new one first.")).toBeVisible();
+   await expect(replacement).toHaveCount(0);
 });
 
 test("a pasted link works right away on a new device and asks on one with a token", async ({ page, context, baseURL }) => {

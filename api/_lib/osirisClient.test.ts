@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
 import { afterEach, describe, it } from "node:test";
 import { ApiError, type ApiErrorCode } from "./errors.js";
 import { clearOsirisRosterCache, fetchOsirisRosterWeeks } from "./osirisClient.js";
@@ -108,6 +109,27 @@ void describe("OSIRIS client", () => {
       clearOsirisRosterCache();
       await assert.rejects(fetchOsirisRosterWeeks(ROSTER_URL, 0, 1, "Bearer test-token"));
       assert.equal(requests, 4);
+   });
+
+   void it("never reuses a connection, which can die while the server is frozen between two requests", async () => {
+      const connections = new Set<unknown>();
+      const osiris = createServer(({ socket }, res) => {
+         connections.add(socket);
+         res.setHeader("Content-Type", "application/json");
+         res.end(JSON.stringify({ items: [{ startdatum: "2026-06-15", dagen: [] }], offset: 0 }));
+      });
+      await new Promise<void>((resolve) => osiris.listen(0, "127.0.0.1", resolve));
+      try {
+         const address = osiris.address();
+         assert.ok(address && typeof address === "object");
+         for (const token of ["Bearer first", "Bearer second", "Bearer third"]) {
+            await fetchOsirisRosterWeeks(`http://127.0.0.1:${address.port}/roster`, 0, 1, token);
+         }
+         assert.equal(connections.size, 3);
+      } finally {
+         osiris.closeAllConnections();
+         osiris.close();
+      }
    });
 
    void it("says when a school's address does not exist", async () => {

@@ -2,6 +2,7 @@ export type ApiErrorCode =
    | "AUTH_REQUIRED"
    | "CONFIGURATION_ERROR"
    | "HANDOVER_INVALID"
+   | "INTERNAL_ERROR"
    | "INVALID_REQUEST"
    | "PAYLOAD_TOO_LARGE"
    | "SCHOOL_NOT_ALLOWED"
@@ -34,7 +35,7 @@ export function toApiError(error: unknown, fallbackMessage: string) {
    }
 
    return new ApiError(fallbackMessage, {
-      code: "UPSTREAM_REQUEST_FAILED",
+      code: "INTERNAL_ERROR",
       status: 500,
       cause: error,
    });
