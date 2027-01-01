@@ -53,32 +53,116 @@ async function routeServer(context: BrowserContext, page: Page, savedSchool: str
    return server;
 }
 
-/** A made-up site whose Home button and Rooster button each use their own token, and a third one for another service. */
-async function openSite(context: BrowserContext, page: Page, host: string) {
-   await context.route("https://elsewhere.test/count", (route) =>
+interface SiteOptions {
+   framing?: "allowed" | "refused";
+   /** Whether a login is remembered for the whole browser, or only by the page that did it. */
+   login?: "remembered" | "per page";
+   /** Comes back to Rooster without loading it again. */
+   keepsRooster?: boolean;
+   /** Sends the first request from a script in the page itself, before anything else can load. */
+   startsAtOnce?: boolean;
+   /** How long a framed copy takes to start. */
+   copyDelayMs?: number;
+}
+
+/** Runs on the made-up site. Like OSIRIS it loads five weeks at once, and nothing while you move within those. */
+function runSite({ login, keepsRooster, token }: SiteOptions & { token: string }) {
+   if (login === "per page" ? window !== window.top : !document.cookie.includes("session")) {
+      location.replace("https://login.test/");
+      return;
+   }
+   const ask = (address: string, authorization: string) => {
+      const request = new XMLHttpRequest();
+      request.open("GET", address);
+      request.setRequestHeader("Authorization", authorization);
+      request.send();
+   };
+   const title = document.querySelector("h1");
+   let week = 0;
+   let isLoaded = false;
+   const loadWeeks = () => ask(`/student/osiris/student/rooster/per_week?limit=5&offset=${String(week)}`, token);
+   const show = () => {
+      const isRooster = location.pathname === "/rooster";
+      void fetch("https://elsewhere.test/rooster", { headers: { Authorization: "Bearer another-service" } });
+      if (!isRooster) ask("/student/osiris/student/home", "Bearer a-token-for-the-home-page");
+      else if (!isLoaded || !keepsRooster) {
+         week = 0;
+         isLoaded = true;
+         loadWeeks();
+      }
+      if (title) title.textContent = isRooster ? `Week ${String(week)}` : "Welcome";
+   };
+   const [home, rooster, next] = document.querySelectorAll("button");
+   for (const [button, path] of [[home, "/home"] as const, [rooster, "/rooster"] as const])
+      button?.addEventListener("click", () => {
+         history.pushState(null, "", path);
+         show();
+      });
+   next?.addEventListener("click", () => {
+      week += 1;
+      if (week % 5 === 0) loadWeeks();
+      if (title) title.textContent = `Week ${String(week)}`;
+   });
+   window.addEventListener("popstate", show);
+   show();
+}
+
+/** A made-up OSIRIS with its timetable on /rooster. Returns the address of every request it makes. */
+async function openSite(context: BrowserContext, page: Page, path = "/rooster", { copyDelayMs = 0, ...options }: SiteOptions = {}, host = SCHOOL) {
+   const requested: { url: string; isCopy: boolean }[] = [];
+   const script = `(${runSite.toString()})(${JSON.stringify({ ...options, token: TOKEN })})`;
+   const scriptTag = options.startsAtOnce ? `<script>${script}</script>` : "<script src=/site.js></script>";
+   const ancestors = options.framing === "refused" ? "'none'" : "'self'";
+   await context.route("https://elsewhere.test/**", (route) =>
       route.fulfill({ headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" }, json: {} })
    );
-   await context.route(`https://${host}/**`, (route) =>
-      route.request().url().startsWith(`https://${host}/api/`)
-         ? route.fulfill({ json: {} })
-         : route.fulfill({ contentType: "text/html", body: "<!doctype html><title>OSIRIS</title><button>Home</button><button>Rooster</button>" })
+   await context.route("https://login.test/", (route) =>
+      route.fulfill({
+         contentType: "text/html",
+         headers: { "X-Frame-Options": "DENY" },
+         body: `<!doctype html><title>Login</title><a href="https://${host}/login">Log in</a>`,
+      })
    );
-   await page.goto(`https://${host}/`);
-   await page.evaluate((token) => {
-      const ask = (address: string, authorization: string) => {
-         const request = new XMLHttpRequest();
-         request.open("GET", address);
-         request.setRequestHeader("Authorization", authorization);
-         request.send();
-      };
-      const [home, timetable] = document.querySelectorAll("button");
-      home?.addEventListener("click", () => ask("/api/student/home", "Bearer a-token-for-the-home-page"));
-      timetable?.addEventListener("click", () => {
-         void fetch("https://elsewhere.test/count", { headers: { Authorization: "Bearer another-service" } });
-         ask("/api/student/rooster/per_week?limit=5", token);
+   await context.route(`https://${host}/**`, async (route) => {
+      const { pathname } = new URL(route.request().url());
+      const isCopy = route.request().frame() !== page.mainFrame();
+      if (pathname.startsWith("/student/")) return route.fulfill({ json: {} });
+      if (pathname === "/site.js") {
+         if (isCopy) await new Promise((resolve) => setTimeout(resolve, copyDelayMs));
+         // A copy that was closed meanwhile no longer needs its script.
+         return route.fulfill({ contentType: "text/javascript", body: script }).catch(() => undefined);
+      }
+      // A login always ends on the home page.
+      const isLogin = pathname === "/login";
+      return route.fulfill({
+         contentType: "text/html",
+         headers: {
+            "Content-Security-Policy": `default-src 'self'; script-src 'self' ${options.startsAtOnce ? "'unsafe-inline'" : ""}; connect-src 'self' https://elsewhere.test; frame-src *; frame-ancestors ${ancestors}`,
+            ...(isLogin ? { "Set-Cookie": "session=1; Secure; Path=/" } : {}),
+         },
+         body: isLogin
+            ? '<!doctype html><meta http-equiv="refresh" content="0;url=/home">'
+            : `<!doctype html><title>OSIRIS</title><h1></h1><button>Home</button><button>Rooster</button><button>Next</button>${scriptTag}`,
       });
-   }, TOKEN);
+   });
+   if (options.login !== "remembered") await context.addCookies([{ name: "session", value: "1", url: `https://${host}` }]);
+   page.on("request", (request) => requested.push({ url: request.url(), isCopy: request.frame() !== page.mainFrame() }));
+   await page.goto(`https://${host}${path}`);
+   return requested;
 }
+
+/** Nothing of the bookmark may stay behind, apart from its panel while that asks something. */
+async function expectCleanSite(page: Page, path: string) {
+   await expect(page.locator("iframe")).toHaveCount(0);
+   await expect(page).toHaveURL(`https://${SCHOOL}${path}`);
+   const functions = await page.evaluate(() =>
+      [Reflect.get(window, "fetch"), ...["open", "setRequestHeader"].map((name) => Reflect.get(XMLHttpRequest.prototype, name) as unknown)].map(String)
+   );
+   for (const source of functions) expect(source).toContain("[native code]");
+}
+
+const getFound = (page: Page) => page.getByText("Got it. Send it to Better Osiris?");
+const isTimetable = ({ url }: { url: string }) => url.includes("/rooster/per_week");
 
 async function readBookmark(page: Page) {
    await page.goto("/?school=ma");
@@ -90,19 +174,19 @@ const getToast = (page: Page, text: string) => page.locator(".notyf__message", {
 const getDialog = (page: Page, name: string) => page.getByRole("alertdialog", { name });
 const press = (dialog: ReturnType<typeof getDialog>, label: string) => dialog.locator(".button__control", { hasText: label }).click();
 
-test("the bookmark hands over the whole token with its school, and only after Send", async ({ page, context }) => {
+test("one click on the bookmark finds the whole token, and only Send hands it over with its school", async ({ page, context }) => {
    const server = await routeServer(context, page, null);
    const bookmark = await readBookmark(page);
-   await openSite(context, page, SCHOOL);
-   const sent: string[] = [];
-   page.on("request", (request) => sent.push(request.url()));
+   const requested = await openSite(context, page);
+   await page.getByRole("button", { name: "Next" }).click();
+   requested.length = 0;
    await page.evaluate(bookmark);
-   await page.getByRole("button", { name: "Home" }).click();
-   await expect.poll(() => sent.length).toBe(1);
-   await expect(page.getByText("Now click Rooster.")).toBeVisible();
-   await page.getByRole("button", { name: "Rooster" }).click();
-   await expect(page.getByText("Got it. Send it to Better Osiris?")).toBeVisible();
-   expect(sent.every((url) => url.startsWith(`https://${SCHOOL}/api/`) || url === "https://elsewhere.test/count")).toBe(true);
+   await expect(getFound(page)).toBeVisible();
+   await expectCleanSite(page, "/rooster");
+   // The page itself stayed where it was.
+   await expect(page.getByRole("heading", { name: "Week 1" })).toBeVisible();
+   expect(requested.every(({ isCopy }) => isCopy)).toBe(true);
+   expect(requested.every(({ url }) => [`https://${SCHOOL}`, "https://elsewhere.test"].includes(new URL(url).origin))).toBe(true);
    expect(server.saves).toEqual([]);
 
    const [app] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: "Send", exact: true }).click()]);
@@ -116,14 +200,98 @@ test("the bookmark hands over the whole token with its school, and only after Se
    await expect(app.getByRole("img", { name: "QR code with the link" })).toBeVisible();
 });
 
+test("the bookmark works from the page a login ends on", async ({ page, context }) => {
+   await routeServer(context, page, null);
+   const bookmark = await readBookmark(page);
+   await openSite(context, page, "/rooster", { login: "remembered" });
+   await page.getByRole("link", { name: "Log in" }).click();
+   await expect(page.getByRole("heading", { name: "Welcome" })).toBeVisible();
+   await page.evaluate(bookmark);
+   await expect(getFound(page)).toBeVisible();
+   await expectCleanSite(page, "/home");
+});
+
+for (const [name, options] of [
+   ["refuses to be framed", { framing: "refused" }],
+   ["wants a new login in a frame", { login: "per page" }],
+] satisfies [string, SiteOptions][])
+   test(`the bookmark visits Rooster in the page itself when the site ${name}`, async ({ page, context }) => {
+      await routeServer(context, page, null);
+      const bookmark = await readBookmark(page);
+      for (const path of ["/rooster", "/home"]) {
+         const requested = await openSite(context, page, path, options);
+         requested.length = 0;
+         await page.evaluate(bookmark);
+         await expect(getFound(page)).toBeVisible({ timeout: 3_000 });
+         await expectCleanSite(page, path);
+         expect(requested.filter(isTimetable).every(({ isCopy }) => !isCopy)).toBe(true);
+      }
+   });
+
+test("the bookmark asks for the next weeks when nothing else makes the site load them", async ({ page, context }) => {
+   await routeServer(context, page, null);
+   const bookmark = await readBookmark(page);
+   await openSite(context, page, "/rooster", { framing: "refused", keepsRooster: true });
+   await page.evaluate(bookmark);
+   await expect(page.getByText("Getting your token...")).toBeVisible();
+   await expect(page.getByText("Almost. Keep going to the next week until I have it, five times at most.")).toBeVisible();
+   await expect(page).toHaveURL(`https://${SCHOOL}/rooster`);
+   for (let week = 1; week <= 5; week += 1) {
+      await expect(getFound(page)).toHaveCount(0);
+      await page.getByRole("button", { name: "Next" }).click();
+   }
+   await expect(getFound(page)).toBeVisible();
+   await expectCleanSite(page, "/rooster");
+});
+
+test("a copy of the site that starts slowly still finds the token", async ({ page, context }) => {
+   await routeServer(context, page, null);
+   const bookmark = await readBookmark(page);
+   await openSite(context, page, "/rooster", { keepsRooster: true, copyDelayMs: 6_000 });
+   await page.evaluate(bookmark);
+   await expect(getFound(page)).toBeVisible({ timeout: 10_000 });
+   await expectCleanSite(page, "/rooster");
+});
+
+test("the bookmark listens before the first script of the copy runs", async ({ page, context, browserName }) => {
+   test.skip(browserName === "webkit", "WebKit runs that script before this page gets a turn. The bookmark then falls back to visiting Rooster.");
+   await routeServer(context, page, null);
+   const bookmark = await readBookmark(page);
+   // One attempt can win the race by luck.
+   for (let attempt = 0; attempt < 5; attempt += 1) {
+      await openSite(context, page, "/rooster", { startsAtOnce: true, keepsRooster: true });
+      await page.evaluate(bookmark);
+      await expect(getFound(page)).toBeVisible({ timeout: 3_000 });
+   }
+});
+
+test("Cancel takes everything back, and a second click starts over", async ({ page, context }) => {
+   await routeServer(context, page, null);
+   const bookmark = await readBookmark(page);
+   await openSite(context, page, "/home", { copyDelayMs: 1_000 });
+   await page.evaluate(bookmark);
+   await page.evaluate(bookmark);
+   await expect(page.getByText("Getting your token...")).toHaveCount(1);
+   await expect(page.locator("iframe")).toHaveCount(1);
+   await page.getByRole("button", { name: "Cancel" }).click();
+   await expect(page.getByText("Getting your token...")).toHaveCount(0);
+   await expectCleanSite(page, "/home");
+
+   await page.evaluate(bookmark);
+   await expect(getFound(page)).toBeVisible();
+   await page.evaluate(bookmark);
+   await expect(getFound(page)).toHaveCount(0);
+   await expect(getFound(page)).toHaveCount(1);
+   await expectCleanSite(page, "/home");
+});
+
 test("the bookmark asks before it replaces a saved token", async ({ page, context }) => {
    const server = await routeServer(context, page, null);
    const bookmark = await readBookmark(page);
    await context.unrouteAll();
    const saved = await routeServer(context, page, DEFAULT_SCHOOL);
-   await openSite(context, page, SCHOOL);
+   await openSite(context, page);
    await page.evaluate(bookmark);
-   await page.getByRole("button", { name: "Rooster" }).click();
    const [app] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: "Send", exact: true }).click()]);
    const question = getDialog(app, "Replace your saved token?");
    await expect(question.getByText("You have one for mborijnland. The new one is for ma.")).toBeVisible();
@@ -136,7 +304,7 @@ test("the bookmark asks before it replaces a saved token", async ({ page, contex
 test("the bookmark does nothing outside OSIRIS, and no other site can hand over a token", async ({ page, context, baseURL }) => {
    const server = await routeServer(context, page, null);
    const bookmark = await readBookmark(page);
-   await openSite(context, page, "ma.osiris-student.nl.attacker.test");
+   await openSite(context, page, "/rooster", {}, "ma.osiris-student.nl.attacker.test");
    await page.evaluate(bookmark);
    await expect(page.getByText("This isn't OSIRIS.")).toBeVisible();
    await page.getByRole("button", { name: "Rooster" }).click();

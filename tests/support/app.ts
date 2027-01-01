@@ -12,7 +12,10 @@ export const test = base.extend<{ appHarness: undefined }>({
    appHarness: [
       async ({ page }, use) => {
          const errors: string[] = [];
-         page.on("pageerror", (error) => errors.push(error.stack ?? error.message));
+         page.on("pageerror", (error) => {
+            // WebKit also reports a look at a frame of another site here, which throws nothing.
+            if (!error.message.includes("Blocked a frame at")) errors.push(error.stack ?? error.message);
+         });
          page.on("console", (message) => {
             if (message.type() === "error" && /Cannot update a component|Maximum update depth|Each child in a list should/.test(message.text()))
                errors.push(message.text());

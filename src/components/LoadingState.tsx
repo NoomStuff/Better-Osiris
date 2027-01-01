@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { getSchoolName } from "../../shared/school";
+import { TIMETABLE_PAGE } from "../../shared/timetableRequest";
 import { useSchoolChoice } from "../hooks/useSchoolChoice";
 import { useOsirisTokenSettings } from "../hooks/useOsirisTokenSettings";
 import { readClipboard } from "../lib/clipboard";
@@ -192,7 +193,7 @@ export function BearerTokenState({ token, status, failedSchool, onTokenChange, o
                   How to get your token
                </a>
                {choice.school && !hasBookmark ? (
-                  <a className="link" href={`https://${choice.school}`} target="_blank" rel="noreferrer">
+                  <a className="link" href={`https://${choice.school}${TIMETABLE_PAGE}`} target="_blank" rel="noreferrer">
                      Open OSIRIS
                   </a>
                ) : null}

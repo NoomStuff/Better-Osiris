@@ -1,5 +1,5 @@
 import { getSchoolHostPattern, parseSchool } from "../../shared/school";
-import { TIMETABLE_PATH } from "../../shared/timetableRequest";
+import { TIMETABLE_PAGE, TIMETABLE_PATH } from "../../shared/timetableRequest";
 import type { OsirisAccess } from "../../shared/weeks";
 import { grabToken } from "./tokenBookmarkScript";
 
@@ -13,6 +13,7 @@ export function buildTokenBookmark(appOrigin: string, ownHosts: readonly string[
       app: appOrigin,
       hosts: getSchoolHostPattern(ownHosts),
       timetable: TIMETABLE_PATH,
+      page: TIMETABLE_PAGE,
       hash: BOOKMARK_HASH,
       ready: BOOKMARK_READY,
       message: TOKEN_MESSAGE,

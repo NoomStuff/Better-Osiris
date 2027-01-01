@@ -1,4 +1,5 @@
 import { useCallback, useMemo, type ReactNode } from "react";
+import { TIMETABLE_PAGE } from "../../shared/timetableRequest";
 import { notifyWarning } from "../lib/notyf";
 import { buildTokenBookmark } from "../lib/tokenBookmark";
 import "./TokenSetup.css";
@@ -40,7 +41,7 @@ export function TokenSetup({ school, ownHosts, schoolButton }: TokenSetupProps) 
          <li>
             <p>
                {school ? (
-                  <a className="link" href={`https://${school}`} target="_blank" rel="noreferrer">
+                  <a className="link" href={`https://${school}${TIMETABLE_PAGE}`} target="_blank" rel="noreferrer">
                      Open OSIRIS
                   </a>
                ) : (

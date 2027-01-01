@@ -5,6 +5,8 @@ interface GrabOptions {
    hosts: string;
    /** Matches the path of timetable requests. The token of any other request may not open the timetable. */
    timetable: string;
+   /** The path of the page that loads the timetable. */
+   page: string;
    hash: string;
    ready: string;
    message: string;
@@ -12,11 +14,14 @@ interface GrabOptions {
 
 /**
  * Runs on the OSIRIS page after a press on the bookmark. It is copied as source text, so it can't use anything outside itself.
- * It reads the bearer header of the page's next timetable request, then waits for a second press before the token goes anywhere.
+ * It gets the site to load the timetable and reads the bearer header of that request, then waits for a second press before the
+ * token goes anywhere. OSIRIS loads five weeks at once, so an open Rooster page may not load anything for a while.
  */
 export function grabToken(options: GrabOptions) {
    const PANEL_ID = "better-osiris-token";
-   document.getElementById(PANEL_ID)?.remove();
+   const previous = document.getElementById(PANEL_ID);
+   previous?.dispatchEvent(new Event("close"));
+   previous?.remove();
 
    // Style properties set from script pass a strict style policy; a style tag or attribute would not.
    const add = (parent: HTMLElement, tag: string, text: string, style: Record<string, string>) => {
@@ -43,9 +48,7 @@ export function grabToken(options: GrabOptions) {
       pointerEvents: "none",
    });
    panel.id = PANEL_ID;
-   // On the Rooster page already, clicking Rooster may load nothing.
-   const instruction = /\/rooster\b/i.test(location.pathname + location.hash) ? "Now go to another week." : "Now click Rooster.";
-   const text = add(panel, "div", instruction, { marginBottom: "12px" });
+   const text = add(panel, "div", "Getting your token...", { marginBottom: "12px" });
    text.setAttribute("role", "status");
    const buttons = add(panel, "div", "", { display: "flex", gap: "8px" });
    const addButton = (label: string, isPrimary: boolean, onClick: () => void) => {
@@ -68,24 +71,20 @@ export function grabToken(options: GrabOptions) {
       return;
    }
 
-   const originalFetch = Reflect.get(window, "fetch");
-   const xhr = XMLHttpRequest.prototype as unknown as Record<"open" | "setRequestHeader", (...args: string[]) => void>;
-   const { open, setRequestHeader } = xhr;
-   const urls = new WeakMap<XMLHttpRequest, string>();
-   let isListening = true;
-   const stopListening = () => {
-      if (!isListening) return;
-      isListening = false;
-      window.fetch = originalFetch;
-      xhr.open = open;
-      xhr.setRequestHeader = setRequestHeader;
+   let isFound = false;
+   const cleanups: (() => void)[] = [];
+   /** Takes back everything done to the page to find a token. */
+   const stopLooking = () => {
+      for (const cleanup of cleanups.splice(0)) cleanup();
    };
    let stopSending: () => void = () => undefined;
    const close = () => {
-      stopListening();
+      isFound = true;
+      stopLooking();
       stopSending();
       panel.remove();
    };
+   panel.addEventListener("close", close);
 
    const send = (token: string) => {
       stopSending();
@@ -115,29 +114,123 @@ export function grabToken(options: GrabOptions) {
       );
    };
 
-   const inspect = (url: string, name: string, value: string | null) => {
-      if (!isListening || name.toLowerCase() !== "authorization" || !value || !/^Bearer /i.test(value)) return;
-      const { origin, pathname } = new URL(url, location.href);
+   const inspect = (view: Window, url: string, value: string | null) => {
+      if (isFound || !value || !/^Bearer /i.test(value)) return;
+      const { origin, pathname } = new URL(url, view.document.baseURI);
       if (origin !== location.origin || !new RegExp(options.timetable, "i").test(pathname)) return;
-      stopListening();
+      isFound = true;
+      // The page is in the middle of its request, and cleaning up may take that page away.
+      setTimeout(stopLooking);
       text.textContent = "Got it. Send it to Better Osiris?";
       buttons.replaceChildren();
       addButton("Send", true, () => send(value));
       addButton("Copy", false, () => copy(value));
       addButton("Cancel", false, close);
    };
-   xhr.open = function (this: XMLHttpRequest, ...args) {
-      urls.set(this, String(args[1]));
-      Reflect.apply(open, this, args);
+   const listen = (view: Window & typeof globalThis) => {
+      const originalFetch = Reflect.get(view, "fetch");
+      const xhr = view.XMLHttpRequest.prototype as unknown as Record<"open" | "setRequestHeader", (...args: string[]) => void>;
+      const { open, setRequestHeader } = xhr;
+      const urls = new WeakMap<XMLHttpRequest, string>();
+      xhr.open = function (this: XMLHttpRequest, ...args) {
+         urls.set(this, String(args[1]));
+         Reflect.apply(open, this, args);
+      };
+      xhr.setRequestHeader = function (this: XMLHttpRequest, name = "", value = "") {
+         Reflect.apply(setRequestHeader, this, [name, value]);
+         if (name.toLowerCase() === "authorization") inspect(view, urls.get(this) ?? "", value);
+      };
+      view.fetch = (input, init) => {
+         const request = input instanceof view.Request ? input : { url: input.toString(), headers: undefined };
+         inspect(view, request.url, new Headers(init?.headers ?? request.headers).get("authorization"));
+         return originalFetch(input, init);
+      };
+      return () => {
+         view.fetch = originalFetch;
+         xhr.open = open;
+         xhr.setRequestHeader = setRequestHeader;
+      };
    };
-   xhr.setRequestHeader = function (this: XMLHttpRequest, name = "", value = "") {
-      Reflect.apply(setRequestHeader, this, [name, value]);
-      inspect(urls.get(this) ?? "", name, value);
+
+   const wait = (ms: number, next: () => void) => {
+      const timer = setTimeout(() => {
+         if (!isFound) next();
+      }, ms);
+      cleanups.push(() => clearTimeout(timer));
    };
-   window.fetch = (input, init) => {
-      const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-      inspect(input instanceof Request ? input.url : input.toString(), "authorization", headers.get("authorization"));
-      return originalFetch(input, init);
+   const isOnTimetable = () => location.pathname.toLowerCase().startsWith(options.page);
+   const askUser = () => {
+      text.textContent = isOnTimetable()
+         ? "Almost. Keep going to the next week until I have it, five times at most."
+         : "Almost. Click Rooster. If nothing happens, keep going to the next week.";
    };
+   let hasRevisited = false;
+   /** Leaves the timetable and comes back within the page that is already open. */
+   const revisit = () => {
+      if (hasRevisited || isFound) return;
+      hasRevisited = true;
+      const start = location.href;
+      const visit = (address: string) => {
+         history.replaceState(history.state, "", address);
+         dispatchEvent(new PopStateEvent("popstate", { state: history.state as unknown }));
+      };
+      const goBack = () => {
+         if (location.href !== start) visit(start);
+      };
+      cleanups.push(goBack);
+      if (isOnTimetable()) visit("/home");
+      wait(500, () => {
+         visit(options.page);
+         wait(2_500, () => {
+            cleanups.splice(cleanups.indexOf(goBack), 1);
+            goBack();
+            askUser();
+         });
+      });
+   };
+   /** Opens the timetable in a second, invisible copy of the site. */
+   const openCopy = () => {
+      const frame = add(document.body, "iframe", "", {
+         position: "fixed",
+         inset: "0",
+         width: "100%",
+         height: "100%",
+         border: "0",
+         // A frame that isn't drawn at all may get no animation frames, which the site could be waiting for.
+         opacity: "0",
+         pointerEvents: "none",
+      }) as HTMLIFrameElement;
+      frame.inert = true;
+      // Without allow-top-navigation, the copy can't send the whole tab elsewhere.
+      frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+      frame.src = options.page;
+      let known: unknown;
+      // The frame can get a new window while it loads, and again after a detour past a login.
+      const look = () => {
+         const view = frame.contentDocument && (frame.contentWindow as (Window & typeof globalThis) | null);
+         if (!view) {
+            // The site refuses to be framed, or wants a login from another site first.
+            clearInterval(timer);
+            frame.remove();
+            revisit();
+         } else if (view.XMLHttpRequest.prototype !== known) {
+            known = view.XMLHttpRequest.prototype;
+            listen(view);
+         }
+      };
+      const timer = setInterval(look);
+      look();
+      // The empty page makes way for the real one right after this, mostly before any script of the real one runs.
+      frame.contentWindow?.addEventListener("pagehide", () => setTimeout(look));
+      cleanups.push(() => {
+         clearInterval(timer);
+         frame.remove();
+      });
+   };
+
+   cleanups.push(listen(window));
    addButton("Cancel", false, close);
+   openCopy();
+   // A slow copy stays open, so it can still be the first to succeed.
+   wait(5_000, revisit);
 }
