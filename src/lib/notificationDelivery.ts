@@ -167,7 +167,7 @@ export function isNotificationExpired(notification: Pick<Notification, "data">, 
 
 let workerRegistration: Promise<ServiceWorkerRegistration> | undefined;
 
-function getWorkerRegistration() {
+export function getWorkerRegistration() {
    workerRegistration ??= (async () => {
       let timeout: ReturnType<typeof setTimeout> | undefined;
       try {

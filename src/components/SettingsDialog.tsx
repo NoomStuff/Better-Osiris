@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from "react";
 import { useHorizontalSwipe, type SwipeDirection, type SwipeHandlers } from "../hooks/useHorizontalSwipe";
 import { springBack } from "../lib/motion";
+import { isBrowserBesideHomeScreen } from "../lib/device";
 import { getAlertPermission } from "../lib/notificationDelivery";
 import { needsTokenAttention, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import type { IsoWeekday } from "../lib/date";
@@ -34,7 +35,7 @@ interface SettingsDialogProps {
 
 type SettingsTabId = "timetable" | "theme" | "alerts" | "access" | "dev";
 
-const HAS_ALERTS = getAlertPermission() !== "unsupported";
+const HAS_ALERTS = getAlertPermission() !== "unsupported" || isBrowserBesideHomeScreen();
 
 const SETTINGS_TABS: readonly SettingsTab<SettingsTabId>[] = [
    { id: "timetable", label: "Timetable", icon: "fa-solid fa-calendar-days" },

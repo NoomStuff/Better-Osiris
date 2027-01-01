@@ -1,5 +1,5 @@
 import { shiftCalendarDate } from "../../shared/calendar";
-import { getZoneDateFormatter } from "../../shared/timeZone";
+import { getZoneDateFormatter, getZoneParts, resolveWallTime } from "../../shared/timeZone";
 import { getRosterTimeZone } from "./rosterTimeZone";
 
 interface RosterFormatters {
@@ -8,7 +8,6 @@ interface RosterFormatters {
    monthDayLabel: Intl.DateTimeFormat;
    fullDayLabel: Intl.DateTimeFormat;
    timeLabel: Intl.DateTimeFormat;
-   dayParts: Intl.DateTimeFormat;
    dateKey: Intl.DateTimeFormat;
 }
 
@@ -36,16 +35,6 @@ function createFormatters(timeZone: string): RosterFormatters {
       monthDayLabel: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone }),
       fullDayLabel: new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone }),
       timeLabel: new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone }),
-      dayParts: new Intl.DateTimeFormat("en-CA", {
-         timeZone,
-         year: "numeric",
-         month: "2-digit",
-         day: "2-digit",
-         hour: "2-digit",
-         minute: "2-digit",
-         second: "2-digit",
-         hourCycle: "h23",
-      }),
       dateKey: getZoneDateFormatter(timeZone),
    };
 }
@@ -70,8 +59,7 @@ export function parseLocalDateTime(isoDateTime: string) {
    const { instants } = getZone();
    let instant = instants.get(isoDateTime);
    if (instant === undefined) {
-      const hasTimeZone = /T.*(Z|[+-]\d{2}:\d{2})$/.test(isoDateTime);
-      instant = hasTimeZone ? Date.parse(isoDateTime) : resolveWallTime(Date.parse(`${isoDateTime}Z`));
+      instant = resolveWallTime(isoDateTime, getRosterTimeZone());
       instants.set(isoDateTime, instant);
    }
    return new Date(instant);
@@ -94,7 +82,7 @@ export function formatWeekTitle(startIso: string, endIso: string, weekNumber: nu
 }
 
 export function getMinutesFromMidnight(date: Date) {
-   const { hour, minute } = getRosterZoneParts(date);
+   const { hour, minute } = getZoneParts(date.getTime(), getRosterTimeZone());
    return hour * 60 + minute;
 }
 
@@ -114,23 +102,4 @@ export function getIsoWeekday(isoDate: string): IsoWeekday {
 
 export function formatClock(minutes: number) {
    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-}
-
-/** Takes the wall time as if it were UTC. The second pass corrects times close to a daylight saving change. */
-function resolveWallTime(wallTimeAsUtc: number) {
-   const firstGuess = wallTimeAsUtc - getZoneOffset(wallTimeAsUtc);
-   return wallTimeAsUtc - getZoneOffset(firstGuess);
-}
-
-function getZoneOffset(instant: number) {
-   const { year, month, day, hour, minute, second } = getRosterZoneParts(new Date(instant));
-   return Date.UTC(year, month - 1, day, hour, minute, second) - instant;
-}
-
-function getRosterZoneParts(date: Date) {
-   const parts = { year: 0, month: 0, day: 0, hour: 0, minute: 0, second: 0 };
-   for (const { type, value } of getZone().formatters.dayParts.formatToParts(date)) {
-      if (type in parts) parts[type as keyof typeof parts] = Number(value);
-   }
-   return parts;
 }

@@ -22,6 +22,7 @@ const child = spawn(process.execPath, ["--preload", path.resolve("tests/support/
       PORT: String(port),
       COOKIE_SECRET: "smoke-only-secret-at-least-thirty-two-characters",
       BEARER_TOKEN: "",
+      QSTASH_TOKEN: "",
       OSIRIS_ROSTER_URL: "https://smoke.osiris.test/roster",
       ROSTER_TIME_ZONE: "Europe/Amsterdam",
    },
@@ -70,6 +71,9 @@ try {
    const unknown = await fetch(base + "/api/unknown/route");
    assert.equal(unknown.status, 404);
    assert.equal(((await unknown.json()) as { error: string }).error, "API route not found.");
+   assert.deepEqual(await (await fetch(base + "/api/alerts")).json(), { publicKey: null }, "Without a scheduler the app has to alert on its own");
+   const forged = await fetch(base + "/api/alerts/send", { method: "POST", body: JSON.stringify({ wakeUp: "forged" }) });
+   assert.equal(forged.status, 400);
    const invalid = await fetch(base + "/api/settings/osiris-token", { method: "PUT", headers: { "Content-Type": "application/json" }, body: "{" });
    assert.equal(invalid.status, 400);
    assert.match(invalid.headers.get("cache-control") ?? "", /private, no-store/);

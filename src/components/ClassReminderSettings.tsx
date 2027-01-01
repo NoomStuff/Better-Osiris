@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAlertPreference } from "../hooks/useAlertPreference";
 import { CLASS_REMINDER_ALERTS } from "../lib/notificationDelivery";
-import { REMINDER_MINUTES_KEY, getReminderMinutes } from "../lib/classReminders";
+import { REMINDER_MINUTES_KEY, getReminderMinutes } from "../lib/reminderMinutes";
 import { writeBrowserStorage } from "../lib/browserStorage";
 import { ToggleSwitch } from "./ToggleSwitch";
 import { NumberField } from "./NumberField";
