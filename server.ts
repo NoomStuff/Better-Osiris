@@ -7,6 +7,7 @@ import { isProduction, validateServerConfiguration } from "./api/_lib/osirisConf
 import { HTTPS_ONLY_HEADERS, SECURITY_HEADERS } from "./api/_lib/security.js";
 import rosterConfig from "./api/roster/config.js";
 import rosterWeeks from "./api/roster/weeks.js";
+import handover from "./api/settings/handover.js";
 import osirisToken from "./api/settings/osiris-token.js";
 
 const app = express();
@@ -23,6 +24,7 @@ app.use((_req, res, next) => {
 
 app.all("/api/roster/config", rosterConfig);
 app.all("/api/roster/weeks", rosterWeeks);
+app.all("/api/settings/handover", handover);
 app.all("/api/settings/osiris-token", osirisToken);
 app.all("/api/{*path}", handleUnknownApiRoute);
 

@@ -1,4 +1,4 @@
-import { clearOsirisToken, fetchOsirisTokenSettings, saveOsirisToken } from "../api/settings";
+import { clearOsirisToken, fetchOsirisTokenSettings, redeemHandover, saveOsirisToken } from "../api/settings";
 import { parseSchool } from "../../shared/school";
 import type { OsirisAccess, OsirisTokenSettings, WeekBatch } from "../../shared/weeks";
 import { readBrowserStorage, writeBrowserStorage } from "./browserStorage";
@@ -157,6 +157,7 @@ async function mutate(run: () => Promise<OsirisTokenSettings & { verifiedBatch?:
    }
 }
 export const saveSessionAccess = (access: OsirisAccess) => mutate(() => saveOsirisToken(access));
+export const redeemSessionHandover = (code: string) => mutate(() => redeemHandover(code));
 export async function clearSessionToken() {
    const school = getTokenSchool(state);
    await mutate(clearOsirisToken);

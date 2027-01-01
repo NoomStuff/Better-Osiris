@@ -29,6 +29,14 @@ export interface OsirisTokenSaveResult extends OsirisTokenSettings {
    verifiedBatch: WeekBatch;
 }
 
+/** Opens the timetable of this device on another one, for a few minutes. */
+export interface Handover {
+   link: string;
+   /** The link as a QR code, in SVG. */
+   image: string;
+   expiresInMs: number;
+}
+
 export type SourceClassStatus = "scheduled" | "cancelled";
 export type ClassStatus = SourceClassStatus | "added" | "changed";
 

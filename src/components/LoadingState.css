@@ -69,6 +69,10 @@
    width: min(27.5rem, 100%);
 }
 
+.roster-overlay-state__form:has(.token-setup) {
+   width: min(32rem, 100%);
+}
+
 .roster-overlay-state__links {
    display: flex;
    flex-wrap: wrap;

@@ -1,0 +1,78 @@
+.handover-panel {
+   --panel-width: 27rem;
+}
+
+.handover-panel .overlay-panel__card {
+   max-height: 94dvh;
+}
+
+.handover-panel__body {
+   display: grid;
+   align-content: start;
+   grid-auto-rows: max-content;
+   gap: 1rem;
+   padding: 1.25rem var(--panel-gutter);
+   overflow-y: auto;
+   color: var(--text-dim);
+   font-size: 0.875rem;
+}
+
+.handover-panel__body p {
+   margin: 0;
+}
+
+/* A camera needs dark on light, whatever the theme. */
+.handover-panel__code {
+   display: grid;
+   place-items: center;
+   width: min(100%, 54dvh);
+   margin-inline: auto;
+   border-radius: var(--card-radius);
+   background: white;
+   aspect-ratio: 1;
+   overflow: hidden;
+}
+
+.handover-panel__code > * {
+   grid-area: 1 / 1;
+}
+
+.handover-panel__code > img {
+   width: 100%;
+   transition:
+      opacity 220ms ease-out,
+      filter 220ms ease-out;
+}
+
+.handover-panel__code[data-usable="false"] > img {
+   filter: blur(6px);
+   opacity: 0.25;
+}
+
+.handover-panel__code > .button {
+   --btn-bg: hsl(232 18% 14%);
+   --btn-bg-hover: hsl(232 18% 22%);
+   --btn-text: white;
+}
+
+.handover-panel__code > .spinner {
+   color: hsl(232 18% 14%);
+   font-size: 2rem;
+}
+
+.handover-panel__actions {
+   display: flex;
+   flex-wrap: wrap;
+   align-items: center;
+   justify-content: space-between;
+   gap: 0.75rem;
+   font-variant-numeric: tabular-nums;
+}
+
+/* A phone can't scan its own screen, so its link comes first. */
+@media (pointer: coarse) {
+   .handover-panel__code {
+      order: 1;
+      width: min(100%, 36dvh);
+   }
+}

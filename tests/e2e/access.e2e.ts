@@ -293,7 +293,7 @@ test("settings keeps a rejected token editable", async ({ page }) => {
    rejectRosterRequest = true;
    await settings.getByRole("button", { name: "Save" }).click();
 
-   await expect(settings.getByText("This token doesn't work at mborijnland. Paste a new one or check your school.")).toBeVisible();
+   await expect(settings.getByText("This token doesn't work at mborijnland. Copy one from the Rooster page, or check your school.")).toBeVisible();
    await expect(tokenInput).toHaveValue("Bearer rejected-replacement");
    await expect(settings.getByRole("button", { name: "Paste token" })).toBeEnabled();
    await tokenInput.press("End");
@@ -360,7 +360,7 @@ test("an expired saved token keeps the timetable, stops polling and asks for a f
 
    clipboard.set("Bearer still-the-expired-token");
    await warning.getByRole("button", { name: "Paste token" }).click();
-   await expect(settings.getByText("This token doesn't work at mborijnland. Paste a new one or check your school.")).toBeVisible();
+   await expect(settings.getByText("This token doesn't work at mborijnland. Copy one from the Rooster page, or check your school.")).toBeVisible();
    await settings.getByRole("button", { name: "Close settings" }).click();
    await expect(savedClass).toBeVisible();
 
@@ -408,7 +408,7 @@ test("missing bearer token shows an entry overlay without requesting roster data
 
    await page.goto("/");
 
-   await expect(page.getByRole("heading", { name: "Bearer token required" })).toBeVisible();
+   await expect(page.getByRole("heading", { name: "Add your timetable" })).toBeVisible();
    await expect(page.locator(".grid-shell")).toHaveAttribute("inert", "");
    await expect(page.getByRole("link", { name: "How to get your token" })).toHaveAttribute("href", OSIRIS_BEARER_TOKEN_HELP_URL);
    const tokenInput = page.getByLabel("Bearer token");
@@ -476,7 +476,7 @@ test("retries token settings instead of showing the entry form after a transient
 
    await page.goto("/");
 
-   await expect(page.getByRole("heading", { name: "Bearer token required" })).toHaveCount(0);
+   await expect(page.getByRole("heading", { name: "Add your timetable" })).toHaveCount(0);
    await expect(page.getByRole("button", { name: "SOURCE_TITLE_0_1" })).toBeVisible();
    expect(settingsRequestCount).toBeGreaterThan(1);
 });
@@ -655,16 +655,33 @@ test("a copied request needs no school link, and nothing else on the clipboard l
    expect(sent.filter((request) => /Hunter2|example\.com|session=private/.test(request))).toEqual([]);
 });
 
+test("a token from another page of OSIRIS is refused with the page it should come from", async ({ page }) => {
+   await page.route("**/api/settings/osiris-token", (route) =>
+      route.request().method() === "PUT"
+         ? route.fulfill({ status: 401, json: { code: "UPSTREAM_AUTH_FAILED", error: "OSIRIS answered 401.", retryable: false } })
+         : route.fulfill({ json: tokenSettings(false) })
+   );
+   const clipboard = await mockClipboard(page);
+   await page.goto("/");
+   clipboard.set(copyAsCurl(OTHER_SCHOOL).replace("/rooster", "/home"));
+   await page.getByRole("button", { name: "Paste token" }).click();
+   await expect(page.getByRole("heading", { name: "Wrong page in OSIRIS" })).toBeVisible();
+   await expect(page.getByText("Copy it from a request on the Rooster page.")).toBeVisible();
+   clipboard.set(copyAsCurl(OTHER_SCHOOL));
+   await page.getByRole("button", { name: "Paste token" }).click();
+   await expect(page.getByText("This token doesn't work at ma. Copy one from the Rooster page, or check your school.")).toBeVisible();
+});
+
 test("a failed save points at the school, which takes a name, a host or a link", async ({ page }) => {
    const saves = await routeNewUser(page);
    await page.goto("/");
    await page.getByLabel("Bearer token").fill(COPIED_TOKEN);
    const log = page.waitForEvent("console", (message) => message.text().includes("Couldn't save your bearer token."));
    await page.getByRole("button", { name: "Load timetable" }).click();
-   const details = (await log).text();
-   expect(details).toContain(`length: ${COPIED_TOKEN.length - "Bearer ".length}`);
+   const details = JSON.stringify(await Promise.all((await log).args().map((value) => value.jsonValue())));
+   expect(details).toContain(`"length":${COPIED_TOKEN.length - "Bearer ".length}`);
    expect(details).not.toContain("made-up");
-   await expect(page.getByText("This token doesn't work at mborijnland. Paste a new one or check your school.")).toBeVisible();
+   await expect(page.getByText("This token doesn't work at mborijnland. Copy one from the Rooster page, or check your school.")).toBeVisible();
 
    await page.getByRole("button", { name: "School: mborijnland" }).click();
    const school = page.getByRole("textbox", { name: "School" });

@@ -32,22 +32,23 @@ export function applyPrivateResponseHeaders(res: ServerResponse) {
    Object.entries(PRIVATE_RESPONSE_HEADERS).forEach(([name, value]) => res.setHeader(name, value));
 }
 
+/** Lets requests without an origin through, which is how scripts outside a browser call the API. */
 export function assertSameOrigin(req: IncomingMessage) {
-   const origin = req.headers.origin;
-   if (!origin) {
-      return;
-   }
+   if (req.headers.origin) requireSameOrigin(req);
+}
 
+/** Returns the address the app was opened on. */
+export function requireSameOrigin(req: IncomingMessage) {
    const forwardedProto = getFirstHeaderValue(req.headers["x-forwarded-proto"]);
-   const host = req.headers.host;
-   if (!host) {
+   const { host, origin } = req.headers;
+   if (!host || !origin) {
       throw invalidOriginError();
    }
 
    try {
       const expectedOrigin = new URL(`${forwardedProto ?? "http"}://${host}`).origin;
       if (new URL(origin).origin === expectedOrigin) {
-         return;
+         return expectedOrigin;
       }
    } catch {
       // Invalid origins are rejected below.

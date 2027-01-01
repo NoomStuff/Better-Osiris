@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { getSchoolName, readHost } from "../../shared/school";
 import type { SchoolChoice } from "../hooks/useSchoolChoice";
 import { getSchoolLink } from "../hooks/useSchoolLink";
-import { notifyError, notifySuccess } from "../lib/notyf";
+import { copyLink } from "../lib/clipboard";
 import { Button } from "./Button";
 import { TextField } from "./TextField";
 import "./SchoolPicker.css";
@@ -44,22 +44,12 @@ export function SchoolField({ choice, disabled, canShare, onEdit }: SchoolFieldP
    const { school, text, change } = choice;
    useEffect(() => inputRef.current?.select(), []);
 
-   const copyLink = async () => {
-      if (!school) return;
-      try {
-         await navigator.clipboard.writeText(getSchoolLink(school));
-         notifySuccess("Link copied.");
-      } catch (error) {
-         notifyError(null, "Couldn't copy the link.", true, error);
-      }
-   };
-
    return (
       <div className="school-field">
          <div className="token-form__label">
             <label htmlFor={inputId}>School</label>
             {canShare && school ? (
-               <button type="button" className="link" onClick={() => void copyLink()}>
+               <button type="button" className="link" onClick={() => void copyLink(getSchoolLink(school))}>
                   Copy link for a friend
                </button>
             ) : null}

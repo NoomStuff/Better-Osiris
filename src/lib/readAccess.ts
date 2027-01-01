@@ -1,14 +1,24 @@
+import { readHandoverHash } from "../../shared/handoverLink";
 import { parseSchool, readHost } from "../../shared/school";
+import { isOtherPage } from "../../shared/timetableRequest";
 import { readTokenClaims } from "../../shared/tokenClaims";
 import type { OsirisAccess } from "../../shared/weeks";
 
 type AccessReading =
    /** The school is null when nothing in the text names it. */
-   | { kind: "access"; token: string; school: OsirisAccess["school"] | null }
+   | {
+        kind: "access";
+        token: string;
+        school: OsirisAccess["school"] | null;
+        /** It was copied from a request of OSIRIS that isn't for the timetable, so it may not open that. */
+        isFromOtherPage?: true;
+     }
    /** Shortened with an ellipsis, split over lines or never closed, so sending it would only look like a wrong token. */
    | { kind: "incomplete" }
    /** A request to a site that isn't a known school, so its token is none of our business. */
    | { kind: "unknown-host"; host: string }
+   /** A link from a device that already has the timetable. Only the server can open its code. */
+   | { kind: "handover"; code: string }
    | { kind: "none" };
 
 /** Short enough for any real token, long enough to skip "bearer" in ordinary text. */
@@ -60,6 +70,8 @@ const WRAPPED = /[^\S\n]*\n[^\S\n]*(?!https?:|:?(?:[A-Z]*[a-z]+\d{0,2}|[A-Z]+\d?
  */
 export function readAccess(text: string, ownHosts: readonly string[]): AccessReading {
    const bare = text.trim();
+   const code = URL.canParse(bare) ? readHandoverHash(new URL(bare).hash) : null;
+   if (code) return { kind: "handover", code };
    const jwt = JWT.exec(bare)?.[1];
    if (jwt) return toReading(jwt, readIssuer(jwt, ownHosts));
    if (/^["']?eyJ[\w.…\s-]+["']?$/.test(bare) && (ELLIPSIS.test(bare) || bare.includes("\n"))) return { kind: "incomplete" };
@@ -67,6 +79,7 @@ export function readAccess(text: string, ownHosts: readonly string[]): AccessRea
    let requestAddress: string | null = null;
    let unknownHost: string | null = null;
    let latest: AccessReading | null = null;
+   let latestElsewhere: AccessReading | null = null;
    const parts = new RegExp(REQUEST_PARTS);
    for (let part = parts.exec(text); part; part = parts.exec(text)) {
       const [, address, host, quote, gap] = part;
@@ -78,10 +91,18 @@ export function readAccess(text: string, ownHosts: readonly string[]): AccessRea
       if (requestAddress === null) return toReading(token, token && readIssuer(token, ownHosts));
       const school = parseSchool(requestAddress, ownHosts);
       // Requests are copied oldest first, and only the newest token is sure to still work.
-      if (school) latest = toReading(token, school);
-      else unknownHost ??= readHost(requestAddress) ?? requestAddress;
+      if (school) {
+         const reading = toReading(token, school);
+         if (!isOtherPage(toUrl(requestAddress))) latest = reading;
+         else latestElsewhere = reading.kind === "access" ? { ...reading, isFromOtherPage: true } : reading;
+      } else unknownHost ??= readHost(requestAddress) ?? requestAddress;
    }
-   return latest ?? (unknownHost ? { kind: "unknown-host", host: unknownHost } : { kind: "none" });
+   return latest ?? latestElsewhere ?? (unknownHost ? { kind: "unknown-host", host: unknownHost } : { kind: "none" });
+}
+
+/** Takes the address of a request or only its host. */
+function toUrl(address: string) {
+   return new URL(/^https?:/i.test(address) ? address : `https://${address}`);
 }
 
 /** The whole token at `start`, undefined when part of it is missing, or null when this is ordinary text. */

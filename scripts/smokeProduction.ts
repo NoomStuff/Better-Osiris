@@ -144,9 +144,30 @@ try {
          assert.equal(friend.url(), `${base}/`);
          await friend.waitForFunction(() => navigator.serviceWorker.controller !== null);
       }
-      await friend.getByLabel("Bearer token", { exact: true }).fill("Bearer synthetic-second-token");
-      await friend.getByRole("button", { name: "Load timetable", exact: true }).click();
-      await expect(friend.locator(".grid-class").first()).toContainText("Second school class");
+      // The bookmark is the source text of a bundled function, so only a real build shows that it still runs on its own.
+      const bookmark = await friend.getByText("Send to Better Osiris").getAttribute("href");
+      const osiris = await friend.context().newPage();
+      await osiris.route("https://ma.osiris-student.nl/**", (route) => route.fulfill({ contentType: "text/html", body: "<button>Rooster</button>" }));
+      await osiris.goto("https://ma.osiris-student.nl/");
+      await osiris.evaluate(decodeURIComponent(bookmark?.replace("javascript:", "") ?? ""));
+      await osiris.evaluate(() => fetch("/student/osiris/student/rooster/per_week", { headers: { Authorization: "Bearer synthetic-second-token" } }));
+      const [friendApp] = await Promise.all([friend.context().waitForEvent("page"), osiris.getByRole("button", { name: "Send", exact: true }).click()]);
+      await expect(friendApp.locator(".grid-class").first()).toContainText("Second school class");
+      await friendApp.getByRole("button", { name: "Show the code" }).click();
+      const code = friendApp.getByRole("img", { name: "QR code with the link" });
+      await expect(code).toBeVisible();
+      assert.ok(await code.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth > 0)), "The security policy must allow the code");
+      const link = await friendApp.evaluate(async () => {
+         const response = await fetch("/api/settings/handover", { method: "POST" });
+         return ((await response.json()) as { link: string }).link;
+      });
+      const phone = await (await browser.newContext()).newPage();
+      await phone.goto(link);
+      assert.equal(phone.url(), `${base}/`);
+      await phone.getByRole("button", { name: "Yes, open it" }).click();
+      await expect(phone.locator(".grid-class").first()).toContainText("Second school class");
+      await phone.context().close();
+      assert.ok(!logs.includes("synthetic-second-token") && !logs.includes(link.split("#")[1] ?? link));
       await friend.context().close();
       await context.route(`${base}/**`, () => undefined);
       await page.reload({ waitUntil: "commit", timeout: 5000 });
@@ -161,7 +182,7 @@ try {
       await browser.close();
    }
    console.log(
-      "Production smoke passed: serving, private API contracts, verified token batch, a second school from a link, offline launch, public-only worker cache, and cleared-account privacy."
+      "Production smoke passed: serving, private API contracts, verified token batch, a second school from a link, the bookmark, moving to another device, offline launch, public-only worker cache, and cleared-account privacy."
    );
 } finally {
    await stopServer();

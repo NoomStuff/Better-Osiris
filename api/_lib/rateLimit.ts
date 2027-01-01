@@ -84,11 +84,16 @@ export function enforceRosterRateLimit(req: IncomingMessage, credential: Credent
    if (context) enforceRateLimit(req, "roster-session", 120, 60_000, context);
 }
 
-export function enforceTokenRateLimit(req: IncomingMessage, credential: Credential) {
+export function enforceTokenRateLimit(req: IncomingMessage, credential: Pick<Credential, "token" | "school">) {
    enforceRateLimit(req, "token-mutation-ip", 1000, 15 * 60_000);
    const context = getCredentialContext(credential);
    // Anonymous callers have no per-credential bucket, and every mutation validates their token
    // against live OSIRIS; without a tighter bucket the shared address cap is the only brake.
    if (context) enforceRateLimit(req, "token-mutation-session", 20, 15 * 60_000, context);
    else enforceRateLimit(req, "token-mutation-anonymous", 20, 15 * 60_000);
+}
+
+/** Codes are checked before OSIRIS hears about them, so guesses only need an abuse ceiling. */
+export function enforceHandoverRateLimit(req: IncomingMessage) {
+   enforceRateLimit(req, "handover-ip", 300, 15 * 60_000);
 }

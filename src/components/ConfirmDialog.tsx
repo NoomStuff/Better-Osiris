@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { OverlayPanel } from "./OverlayPanel";
 import { usePanelClose } from "../hooks/usePanelClose";
 import { Button } from "./Button";
@@ -7,18 +8,21 @@ interface ConfirmDialogProps {
    isOpen: boolean;
    title: string;
    detail: string;
-   confirmLabel: string;
+   children?: ReactNode;
+   confirmLabel?: string;
    cancelLabel?: string;
    variant?: "default" | "danger";
    isConfirming?: boolean;
    onCancel: () => void;
-   onConfirm: () => void;
+   /** Without it, the dialog only tells something. */
+   onConfirm?: () => void;
 }
 
 export function ConfirmDialog({
    isOpen,
    title,
    detail,
+   children,
    confirmLabel,
    cancelLabel = "Cancel",
    variant = "default",
@@ -45,13 +49,16 @@ export function ConfirmDialog({
       >
          <h2 id="confirm-dialog-title">{title}</h2>
          <p>{detail}</p>
+         {children}
          <div className="confirm-dialog__actions">
             <Button disabled={isConfirming} onClick={closePanel}>
                {cancelLabel}
             </Button>
-            <Button variant={variant === "danger" ? "danger" : "primary"} disabled={isConfirming} onClick={onConfirm}>
-               {isConfirming ? "Working..." : confirmLabel}
-            </Button>
+            {onConfirm ? (
+               <Button variant={variant === "danger" ? "danger" : "primary"} disabled={isConfirming} onClick={onConfirm}>
+                  {isConfirming ? "Working..." : confirmLabel}
+               </Button>
+            ) : null}
          </div>
       </OverlayPanel>
    );

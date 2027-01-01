@@ -5,6 +5,7 @@ import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PreferencesProvider } from "./hooks/PreferencesProvider";
 import { hideUpdateReload } from "./lib/appUpdates";
+import { watchHandoverLinks } from "./lib/incomingAccess";
 import { isAppScriptError } from "./lib/errorSource";
 import { attachHoverSupport } from "./lib/hoverSupport";
 import { attachKeyboardFocus } from "./lib/keyboardFocus";
@@ -36,6 +37,7 @@ if (!rootElement) {
    throw new Error("Root element #app not found.");
 }
 
+watchHandoverLinks();
 applyTheme(getStoredTheme());
 hideUpdateReload();
 attachKeyboardFocus();

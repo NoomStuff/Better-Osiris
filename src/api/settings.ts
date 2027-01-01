@@ -1,5 +1,5 @@
-import { MAX_WEEK_LIMIT, type OsirisAccess, type OsirisTokenSettings, type OsirisTokenSaveResult } from "../../shared/weeks";
-import { parseApiErrorPayload, parseOsirisTokenSettings, parseWeekBatch } from "../../shared/rosterValidation";
+import { MAX_WEEK_LIMIT, type Handover, type OsirisAccess, type OsirisTokenSettings, type OsirisTokenSaveResult } from "../../shared/weeks";
+import { parseApiErrorPayload, parseHandover, parseOsirisTokenSettings, parseWeekBatch } from "../../shared/rosterValidation";
 import { fetchWithTimeout, readJsonResponse } from "./fetch";
 
 export type { OsirisTokenSettings } from "../../shared/weeks";
@@ -10,18 +10,29 @@ export async function fetchOsirisTokenSettings(): Promise<OsirisTokenSettings> {
 }
 
 export async function saveOsirisToken(access: OsirisAccess): Promise<OsirisTokenSaveResult> {
-   const response = await fetchWithTimeout("/api/settings/osiris-token", {
-      method: "PUT",
-      headers: {
-         "Content-Type": "application/json",
-      },
-      body: JSON.stringify(access),
-   });
+   const result = await parseSaveResponse(await sendJson("/api/settings/osiris-token", access));
+   if (result.school !== access.school) throw new Error("The token was saved for another school.");
+   return result;
+}
 
+/** Seals the timetable of this device in a link for another one. */
+export async function createHandover(): Promise<Handover> {
+   return parseHandover(await readSettingsPayload(await fetchWithTimeout("/api/settings/handover", { method: "POST" })));
+}
+
+/** Opens a link from another device, which saves its timetable on this one. */
+export async function redeemHandover(code: string): Promise<OsirisTokenSaveResult> {
+   return parseSaveResponse(await sendJson("/api/settings/handover", { code }));
+}
+
+function sendJson(path: string, body: unknown) {
+   return fetchWithTimeout(path, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+}
+
+async function parseSaveResponse(response: Response): Promise<OsirisTokenSaveResult> {
    const payload = await readSettingsPayload(response);
    const settings = parseOsirisTokenSettings(payload);
    const verifiedBatch = parseWeekBatch((payload as Record<string, unknown>)["verifiedBatch"]);
-   if (settings.school !== access.school) throw new Error("The token was saved for another school.");
    if (verifiedBatch.contextId !== settings.contextId || verifiedBatch.offset !== 0 || verifiedBatch.limit !== MAX_WEEK_LIMIT) {
       throw new Error("The verified timetable does not match the saved token.");
    }
