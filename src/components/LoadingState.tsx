@@ -142,7 +142,7 @@ export function BearerTokenState({ token, status, failedSchool, onTokenChange, o
       else submit(text);
    };
    // Trying the same token again is pointless, so the button takes the next one.
-   const isDraftRejected = failedSchool !== null && status === "rejected";
+   const isDraftRejected = failedSchool !== null && (status === "rejected" || status === "expired");
    const schoolName = failedSchool ?? (choice.school ? getSchoolName(choice.school) : "");
 
    return (

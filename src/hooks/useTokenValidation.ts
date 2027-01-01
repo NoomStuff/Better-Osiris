@@ -11,17 +11,18 @@ type Validation =
    | { phase: "idle" }
    | { phase: "saving" }
    | { phase: "waiting"; revision: number }
-   | { phase: "failed"; school: string; reason: "rejected" | "wrong-school" | "unclear" | "osiris-down" | "save-unavailable"; revision: number };
+   | { phase: "failed"; school: string; reason: "rejected" | "expired" | "wrong-school" | "unclear" | "osiris-down" | "save-unavailable"; revision: number };
 
 const READING_PROBLEMS = {
    none: 'That isn\'t a bearer token. It has to start with "Bearer ".',
    incomplete: "This token is shortened or split over lines. Copy the whole token on one line.",
-   expired: "This token has expired. Copy a new one from OSIRIS.",
 };
 
-function getSaveFailure(error: unknown) {
+function getSaveFailure(error: unknown, hasExpired: boolean) {
    if (!(error instanceof OsirisTokenSettingsError)) return "save-unavailable";
    if (error.isSchoolUnknown) return "wrong-school";
+   // OSIRIS may accept a token past its expiry, so that only explains a rejection.
+   if (error.status === 401 && hasExpired) return "expired";
    if (error.isTokenRejected) return "rejected";
    if (error.code === "UPSTREAM_REFUSED") return "unclear";
    return error.code === "UPSTREAM_UNAVAILABLE" ? "osiris-down" : "save-unavailable";
@@ -69,14 +70,15 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
          setState({ phase: "waiting", revision: getSessionSnapshot().revision });
          return false;
       } catch (error) {
+         const details = describeToken(reading.token);
          setState({
             phase: "failed",
             school,
             revision: getSessionSnapshot().revision,
-            reason: getSaveFailure(error),
+            reason: getSaveFailure(error, details.hasExpired === true),
          });
          const isMalformed = error instanceof OsirisTokenSettingsError && error.status === 400 && !error.isSchoolUnknown;
-         notifyError(isMalformed ? error : "Couldn't save your bearer token.", undefined, true, error, describeToken(reading.token));
+         notifyError(isMalformed ? error : "Couldn't save your bearer token.", undefined, true, error, details);
          return true;
       }
    }, []);

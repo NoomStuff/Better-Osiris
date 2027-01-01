@@ -145,13 +145,16 @@ void it("uses the last request to the school", () => {
    assert.deepEqual(read(requests.join(" ;\n")), { kind: "access", token: "Bearer the-newer-made-up-token", school: SCHOOL });
 });
 
-void it("recognises an expired token, and describes any other without showing it", () => {
+void it("describes a token without showing it, and still reads an expired one", () => {
    const now = Math.floor(Date.now() / 1000);
-   const expired = jwt({ exp: now - 60 });
-   for (const text of [expired, `Bearer ${expired}`, `curl '${URL_TEXT}' -H 'authorization: Bearer ${expired}'`])
-      assert.deepEqual(read(text), { kind: "expired" });
-   const valid = jwt({ iss: "https://login.example/secret-path", exp: now + 600 });
-   assert.equal(read(valid).kind, "access");
-   assert.deepEqual(describeToken(`Bearer ${valid}`), { length: valid.length, isJwt: true, issuerHost: "login.example", hasExpired: false });
+   for (const [exp, hasExpired] of [
+      [now - 60, true],
+      [now + 600, false],
+      [undefined, null],
+   ] as const) {
+      const token = jwt({ iss: "https://login.example/secret-path", exp });
+      assert.deepEqual(read(token), { kind: "access", token: `Bearer ${token}`, school: null });
+      assert.deepEqual(describeToken(`Bearer ${token}`), { length: token.length, isJwt: true, issuerHost: "login.example", hasExpired });
+   }
    assert.deepEqual(describeToken("Bearer 12|madeUpTokenWithAPipe"), { length: 23, isJwt: false });
 });

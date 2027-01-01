@@ -7,7 +7,6 @@ type AccessReading =
    | { kind: "access"; token: string; school: OsirisAccess["school"] | null }
    /** Shortened with an ellipsis, split over lines or never closed, so sending it would only look like a wrong token. */
    | { kind: "incomplete" }
-   | { kind: "expired" }
    /** A request to a site that isn't a known school, so its token is none of our business. */
    | { kind: "unknown-host"; host: string }
    | { kind: "none" };
@@ -106,14 +105,7 @@ function readToken(text: string, start: number, quote: string | undefined, gap: 
 }
 
 function toReading(token: string | undefined, school: OsirisAccess["school"] | null | undefined): AccessReading {
-   if (!token) return { kind: "incomplete" };
-   return hasTokenExpired(token) ? { kind: "expired" } : { kind: "access", token: `Bearer ${token}`, school: school ?? null };
-}
-
-/** Null when the token doesn't say. */
-function hasTokenExpired(token: string) {
-   const expiry = readTokenClaims(token)?.["exp"];
-   return typeof expiry === "number" ? expiry * 1000 <= Date.now() : null;
+   return token ? { kind: "access", token: `Bearer ${token}`, school: school ?? null } : { kind: "incomplete" };
 }
 
 /** What can be logged about a token that didn't work, without any part of the token itself. */
@@ -121,8 +113,13 @@ export function describeToken(authorization: string) {
    const token = authorization.replace(/^Bearer /, "");
    const claims = readTokenClaims(token);
    if (!claims) return { length: token.length, isJwt: false };
-   const issuer = claims["iss"];
-   return { length: token.length, isJwt: true, issuerHost: typeof issuer === "string" ? readHost(issuer) : null, hasExpired: hasTokenExpired(token) };
+   const { iss, exp } = claims;
+   return {
+      length: token.length,
+      isJwt: true,
+      issuerHost: typeof iss === "string" ? readHost(iss) : null,
+      hasExpired: typeof exp === "number" ? exp * 1000 <= Date.now() : null,
+   };
 }
 
 /** The shortest text that reads back as the same token and school. */

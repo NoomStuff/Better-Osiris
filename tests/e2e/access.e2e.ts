@@ -690,6 +690,26 @@ test("a failed save points at the school, which takes a name, a host or a link",
    expect(saves.map((save) => save.school)).toEqual([DEFAULT_SCHOOL, "mediacollege.osiris-student.nl", OTHER_SCHOOL]);
 });
 
+test("a token past its expiry is still tried, and named as expired only when OSIRIS rejects it", async ({ page }) => {
+   const saves = await routeNewUser(page);
+   const clipboard = await mockClipboard(page);
+   const expired = `Bearer ${btoa('{"alg":"none"}')}.${btoa('{"exp":1000000000}')}.c2ln`.replaceAll("=", "");
+   clipboard.set(expired);
+   await page.goto("/");
+
+   await page.getByRole("button", { name: "Paste token" }).click();
+   await expect(page.getByRole("heading", { name: "Bearer token expired" })).toBeVisible();
+   await expect(page.getByText("Paste a new one to see your timetable.")).toBeVisible();
+
+   clipboard.set(`https://${OTHER_SCHOOL} ${expired}`);
+   await page.getByRole("button", { name: "Paste token" }).click();
+   await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
+   expect(saves).toEqual([
+      { token: expired, school: DEFAULT_SCHOOL },
+      { token: expired, school: OTHER_SCHOOL },
+   ]);
+});
+
 test("someone with a token keeps their school, whatever link they open, until a new token replaces it", async ({ page }) => {
    let school = DEFAULT_SCHOOL;
    await page.route("**/api/settings/osiris-token", async (route) => {

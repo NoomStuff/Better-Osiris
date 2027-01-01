@@ -52,7 +52,7 @@ export function RosterAccessSettings({
    const isCheckingToken = isTokenLoading || tokenValidationStatus === "checking";
    const canSaveToken = token.trim().length > 0 && !isCheckingToken;
    // Trying the same token again is pointless, so the button takes the next one.
-   const isDraftRejected = failedSchool !== null && tokenValidationStatus === "rejected";
+   const isDraftRejected = failedSchool !== null && (tokenValidationStatus === "rejected" || tokenValidationStatus === "expired");
    const schoolName = failedSchool ?? (choice.school ? getSchoolName(choice.school) : "");
    const detail =
       getSchoolProblem(tokenValidationStatus, schoolName, choice.isDefault) ??
