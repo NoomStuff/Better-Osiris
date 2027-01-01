@@ -61,9 +61,15 @@ export function createOsirisRoster({ searchParams }: URL) {
 
 type ApiHandler = (req: IncomingMessage, res: ServerResponse) => Promise<void>;
 
-/** Runs the handler behind a real HTTP server, so streams, headers and status codes behave as deployed. */
+/**
+ * Runs the handler behind a real HTTP server, so streams, headers and status codes behave as deployed.
+ * On Vercel a request has no socket anymore once its body has been read.
+ */
 export async function callApi(handler: ApiHandler, path: string, init?: RequestInit) {
-   const server = createServer((req, res) => void handler(req, res));
+   const server = createServer((req, res) => {
+      req.once("end", () => Object.defineProperty(req, "socket", { value: null }));
+      void handler(req, res);
+   });
    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
    try {
       const address = server.address();

@@ -1,4 +1,5 @@
 import type { IncomingMessage } from "node:http";
+import type { Socket } from "node:net";
 import { ApiError } from "./errors.js";
 import { getCredentialContext, type Credential } from "./credentials.js";
 import { getEnvValue } from "./osirisConfig.js";
@@ -39,7 +40,8 @@ export function clearRateLimitEntries() {
 }
 
 function getClientAddress(req: IncomingMessage) {
-   const { remoteAddress } = req.socket;
+   // Vercel takes the socket away once the body has been read.
+   const remoteAddress = (req.socket as Socket | null | undefined)?.remoteAddress;
 
    if (!trustsForwardedAddresses()) {
       return remoteAddress ?? "unknown";
