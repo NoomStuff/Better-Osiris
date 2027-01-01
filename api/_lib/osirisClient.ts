@@ -76,7 +76,7 @@ async function requestRoster(rosterUrl: string, offset: number, limit: number, t
       });
    });
 
-   if (!response.ok || !isJson(response)) throw toResponseError(response, redirected);
+   if (!response.ok || !isJson(response)) throw toResponseError(response, redirected, await readErrorCode(response));
    return parseOsirisRosterResponse(await readLimitedJson(response));
 }
 
@@ -94,13 +94,21 @@ async function fetchFromHost(address: string, token: string) {
    }
 }
 
+/** OSIRIS's own name for the problem. Anything but a short code could hold private data, so it stays out. */
+async function readErrorCode(response: Response) {
+   const challenge = /\berror="?([a-z_]{1,32})(?=["\s,]|$)/.exec(response.headers.get("www-authenticate") ?? "")?.[1];
+   if (challenge || !isJson(response)) return challenge ?? null;
+   const body = (await readLimitedJson(response).catch(() => null)) as { error?: unknown } | null;
+   return typeof body?.error === "string" && /^[a-z_]{1,32}$/.test(body.error) ? body.error : null;
+}
+
 /**
  * Gateways also answer 401 and 403, or redirect to a login page, while OSIRIS is down.
  * Only a 401 from the API itself counts as a rejected token: one in JSON, or one that names the token as invalid.
  */
-function toResponseError(response: Response, redirected: boolean) {
+function toResponseError(response: Response, redirected: boolean, errorCode: string | null) {
    const { status, headers } = response;
-   const message = `OSIRIS answered ${status}${isJson(response) ? "" : " without JSON"}${redirected ? " after a redirect" : ""}.`;
+   const message = `OSIRIS answered ${status}${isJson(response) ? "" : " without JSON"}${redirected ? " after a redirect" : ""}${errorCode ? ` (${errorCode})` : ""}.`;
 
    if (status < 500) {
       const namesInvalidToken = headers.get("www-authenticate")?.includes("invalid_token") === true;

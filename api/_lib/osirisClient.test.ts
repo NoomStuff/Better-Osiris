@@ -62,6 +62,22 @@ void describe("OSIRIS client", () => {
       }
    });
 
+   void it("passes on the error code of OSIRIS and nothing else it says", async () => {
+      const challenge = (value: string) => new Response(null, { status: 401, headers: { "WWW-Authenticate": value } });
+      const cases: [Response, string][] = [
+         [challenge('Bearer realm="x", error="invalid_token", error_description="private"'), "OSIRIS answered 401 without JSON (invalid_token)."],
+         [Response.json({ error: "token_expired", message: "private" }, { status: 401 }), "OSIRIS answered 401 (token_expired)."],
+         [Response.json({ error: "Bearer test-token" }, { status: 401 }), "OSIRIS answered 401."],
+         [Response.json({ error: "a".repeat(33) }, { status: 401 }), "OSIRIS answered 401."],
+         [Response.json(null, { status: 401 }), "OSIRIS answered 401."],
+         [new Response("{", { status: 401, headers: { "Content-Type": "application/json" } }), "OSIRIS answered 401."],
+      ];
+      for (const [response, message] of cases) {
+         globalThis.fetch = () => Promise.resolve(response);
+         await assert.rejects(fetchOsirisRosterWeeks(ROSTER_URL, 0, 1, "Bearer test-token"), { message });
+      }
+   });
+
    void it("sends the token along a redirect on the same host and never to another one", async () => {
       const roster = () => Response.json({ items: [{ startdatum: "2026-06-15", dagen: [] }], offset: 0 });
       const destinations: [string, string[]][] = [

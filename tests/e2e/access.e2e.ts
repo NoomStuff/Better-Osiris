@@ -631,6 +631,10 @@ test("a copied request needs no school link, and nothing else on the clipboard l
    clipboard.set("Hunter2-my-password");
    await paste.click();
    await expect(getToast(page, "That isn't a bearer token.")).toBeVisible();
+   clipboard.set("Bearer made-up-token-short…ened");
+   await paste.click();
+   await expect(getToast(page, "This token is shortened or split over lines.")).toBeVisible();
+
    clipboard.set(copyAsCurl("api.example.com"));
    await paste.click();
    await expect(getToast(page, "api.example.com isn't a supported school.")).toBeVisible();
@@ -655,7 +659,11 @@ test("a failed save points at the school, which takes a name, a host or a link",
    const saves = await routeNewUser(page);
    await page.goto("/");
    await page.getByLabel("Bearer token").fill(COPIED_TOKEN);
+   const log = page.waitForEvent("console", (message) => message.text().includes("Couldn't save your bearer token."));
    await page.getByRole("button", { name: "Load timetable" }).click();
+   const details = (await log).text();
+   expect(details).toContain(`length: ${COPIED_TOKEN.length - "Bearer ".length}`);
+   expect(details).not.toContain("made-up");
    await expect(page.getByText("This token doesn't work at mborijnland. Paste a new one or check your school.")).toBeVisible();
 
    await page.getByRole("button", { name: "School: mborijnland" }).click();

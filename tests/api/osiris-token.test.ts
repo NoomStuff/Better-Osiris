@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
+import { readAccessFromCookie } from "../../api/_lib/osirisTokenCookie";
 import handler from "../../api/settings/osiris-token";
 import { callApi, mockOsiris, resetApi, setApiEnvironment, toCookieHeader } from "../support/api";
 
@@ -33,6 +34,14 @@ void describe("/api/settings/osiris-token", () => {
       setApiEnvironment({ COOKIE_SECRET: "a-rotated-secret-that-is-at-least-32-characters" });
       const rotated = await call({ headers: { Cookie: toCookieHeader(cookie) } });
       assert.deepEqual(rotated.body, { hasCustomToken: false, hasBearerToken: false, contextId: null, ...SCHOOL });
+   });
+
+   void it("sends every character of the token to OSIRIS, also from the saved cookie", async () => {
+      const requests = mockOsiris();
+      const token = `Bearer ${String.fromCharCode(...Array.from({ length: 94 }, (_, index) => 0x21 + index))}`;
+      const saved = await save(token);
+      assert.equal(requests[0]?.authorization, token);
+      assert.equal(readAccessFromCookie(toCookieHeader(saved.headers.get("set-cookie")), process.env["COOKIE_SECRET"] ?? "")?.token, token);
    });
 
    void it("keeps cookies from before the school choice working under the same context", async () => {
