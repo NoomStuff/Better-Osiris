@@ -23,11 +23,15 @@ Anyway, this is heavily vibe coded, but I vibe code with class, so every detail 
 
 ## How it works
 
-You grab your own bearer token from the official OSIRIS Student site and slap it into the app. [Here's how to do that](https://youtu.be/MbcI61KIQbI) You can also paste a whole request from the network tab, copied as cURL or fetch. That names your school too.
+The app reads your timetable with your own bearer token from the official OSIRIS Student site. On a laptop you drag a bookmark to your bookmarks bar, click it in OSIRIS, and it sends the token over. You can also [find the token yourself](https://youtu.be/MbcI61KIQbI) and paste it, or paste a whole request from the network tab, copied as cURL or fetch. Take it from the Rooster page, because tokens from other pages may not open your timetable. All of these name your school too, except a bare token.
 
-Every school on `<school>.osiris-student.nl` works. Pick yours next to the token field, or open a link like `/?school=mborijnland`. Settings has a button to copy that link for a friend. It holds the school and never a token.
+Every school on `<school>.osiris-student.nl` works. Pick yours on the start screen, or open a link like `/?school=mborijnland`. Settings has a button to copy that link for a friend. It holds the school and never a token.
+
+The bookmark only runs on the OSIRIS site of a supported school. It reads the token from the next timetable request that site makes, and nothing leaves the page until you press Send or Copy. The app only takes a token from such a site, and asks before it replaces a saved one.
 
 The paste field and submission handle your token in frontend JavaScript. The server then stores it with your school in an encrypted HttpOnly cookie, so frontend JavaScript cannot read the saved credential back. Requests to OSIRIS happen server-side, and a token only goes to the school it was saved with.
+
+To use your timetable on another device of your own, open Settings, go to Access and choose Add a device. Scan the QR code or open the link there. It holds your token and school, encrypted by the server, which swaps it for that device's own cookie. It works for 5 minutes, for everyone who has it, because separate server instances can't remember that it was used. On an iPhone, adding the page to your home screen afterwards takes the login along (iOS 17.2 and later).
 
 ---
 
@@ -69,7 +73,7 @@ The upstream cache and rate limits belong to each server process. Separate serve
 
 | Variable                    | Description                                                                                                                                                                  |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `COOKIE_SECRET`*            | Long random value used to encrypt bearer tokens in browser cookies.                                                                                                          |
+| `COOKIE_SECRET`*            | Long random value used to encrypt bearer tokens in browser cookies and in links to other devices.                                                                            |
 | `OSIRIS_ROSTER_URL`*        | Full weekly roster endpoint of the default school, such as `https://mborijnland.osiris-student.nl/student/osiris/student/rooster/per_week`. Other schools use the same path. |
 | `OSIRIS_EXTRA_HOSTS`        | Hosts of schools that run OSIRIS Student on their own domain, separated by commas, such as `osiris.example.nl`. Only list hosts you trust with a token.                      |
 | `BEARER_TOKEN`              | Shared fallback token. Leave this unset on a public deployment so every user supplies their own token.                                                                       |

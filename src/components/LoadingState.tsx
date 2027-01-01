@@ -1,18 +1,21 @@
 import { useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { getSchoolName } from "../../shared/school";
 import { useSchoolChoice } from "../hooks/useSchoolChoice";
+import { useOsirisTokenSettings } from "../hooks/useOsirisTokenSettings";
 import { readClipboard } from "../lib/clipboard";
-import { getSchoolProblem, OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
+import { canDragToBookmarks, isAppleHomeScreenApp } from "../lib/device";
+import { getSchoolProblem, needsOtherToken, OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import { useClock } from "../hooks/useClock";
 import "./LoadingState.css";
 import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { SchoolButton, SchoolField } from "./SchoolPicker";
 import { TokenField } from "./TokenField";
+import { TokenSetup } from "./TokenSetup";
 
 interface WeekOverlayStateProps {
    title: string;
-   detail: string;
+   detail?: string | undefined;
    icon?: string | undefined;
    spinning?: boolean;
    role?: "alert" | "status" | undefined;
@@ -49,7 +52,7 @@ export function WeekOverlayState({ title, detail, icon, spinning = false, role, 
          {spinning ? <span className="spinner" /> : null}
          {icon ? <i className={icon} aria-hidden="true" /> : null}
          <h3>{title}</h3>
-         <p>{detail}</p>
+         {detail ? <p>{detail}</p> : null}
          {children}
       </div>
    );
@@ -86,16 +89,24 @@ export function ErrorLog({ children }: { children: string }) {
    );
 }
 
+/** A phone has no bookmarks bar and no room to dig through OSIRIS, so a computer goes first. */
+function getFirstStep() {
+   if (canDragToBookmarks()) return undefined;
+   const scan = "Add it on your laptop first, then scan the code with this phone. It's there under Settings, Access.";
+   return isAppleHomeScreenApp() ? `${scan} In the browser that opens, tap "Copy it for the app" and paste it here.` : scan;
+}
+
 export function BearerTokenState({ token, status, failedSchool, onTokenChange, onSubmit }: BearerTokenStateProps) {
    const choice = useSchoolChoice();
+   const { settings } = useOsirisTokenSettings();
    const [isSchoolOpen, setIsSchoolOpen] = useState(false);
    const tokenRef = useRef<HTMLInputElement>(null);
    const isChecking = status === "checking";
    const canSave = token.trim().length > 0 && !isChecking;
    const content = {
       required: {
-         title: "Bearer token required",
-         detail: "Paste your OSIRIS token, or a request copied as cURL.",
+         title: "Add your timetable",
+         detail: getFirstStep(),
       },
       checking: {
          title: "Checking bearer token",
@@ -108,6 +119,10 @@ export function BearerTokenState({ token, status, failedSchool, onTokenChange, o
       expired: {
          title: "Bearer token expired",
          detail: "Paste a new one to see your timetable.",
+      },
+      "wrong-page": {
+         title: "Wrong page in OSIRIS",
+         detail: "That token doesn't open your timetable. Copy it from a request on the Rooster page.",
       },
       "wrong-school": {
          title: "School not found",
@@ -141,9 +156,16 @@ export function BearerTokenState({ token, status, failedSchool, onTokenChange, o
       if (text === null) tokenRef.current?.focus();
       else submit(text);
    };
-   // Trying the same token again is pointless, so the button takes the next one.
-   const isDraftRejected = failedSchool !== null && (status === "rejected" || status === "expired");
+   // The button takes the next token.
+   const isDraftRejected = failedSchool !== null && needsOtherToken(status);
    const schoolName = failedSchool ?? (choice.school ? getSchoolName(choice.school) : "");
+
+   const needsNewToken = status === "required" || status === "wrong-school" || needsOtherToken(status);
+   const hasBookmark = needsNewToken && settings !== null && canDragToBookmarks();
+   const schoolButton = (
+      <SchoolButton school={choice.school} isOpen={isSchoolOpen} disabled={isChecking} onToggle={() => setIsSchoolOpen((wasOpen) => !wasOpen)} />
+   );
+   const schoolField = isSchoolOpen ? <SchoolField choice={choice} disabled={isChecking} canShare={false} onEdit={() => onTokenChange(token)} /> : null;
 
    return (
       <WeekOverlayState
@@ -154,11 +176,14 @@ export function BearerTokenState({ token, status, failedSchool, onTokenChange, o
          role={isChecking ? "status" : status === "required" ? undefined : "alert"}
       >
          <form className="roster-overlay-state__form" onSubmit={handleSubmit}>
+            {hasBookmark ? <TokenSetup school={choice.school} ownHosts={settings.ownHosts} schoolButton={schoolButton} /> : null}
+            {hasBookmark ? schoolField : null}
             <div className="roster-overlay-state__links">
+               {hasBookmark ? <span>Or paste your token from the Rooster page.</span> : null}
                <a className="link" href={OSIRIS_BEARER_TOKEN_HELP_URL} target="_blank" rel="noreferrer">
                   How to get your token
                </a>
-               {choice.school ? (
+               {choice.school && !hasBookmark ? (
                   <a className="link" href={`https://${choice.school}`} target="_blank" rel="noreferrer">
                      Open OSIRIS
                   </a>
@@ -180,11 +205,7 @@ export function BearerTokenState({ token, status, failedSchool, onTokenChange, o
                   <IconButton icon="fa-solid fa-paste" label="Paste token" variant="primary" disabled={isChecking} onClick={() => void paste()} />
                )}
             </div>
-            {isSchoolOpen ? (
-               <SchoolField choice={choice} disabled={isChecking} canShare={false} onEdit={() => onTokenChange(token)} />
-            ) : (
-               <SchoolButton school={choice.school} isOpen={false} disabled={isChecking} onToggle={() => setIsSchoolOpen(true)} />
-            )}
+            {hasBookmark ? null : (schoolField ?? schoolButton)}
          </form>
       </WeekOverlayState>
    );

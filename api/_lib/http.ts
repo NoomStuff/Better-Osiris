@@ -5,9 +5,9 @@ import { applyPrivateResponseHeaders } from "./security.js";
 
 const MAX_JSON_BODY_BYTES = 8 * 1024;
 
-type ApiMethod = "GET" | "PUT" | "DELETE";
+type ApiMethod = "GET" | "POST" | "PUT" | "DELETE";
 
-interface ApiResult {
+export interface ApiResult {
    payload: unknown;
    setCookie?: string;
 }

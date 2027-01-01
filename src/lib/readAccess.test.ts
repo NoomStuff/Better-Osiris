@@ -41,6 +41,11 @@ void it("takes a token without a request, and its issuer when that is a known sc
    for (const [iss, school] of issuers) assert.deepEqual(read(jwt({ iss })), { kind: "access", token: `Bearer ${jwt({ iss })}`, school }, String(iss));
 });
 
+void it("recognises a link from another device, and nothing that only looks like one", () => {
+   assert.deepEqual(read(" https://app.test/#move=a-made_up-code\n"), { kind: "handover", code: "a-made_up-code" });
+   for (const text of ["https://app.test/#move=", "https://app.test/?school=ma", "#move=a-made_up-code"]) assert.equal(read(text).kind, "none", text);
+});
+
 void it("refuses a request to a site that isn't a known school", () => {
    assert.deepEqual(read(`curl 'https://api.example.com/me' -H 'authorization: Bearer ${JWT}' -H 'referer: https://${SCHOOL}/'`), {
       kind: "unknown-host",
@@ -143,6 +148,20 @@ void it("uses the last request to the school", () => {
    const request = (token: string, host = SCHOOL) => `curl 'https://${host}/' -H 'authorization: Bearer ${token}'`;
    const requests = [request("the-older-made-up-token"), request("the-newer-made-up-token"), request("a-token-for-another-site", "api.example.com")];
    assert.deepEqual(read(requests.join(" ;\n")), { kind: "access", token: "Bearer the-newer-made-up-token", school: SCHOOL });
+});
+
+void it("prefers the last timetable request, and says when a token comes from another page", () => {
+   const request = (path: string, token: string, host = SCHOOL) => `curl 'https://${host}/student/osiris/${path}' -H 'authorization: Bearer ${token}'`;
+   const timetable = request("student/rooster/per_week?limit=5", "a-made-up-timetable-token");
+   const home = request("student/home/berichten", "a-made-up-home-page-token");
+   const other = request("student/rooster/per_week", "a-token-for-another-site", "api.example.com");
+   const fromTimetable = { kind: "access", token: "Bearer a-made-up-timetable-token", school: SCHOOL } as const;
+   const fromHome = { kind: "access", token: "Bearer a-made-up-home-page-token", school: SCHOOL, isFromOtherPage: true } as const;
+   const older = request("student/rooster/per_week", "the-older-timetable-token");
+   assert.deepEqual(read([older, home, timetable, home, other].join(" ;\n")), fromTimetable);
+   assert.deepEqual(read([older.replace("/rooster/", "/cijfers/"), home].join(" ;\n")), fromHome);
+   // A page that only has the word in its name isn't the timetable.
+   assert.deepEqual(read(request("student/roosterwensen", "a-made-up-home-page-token")), fromHome);
 });
 
 void it("describes a token without showing it, and still reads an expired one", () => {

@@ -5,9 +5,10 @@ import { useSchoolChoice } from "../hooks/useSchoolChoice";
 import { readClipboard } from "../lib/clipboard";
 import { clearSessionToken } from "../lib/sessionStore";
 import { notifyError, notifySuccess } from "../lib/notyf";
-import { getSchoolProblem, OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
+import { getSchoolProblem, needsOtherToken, OSIRIS_BEARER_TOKEN_HELP_URL, type OsirisTokenValidationStatus } from "../lib/osirisToken";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { HandoverPanel } from "./HandoverPanel";
 import { SchoolButton, SchoolField } from "./SchoolPicker";
 import { SettingsCard, SettingsItem } from "./SettingsCard";
 import { TokenField } from "./TokenField";
@@ -17,8 +18,9 @@ const TOKEN_DETAILS: Record<OsirisTokenValidationStatus, string> = {
    ready: "Your token is saved.",
    required: "Add a token to see your timetable.",
    checking: "Checking your token.",
-   rejected: "This token doesn't work. Paste a new one.",
+   rejected: "This token doesn't work. Copy a new one from the Rooster page.",
    expired: "Your token probably expired. Paste a new one.",
+   "wrong-page": "That token doesn't open your timetable. Copy it from a request on the Rooster page.",
    "wrong-school": "Check your school.",
    unclear: "OSIRIS is down or your token expired.",
    unavailable: "Your token is saved. Your timetable loads once OSIRIS is back.",
@@ -46,13 +48,14 @@ export function RosterAccessSettings({
    const tokenRef = useRef<HTMLInputElement>(null);
    const choice = useSchoolChoice();
    const [isSchoolOpen, setIsSchoolOpen] = useState(false);
+   const [isHandoverOpen, setIsHandoverOpen] = useState(false);
    const [isRemoveConfirmOpen, setIsRemoveConfirmOpen] = useState(false);
 
    const hasCustomToken = tokenSettings?.hasCustomToken === true;
    const isCheckingToken = isTokenLoading || tokenValidationStatus === "checking";
    const canSaveToken = token.trim().length > 0 && !isCheckingToken;
-   // Trying the same token again is pointless, so the button takes the next one.
-   const isDraftRejected = failedSchool !== null && (tokenValidationStatus === "rejected" || tokenValidationStatus === "expired");
+   // The button takes the next token.
+   const isDraftRejected = failedSchool !== null && needsOtherToken(tokenValidationStatus);
    const schoolName = failedSchool ?? (choice.school ? getSchoolName(choice.school) : "");
    const detail =
       getSchoolProblem(tokenValidationStatus, schoolName, choice.isDefault) ??
@@ -96,6 +99,7 @@ export function RosterAccessSettings({
       }
    }, []);
 
+   const closeHandover = useCallback(() => setIsHandoverOpen(false), []);
    const closeRemoveConfirm = useCallback(() => setIsRemoveConfirmOpen(false), []);
    const confirmClear = useCallback(() => void handleClear(), [handleClear]);
 
@@ -156,7 +160,15 @@ export function RosterAccessSettings({
                   </div>
                </form>
             </SettingsItem>
+            {hasCustomToken ? (
+               <SettingsItem
+                  title="Your other devices"
+                  detail="Open your timetable on your phone or another laptop."
+                  control={<Button onClick={() => setIsHandoverOpen(true)}>Add a device</Button>}
+               />
+            ) : null}
          </SettingsCard>
+         {isHandoverOpen ? <HandoverPanel onClose={closeHandover} /> : null}
 
          <ConfirmDialog
             isOpen={isRemoveConfirmOpen}

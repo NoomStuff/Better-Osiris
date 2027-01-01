@@ -28,7 +28,7 @@ export const test = base.extend<{ appHarness: undefined }>({
 });
 export { expect };
 
-export async function installFixedClock(page: Page) {
+export async function installFixedClock(page: Page | BrowserContext) {
    await page.addInitScript((fixedNowIso) => {
       const RealDate = Date;
       let timestamp: number | undefined;

@@ -1,4 +1,4 @@
-import type { Class, ClassSnapshot, ClassStatus, OsirisTokenSettings, RosterConfig, UnreadableClass, WeekBatch, Week, WeekMeta } from "./weeks.js";
+import type { Class, ClassSnapshot, ClassStatus, Handover, OsirisTokenSettings, RosterConfig, UnreadableClass, WeekBatch, Week, WeekMeta } from "./weeks.js";
 import { MAX_WEEK_LIMIT } from "./weeks.js";
 import { isValidTimeZone, resolveCanonicalTimeZone } from "./timeZone.js";
 import { isoWeekNumber, shiftCalendarDate } from "./calendar.js";
@@ -41,6 +41,15 @@ export function parseOsirisTokenSettings(value: unknown): OsirisTokenSettings {
       school: readString(record["school"], "school"),
       defaultSchool: readString(record["defaultSchool"], "defaultSchool"),
       ownHosts: readArray(record["ownHosts"], "ownHosts").map((host, index) => readString(host, `ownHosts[${index}]`)),
+   };
+}
+
+export function parseHandover(value: unknown): Handover {
+   const record = readRecord(value, "handover response");
+   return {
+      link: readString(record["link"], "link"),
+      image: readString(record["image"], "image"),
+      expiresInMs: readInteger(record["expiresInMs"], "expiresInMs"),
    };
 }
 

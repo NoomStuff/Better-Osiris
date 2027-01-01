@@ -1,5 +1,6 @@
 import { checkSessionAfterAuthError, retrySessionSettings } from "./lib/sessionStore";
 import { useCallback, useEffect, useMemo, useRef, useState, type AnimationEvent, type CSSProperties } from "react";
+import { AccessArrivalDialogs } from "./components/AccessArrivalDialogs";
 import { AgendaView } from "./components/AgendaView";
 import { AppToolbar } from "./components/AppToolbar";
 import { GridView } from "./components/GridView";
@@ -39,6 +40,7 @@ import { dayLabel, getIsoWeekday, parseIsoDateToLocal, toDayKey } from "./lib/da
 import { getDisplayedWeekdays, getHiddenDaysWithClasses, getWeekdaysWithClasses } from "./lib/weekLayout";
 import { countClassesOutsideGridHours, getRequiredGridHours, getSmartGridHours, mergeGridHourRanges } from "./lib/gridHours";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { useAccessArrival } from "./hooks/useAccessArrival";
 import { useSchoolLink } from "./hooks/useSchoolLink";
 import { useTokenValidation } from "./hooks/useTokenValidation";
 import type { Class, GridZoom, ViewMode } from "./types/weeks";
@@ -153,9 +155,11 @@ export default function App() {
       status: tokenValidationStatus,
       failedSchool,
       submit: submitBearerToken,
+      saveIncoming,
       clearFailure: clearTokenValidationFailure,
    } = useTokenValidation(hasBearerToken, error, lastSuccessfulResetKey, weeksResetKey);
    useSchoolLink(tokenSettings);
+   const arrival = useAccessArrival(tokenSettings, saveIncoming);
    useEffect(() => {
       if (successfulTokenValidationKey === null) return;
       const timer = window.setTimeout(() => setBearerTokenInput(""), 0);
@@ -229,10 +233,10 @@ export default function App() {
       return () => window.clearTimeout(timer);
    }, [alertedClassId, alertedOffset, clearAlertedClass, homeRevision, selectWeek]);
 
-   const hasOpenOverlay = overlay?.kind === "class" ? selectedClass !== null : overlay !== null;
+   const hasOpenOverlay = arrival.isOpen || (overlay?.kind === "class" ? selectedClass !== null : overlay !== null);
    const gridDayRef = useRef<GridDay | null>(restoredPageState?.gridDay ?? null);
    useAppUpdates({
-      isBusy: hasOpenOverlay || alertedClassId !== null || bearerTokenInput !== "" || isTokenValidationPending,
+      isBusy: hasOpenOverlay || arrival.isBusy || alertedClassId !== null || bearerTokenInput !== "" || isTokenValidationPending,
       getPageState: () => ({
          week: anchor && homeRevision > 0 ? { offset: weekOffset, anchor } : null,
          openDays: [...expandedOverrides],
@@ -475,6 +479,7 @@ export default function App() {
             tokenValidationStatus={tokenValidationStatus}
             failedSchool={failedSchool}
          />
+         <AccessArrivalDialogs arrival={arrival} />
          <div role="status" className="visually-hidden">
             {weekAnnouncement}
          </div>
