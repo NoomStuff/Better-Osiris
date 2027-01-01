@@ -2,6 +2,8 @@ import { Notyf } from "notyf";
 import "notyf/notyf.min.css";
 import { escapeHtml } from "./html";
 
+const DIAGNOSIS_MS = 20_000;
+
 // Created lazily so importing this module never touches the DOM; toasts are skipped in DOM-less environments.
 let notyfInstance: Notyf | null = null;
 
@@ -55,7 +57,7 @@ function getNotyf() {
    return notyfInstance;
 }
 
-function openToast(toast: { type: string; message: string }) {
+function openToast(toast: { type: string; message: string; duration?: number }) {
    getNotyf()?.open(toast);
 }
 
@@ -83,6 +85,12 @@ export function notifyWarning(message: string) {
       type: "warning",
       message: escapeHtml(message),
    });
+}
+
+/** For a message that someone has to read out or screenshot. */
+export function notifyDiagnosis(message: string, ...args: unknown[]) {
+   console.error(message, ...args);
+   openToast({ type: "error", message: escapeHtml(message), duration: DIAGNOSIS_MS });
 }
 
 export function notifyError(error: unknown, fallback = "Application error", log = true, ...args: unknown[]) {

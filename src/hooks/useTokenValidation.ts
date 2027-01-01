@@ -4,7 +4,7 @@ import { getSchoolName } from "../../shared/school";
 import { chooseSchool, getSessionSnapshot, getTokenSchool, redeemSessionHandover, saveSessionAccess } from "../lib/sessionStore";
 import { offerAccess, type IncomingAccess } from "../lib/incomingAccess";
 import { describeToken, readAccess } from "../lib/readAccess";
-import { notifyError } from "../lib/notyf";
+import { notifyDiagnosis, notifyError } from "../lib/notyf";
 import { TOKEN_DETAILS, type OsirisTokenValidationStatus, type TokenSaveFailure } from "../lib/osirisToken";
 import type { OsirisAccess } from "../../shared/weeks";
 import type { WeekLoadError } from "../lib/weekLoadError";
@@ -43,17 +43,24 @@ function getSaveFailure(error: unknown, hasExpired = false, isFromOtherPage = fa
    return SAVE_FAILURES[error.code ?? ""] ?? "save-unavailable";
 }
 
+/** Names a failure that has no plain explanation, so it can be passed on. No error here quotes a token or a class. */
+function diagnose(error: unknown) {
+   if (error instanceof OsirisTokenSettingsError) return `The server failed (${error.status}${error.code ? ` ${error.code}` : ""}).`;
+   return `This device couldn't use the answer: ${error instanceof Error ? error.message.slice(0, 160) : "unknown error"}`;
+}
+
 /** `retry` means the same link can still work later. */
 type HandoverResult = "saved" | "retry" | "failed";
 
-function getHandoverFailure(error: unknown): { result: HandoverResult; message: string } {
+/** A null message means that the failure has no plain explanation. */
+function getHandoverFailure(error: unknown): { result: HandoverResult; message: string | null } {
    if (error instanceof OsirisTokenSettingsError) {
       if (error.code === "HANDOVER_INVALID") return { result: "failed", message: "This link doesn't work anymore. Get a new one on your other device." };
       if (error.status === 429) return { result: "retry", message: error.message };
    }
    const reason = getSaveFailure(error);
    if (reason === "rejected") return { result: "failed", message: "OSIRIS doesn't accept this token anymore. Your other device needs a new one first." };
-   return { result: "retry", message: TOKEN_DETAILS[reason] };
+   return { result: "retry", message: reason === "save-unavailable" ? null : TOKEN_DETAILS[reason] };
 }
 
 export function useTokenValidation(hasToken: boolean, error: WeekLoadError | null, lastSuccessfulRevision: number | null, currentRevision: number) {
@@ -88,14 +95,11 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
          return true;
       } catch (error) {
          const details = describeToken(token);
-         setState({
-            phase: "failed",
-            school,
-            revision: getSessionSnapshot().revision,
-            reason: getSaveFailure(error, details.hasExpired === true, isFromOtherPage),
-         });
+         const reason = getSaveFailure(error, details.hasExpired === true, isFromOtherPage);
+         setState({ phase: "failed", school, revision: getSessionSnapshot().revision, reason });
          const isExplained = error instanceof OsirisTokenSettingsError && (error.status === 429 || (error.status === 400 && !error.isSchoolUnknown));
-         notifyError(isExplained ? error : "Couldn't save your bearer token.", undefined, true, error, details);
+         if (reason === "save-unavailable" && !isExplained) notifyDiagnosis(diagnose(error), error, details);
+         else notifyError(isExplained ? error : "Couldn't save your bearer token.", undefined, true, error, details);
          return false;
       }
    }, []);
@@ -109,7 +113,8 @@ export function useTokenValidation(hasToken: boolean, error: WeekLoadError | nul
          // Nothing that can be typed here fixes a link, so the failure doesn't stick to the token field.
          setState({ phase: "idle" });
          const { result, message } = getHandoverFailure(error);
-         notifyError(message, undefined, true, error);
+         if (message === null) notifyDiagnosis(diagnose(error), error);
+         else notifyError(message, undefined, true, error);
          return result;
       }
    }, []);
