@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import decodeQR from "qr/decode.js";
 import encodeQR from "qr";
+import { createApiHandler } from "../../api/_lib/http";
 import { createHandoverCode, HANDOVER_LIFETIME_MS, openHandoverCode } from "../../api/_lib/handover";
 import handover from "../../api/settings/handover";
 import osirisToken from "../../api/settings/osiris-token";
@@ -102,6 +103,26 @@ void describe("/api/settings/handover", () => {
             ]
          );
          for (const line of lines) assert.deepEqual(Object.keys(line), ["requestId", "route", "method", "status", "code", "durationMs"]);
+      } finally {
+         warn.mock.restore();
+      }
+   });
+
+   void it("logs where an unexpected error came from, and never its message", async () => {
+      const warn = mock.method(console, "warn", () => undefined);
+      try {
+         const handler = createApiHandler("/api/test", "It failed.", {
+            GET: () => {
+               throw Object.assign(new TypeError(`${TOKEN} in C1.05\n    at /api/private.ts:1:1`), { code: "ERR_INVALID_CHAR" });
+            },
+         });
+         const failed = await callApi(handler, "/api/test");
+         assert.deepEqual([failed.status, failed.body["code"], failed.body["error"]], [500, "INTERNAL_ERROR", "It failed."]);
+         const line = String(warn.mock.calls[0]?.arguments[0]);
+         const { unexpected } = JSON.parse(line) as { unexpected: { name: string; reason: string; at: string[] } };
+         assert.deepEqual([unexpected.name, unexpected.reason], ["TypeError", "ERR_INVALID_CHAR"]);
+         assert.ok(unexpected.at.some((frame) => /^api\/_lib\/http\.ts:\d+$/.test(frame)));
+         for (const secret of ["Bearer", "C1.05", "private"]) assert.ok(!line.includes(secret), secret);
       } finally {
          warn.mock.restore();
       }

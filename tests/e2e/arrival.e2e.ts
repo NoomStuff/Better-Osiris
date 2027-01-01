@@ -11,7 +11,7 @@ interface Server {
    saves: { token: string; school: string }[];
    codes: string[];
    /** Answers the next codes with this error, or with no answer at all. */
-   failure: { status: number; code: string } | "no answer" | null;
+   failure: { status: number; code: string } | "no answer" | "wrong answer" | "error page" | null;
 }
 
 /** A server for every page of this browser, which may already hold a token. */
@@ -41,6 +41,8 @@ async function routeServer(context: BrowserContext, page: Page, savedSchool: str
       }
       server.codes.push((request.postDataJSON() as { code: string }).code);
       if (server.failure === "no answer") return route.abort();
+      if (server.failure === "error page") return route.fulfill({ status: 504, contentType: "text/plain", body: "FUNCTION_INVOCATION_TIMEOUT" });
+      if (server.failure === "wrong answer") return route.fulfill({ json: { ...getSettings(), verifiedBatch: createRosterBatch(0, 5) } });
       if (server.failure) {
          const { status, code } = server.failure;
          return route.fulfill({ status, json: { error: "What the server says.", code, retryable: false } });
@@ -203,8 +205,10 @@ test("a link that fails says who is to blame, and one more tap tries it again", 
       [{ status: 502, code: "UPSTREAM_REFUSED" }, "OSIRIS is down or your token expired."],
       [{ status: 502, code: "UPSTREAM_INVALID_RESPONSE" }, "OSIRIS didn't hand over the goods. Try again later."],
       [{ status: 502, code: "UPSTREAM_NOT_FOUND" }, "Couldn't find your school's OSIRIS."],
-      [{ status: 500, code: "INTERNAL_ERROR" }, "Something broke on our side, not at OSIRIS. Try again in a moment."],
-      [{ status: 403, code: "INVALID_REQUEST" }, "Something broke on our side, not at OSIRIS. Try again in a moment."],
+      [{ status: 500, code: "INTERNAL_ERROR" }, "The server failed (500 INTERNAL_ERROR)."],
+      [{ status: 403, code: "INVALID_REQUEST" }, "The server failed (403 INVALID_REQUEST)."],
+      ["error page", "This device couldn't use the answer: Settings API returned invalid JSON (HTTP 504)."],
+      ["wrong answer", "This device couldn't use the answer: The verified timetable does not match the saved token."],
       ["no answer", "Couldn't reach Better Osiris. Check your connection and try again."],
    ];
    for (const [failure, text] of failures) {
@@ -212,6 +216,10 @@ test("a link that fails says who is to blame, and one more tap tries it again", 
       await press(question, "Yes, open it");
       await expect(getToast(page, text).last()).toBeVisible();
    }
+   // Toasts normally leave after 5 seconds, which is too short to pass a message on.
+   await page.waitForTimeout(5_500);
+   await expect(getToast(page, "The verified timetable does not match the saved token.")).toBeVisible();
+   await expect(getToast(page, "OSIRIS is down or too slow.")).toHaveCount(0);
    server.failure = null;
    await press(question, "Yes, open it");
    await expect(page.locator(".grid-class", { hasText: "SOURCE_TITLE_0_1" })).toBeVisible();
