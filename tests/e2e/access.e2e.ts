@@ -600,7 +600,7 @@ test("a school link and one press on Paste token are the whole setup", async ({ 
    await page.goto("/?school=ma");
    await expect(page.getByRole("button", { name: "School: ma" })).toBeVisible();
    await expect(page).toHaveURL("/");
-   await expect(page.getByRole("link", { name: "Open OSIRIS" })).toHaveAttribute("href", `https://${OTHER_SCHOOL}`);
+   await expect(page.getByRole("link", { name: "Open OSIRIS" })).toHaveAttribute("href", `https://${OTHER_SCHOOL}/rooster`);
 
    // The choice outlives the page, since getting a token takes a trip to OSIRIS.
    await page.reload();

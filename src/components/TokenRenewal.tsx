@@ -1,3 +1,4 @@
+import { TIMETABLE_PAGE } from "../../shared/timetableRequest";
 import { readClipboard } from "../lib/clipboard";
 import { Button } from "./Button";
 
@@ -19,7 +20,7 @@ export function TokenRenewal({ school, isSaving, onPaste, onPasteByHand }: Token
 
    return (
       <>
-         <Button onClick={() => window.open(`https://${school}`, "_blank", "noopener,noreferrer")}>Open OSIRIS</Button>
+         <Button onClick={() => window.open(`https://${school}${TIMETABLE_PAGE}`, "_blank", "noopener,noreferrer")}>Open OSIRIS</Button>
          <Button variant="warning" disabled={isSaving} onClick={() => void paste()}>
             {isSaving ? "Checking..." : "Paste token"}
          </Button>

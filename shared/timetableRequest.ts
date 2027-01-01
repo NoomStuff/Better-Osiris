@@ -4,6 +4,9 @@
  */
 export const TIMETABLE_PATH = "/rooster(?:/|$)";
 
+/** The page of OSIRIS that loads the timetable. */
+export const TIMETABLE_PAGE = "/rooster";
+
 /** Whether an address names a page of its own that isn't the timetable. A host alone says nothing about it. */
 export function isOtherPage(address: URL) {
    return address.pathname !== "/" && !new RegExp(TIMETABLE_PATH, "i").test(address.pathname);
