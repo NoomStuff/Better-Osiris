@@ -52,6 +52,18 @@ void describe("rate limiting client identity", () => {
          (error: unknown) => error instanceof ApiError && error.status === 429
       );
    });
+
+   void it("keeps the forwarded address when the socket is gone, and never believes it without a trusted proxy", () => {
+      const limit = (forwardedFor: string) => enforceRateLimit(createRequest(null, forwardedFor), "test", 1, 60_000);
+      const isLimited = (error: unknown) => error instanceof ApiError && error.status === 429;
+      limit("198.51.100.1");
+      assert.throws(() => limit("198.51.100.2"), isLimited);
+
+      process.env["VERCEL"] = "1";
+      limit("spoofed-one, 198.51.100.7");
+      limit("198.51.100.8");
+      assert.throws(() => limit("spoofed-two, 198.51.100.7"), isLimited);
+   });
 });
 
 void describe("token mutation limits", () => {
@@ -67,10 +79,10 @@ void describe("token mutation limits", () => {
    });
 });
 
-function createRequest(remoteAddress: string, forwardedFor: string): IncomingMessage {
+function createRequest(remoteAddress: string | null, forwardedFor: string): IncomingMessage {
    return {
       headers: { "x-forwarded-for": forwardedFor },
-      socket: { remoteAddress },
+      socket: remoteAddress === null ? null : { remoteAddress },
    } as unknown as IncomingMessage;
 }
 
